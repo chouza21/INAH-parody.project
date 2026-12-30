@@ -56,7 +56,7 @@ export const fichas = {
       },
     },
   },
-  monoko: { puerta: "monoko", ancho: 633, poses: {} },
+  monoco: { puerta: "monoco", ancho: 633, poses: {} },
 };
 export function residentes(state, hablar) {
   let models = {};

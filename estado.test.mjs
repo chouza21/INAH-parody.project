@@ -36,7 +36,7 @@ q.tick(100);
 assert(q.dormir());
 assert(!q.noche);
 assert.equal(q.postura("juan"), "sofa");
-for (let id of ["astolfo", "monoko", null, "monoko"]) {
+for (let id of ["astolfo", "monoco", null, "monoco"]) {
   q.anochecer();
   q.tick(90);
   q = partida(JSON.stringify(q));
@@ -60,4 +60,8 @@ legacy.anochecer();
 legacy.tick(36);
 assert(legacy.dormir());
 assert.equal(legacy.dia, 7);
+assert.equal(
+  partida(JSON.stringify({ noche: true, visita: "monoko" })).visita,
+  "monoco",
+);
 console.log("Visitantes OK");

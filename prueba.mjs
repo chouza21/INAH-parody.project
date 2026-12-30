@@ -27,7 +27,7 @@ try {
   assert(await ev("!!window.qa"));
   assert(
     await ev(
-      "Object.values(qa.models.models).filter(m=>m.root).every(m=>m.root.geometry?.type==='PlaneGeometry')&&!!qa.models.models.monoko",
+      "Object.values(qa.models.models).filter(m=>m.root).every(m=>m.root.geometry?.type==='PlaneGeometry')&&!!qa.models.models.monoco",
     ),
   );
   await p.click("#start");
@@ -275,7 +275,7 @@ try {
   await p.waitForFunction(() => !qa.state.visita);
   assert(
     await ev(
-      "qa.state.casa.length===2&&qa.models.models.monoko.sprite===null&&!document.querySelector('#portrait').hasAttribute('src')",
+      "qa.state.casa.length===2&&qa.models.models.monoco.sprite===null&&!document.querySelector('#portrait').hasAttribute('src')",
     ),
   );
   await next();

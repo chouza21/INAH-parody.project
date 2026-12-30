@@ -6,7 +6,7 @@ export const reglas = {
   diaSeg: 180,
   espera: 4,
   cansancio: 35,
-  agenda: ["juan", "astolfo", "monoko", null, "monoko"],
+  agenda: ["juan", "astolfo", "monoco", null, "monoco"],
 };
 export function partida(raw) {
   let s;
@@ -26,7 +26,7 @@ export function partida(raw) {
     vistoJuan: s?.vistoJuan ?? false,
     tiempo: s?.tiempo ?? 0,
     turno: s?.turno ?? 0,
-    visita: s?.visita ?? null,
+    visita: s?.visita === "monoko" ? "monoco" : (s?.visita ?? null),
     atendida: s?.atendida ?? false,
     casa: s?.casa ?? [],
     llegada: s?.llegada ?? {},
@@ -58,7 +58,7 @@ export function partida(raw) {
     },
     resolver(si) {
       let id = this.visita;
-      if (si && id && id !== "monoko" && !this.casa.includes(id)) {
+      if (si && id && id !== "monoco" && !this.casa.includes(id)) {
         this.casa.push(id);
         this.llegada[id] = this.dia;
       }

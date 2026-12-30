@@ -104,7 +104,7 @@ export const personas = {
       "Astolfo: ¿Juan, quieres salir un rato?\nJuan: No.\nAstolfo: ¿Y si nos quedamos aquí?\nJuan: Eso ya lo estás haciendo.",
     ],
   },
-  monoko: {
+  monoco: {
     nombre: "Monoco",
     entrada: [
       "What a lovely feet",
