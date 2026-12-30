@@ -76,14 +76,17 @@ export function fridge(state, save, sfx, notice) {
     );
     cyl(2.84 + i * 0.18, 0.24, 1.5, 0.085, 0.24, cream);
   }
+  const stock = new Map();
   for (let id of state.latas) {
     let x = 2.79 + (id % 6) * 0.136,
       y = 1.162,
       z = 1.684;
     let parts = [];
+    stock.set(id, parts);
     const drink = () => {
       if (angle < 1.53 || !state.beber(id)) return;
       parts.forEach((o) => o.removeFromParent());
+      stock.delete(id);
       save();
       sfx("can");
     };
@@ -113,6 +116,14 @@ export function fridge(state, save, sfx, notice) {
   }
   return {
     hits,
+    stock,
+    sync() {
+      for (let [id, parts] of stock)
+        if (!state.latas.includes(id)) {
+          for (let o of parts) o.removeFromParent();
+          stock.delete(id);
+        }
+    },
     update(dt, x, z) {
       if (angle === goal) return;
       let next =

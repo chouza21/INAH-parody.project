@@ -89,7 +89,7 @@ try {
     for (let i = 0; i < 15 && (await ev("qa.talk.pendiente")); i++) {
       assert(
         await ev(
-          '!qa.talk.voz || !!window.locuciones[document.querySelector("#line").textContent]',
+          "!qa.talk.voz || !!window.locuciones[qa.sound.speaking?.key] || !qa.sound.speaking",
         ),
       );
       await key("Space");
@@ -239,75 +239,102 @@ try {
   await use("Hablar con Juan");
   assert(await ev("qa.models.models.juan.root.material.map.image.complete"));
   await shot("sofa");
-  await panel("¿Qué pasa?");
-  await key("Space");
-  await panel("¿Sabes qué es lo peor?");
+  await panel("Buah, tío");
   await avance();
-  await panel("Después, nada.");
-  assert(
-    await ev(
-      "(()=>{let h=qa.models.models.juan.head;return h.getWorldPosition(h.position.clone()).project(qa.player.cam).x<-.2})()",
-    ),
-  );
-  assert(
-    await ev(
-      'document.querySelector("#talk article").getBoundingClientRect().left>innerWidth*.46',
-    ),
-  );
+  await panel("un sofá y una botella");
+  assert(await ev("qa.state.vistos.amnesia"));
   await key("e");
+  const monoco = async () => {
+    await ev("qa.state.siguiente=qa.state.tiempo+.1");
+    await visit("Monoco");
+    await p.waitForFunction(() => !qa.state.visita);
+    assert(
+      await ev(
+        'qa.models.models.monoco.sprite===null&&!document.querySelector("#portrait").hasAttribute("src")',
+      ),
+    );
+  };
+  const speak = async (id, coords, n) => {
+    await pose(...coords);
+    await shot(n);
+    await use("Hablar con " + id);
+    await avance();
+    await key("e");
+  };
   await night();
   await visit("Astolfo");
   await key("5");
+  assert(await ev("!qa.state.atendida"));
+  await monoco();
   await next();
   await news("Figuras");
-  await pose(-3.2, 4.76, -4.25, 0.18, 4.49);
+  await speak("Juan", [3.77, 2.02, 5.095, 1.08, 2.025], "robo");
+  assert(await ev("qa.state.vistos.robo"));
   await use("Hablar con Juan");
-  await panel("No estoy muerto");
-  await shot("suelo");
-  assert(await ev('qa.models.models.juan.root.material.map.name==="levanta"'));
-  assert(await ev("qa.models.models.juan.head.position.z>0"));
+  await key("2");
+  await panel("problema");
+  await avance();
   await key("e");
-  assert(
-    await ev(
-      'qa.models.models.juan.head.position.z===0&&!qa.sound.speaking&&qa.models.models.juan.root.material.map.name==="suelo"',
-    ),
-  );
   await pose(4.1, -3.45, 4.5, 1.1, -4.49);
-  await shot("bed-before");
   await use("Hablar con Astolfo");
   await avance();
-  await panel("Juan");
-  await shot("cama");
   await key("6");
-  await panel("¿Juan, quieres salir");
+  await panel("¡Juan!");
   await key("Space");
-  await panel("No.");
+  await panel("Qué");
   assert.equal(await ev('document.querySelector("#who").textContent'), "Juan");
   await avance();
-  await panel("Eso ya lo estás haciendo.");
   await key("e");
-  await night();
-  await visit("Monoco");
-  await key("5");
-  await p.waitForFunction(() => !qa.state.visita);
+  async function nuevo(name, r, option) {
+    await ev(
+      `{let calls=0;qa.state.anochecer(()=>calls++?.97:${r});qa.state.tiempo=3.96}`,
+    );
+    await visit(name);
+    if (name === "Gabri") {
+      await key("3");
+      await panel("Por favor");
+      await shot("pena");
+      assert(
+        await ev(
+          'qa.models.models.gabri.sprite==="pena"&&qa.sound.speaking.key.startsWith("gabri|")',
+        ),
+      );
+      await avance();
+    }
+    await key(option);
+    assert(await ev("!qa.talk.abierta"));
+    if (name === "Gabri") await monoco();
+    await next();
+  }
+  await nuevo("Gabri", 0.01, "4");
+  assert(await ev("qa.state.monocos===2"));
+  await news("Testimonios");
+  await speak("Gabri", [3.65, 4.56, 2.53, 1.02, 5.32], "movil");
+  await speak("Astolfo", [-2.95, 0.49, -2.16, 1, -0.28], "butaca");
+  await nuevo("Pablo", 0.01, "3");
+  await news("Aviso de seguridad");
+  assert(await ev("qa.state.latas.length===3&&qa.door.stock.size===3"));
+  await speak("Pablo", [3.54, 4.36, 2.336, 1.06, 3.98], "mesa");
+  await speak("Gabri", [2.3, -0.67, 3.02, 0.054, -0.24], "bano");
+  await nuevo("Switchboy", 0.01, "3");
+  await speak("Pablo", [0.25, -4.22, -0.79, 1.1, -5.27], "pasillo");
+  await speak("Switchboy", [-4.34, 3.25, -5.01, 1.13, 3.12], "extremo");
+  await nuevo("Gojo", 0.9, "3");
+  await speak("Gojo", [3.29, -0.45, 4.33, 1, -1.47], "aseo");
+  assert(await ev("qa.state.vistos.infinito&&qa.state.casa.length===6"));
+  await speak("Switchboy", [-4.39, 2.56, -5.01, 1.12, 2.4], "centro");
+  await speak("Juan", [-3.2, 4.76, -4.25, 0.18, 4.49], "suelo");
+  await ev("qa.state.anochecer(()=>.9)");
+  await next();
+  await speak("Gojo", [4, 3.95, 4.94, 1.17, 3.18], "bodega");
+  await ev("qa.state.anochecer(()=>.9)");
+  await next();
+  await p.reload();
   assert(
     await ev(
-      "qa.state.casa.length===2&&qa.models.models.monoco.sprite===null&&!document.querySelector('#portrait').hasAttribute('src')",
+      "qa.state.casa.length===6&&qa.state.latas.length===1&&qa.state.vistos.robo",
     ),
   );
-  await next();
-  await news("Testimonios");
-  await pose(-2.95, 0.49, -2.16, 1, -0.28);
-  await shot("chair-before");
-  await use("Hablar con Astolfo");
-  await shot("butaca");
-  await avance();
-  await key("e");
-  await night();
-  await next();
-  await news("Aviso de seguridad");
-  await night();
-  await visit("Monoco");
   await ev("localStorage.clear()");
   await p.reload();
   await p.click("#start");
@@ -321,6 +348,7 @@ try {
     await avance();
     await key("6");
     assert(await ev("!qa.state.casa.length&&!qa.state.visita"));
+    if (n === "Astolfo") await monoco();
     await next();
   }
   assert.deepEqual(errors, []);

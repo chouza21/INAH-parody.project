@@ -1,3 +1,4 @@
+import { encuentro } from "./encuentros.js";
 import { frases } from "./frases.mjs";
 import { personas, elegir, noticias } from "./dialogos.js";
 import { exterior } from "./figuras.js";
@@ -13,13 +14,23 @@ export function charla(s, renderer, guardar, modelos, sound) {
     paso = 0,
     titulo = "",
     tv = false;
+  let evento = null;
+  function retrato(key) {
+    modelos.puerta(voz, key);
+    $("portrait").src = mirilla(renderer, voz, key);
+  }
   function mostrar() {
+    if (evento && paso === cola.length - 1) {
+      s.vistos[evento] = true;
+      evento = null;
+      guardar();
+    }
     let f = cola[paso];
     $("who").textContent = tv ? titulo : personas[f.id].nombre;
     $("line").textContent = f.text;
     indice = 0;
     if (!tv) {
-      sound.speak(f.text);
+      sound.speak(f.text, f.id);
       if (!fuera && f.id === voz) modelos.habla(voz, true, f.expresion);
     }
     listar();
@@ -82,37 +93,35 @@ export function charla(s, renderer, guardar, modelos, sound) {
     tv = false;
     voz = id;
     fuera = porche;
-    let p = personas[id],
-      pos = s.postura(id);
-    if (porche) {
-      modelos.puerta(id);
-      $("portrait").src = mirilla(renderer, id);
-    } else modelos.habla(id, true);
+    const p = personas[id],
+      plan = encuentro(s, id, porche);
+    evento = plan.evento ?? null;
+    if (porche) retrato();
+    else modelos.habla(id, true);
     montar(
       porche ? "porche" : "casa",
       porche ? "Mirilla   /   Noche " + s.dia : "En casa   /   Día " + s.dia,
       p.nombre,
-      porche
-        ? elegir(p.entrada)
-        : pos === "suelo"
-          ? "No estoy muerto."
-          : elegir(p.saludo),
+      "",
     );
     if (p.breve) {
-      fin = 3;
-      sound.speak($("line").textContent);
+      fin = 0.5;
+      secuencia(plan.inicio);
       return;
     }
-    function pregunta([q, a]) {
+    for (let [q, answer, k] of plan.opciones)
       opciones.push([
         q,
         () => {
-          secuencia(Array.isArray(a) ? elegir(a) : a);
+          if (porche)
+            retrato(
+              k === "pena" ? "pena" : k === "precio" ? "venta" : undefined,
+            );
+          evento = k;
+          secuencia(answer());
         },
       ]);
-    }
-    Object.entries(porche ? p.puerta : p.casa).forEach(pregunta);
-    if (porche) {
+    if (porche)
       for (let aceptar of [true, false])
         opciones.push([
           aceptar ? "Dejar entrar" : "Negar la entrada",
@@ -122,20 +131,11 @@ export function charla(s, renderer, guardar, modelos, sound) {
             cerrar();
           },
         ]);
-    } else {
-      pregunta(p.posturas[pos]);
-      if (s.dia === s.llegada[id] + 1) pregunta(p.primero);
-      if (s.casa.length > 1) pregunta(p.otro);
-    }
     opciones.push([
       porche ? "Cerrar la mirilla sin decidir" : "Terminar",
       cerrar,
     ]);
-    let entrada = $("line").textContent;
-    if (!porche && p.secuencia && pos === "sofa" && !s.vistoJuan) {
-      secuencia(p.secuencia);
-      s.vistoJuan = true;
-    } else secuencia(entrada);
+    secuencia(plan.inicio);
   }
   return {
     get pendiente() {
@@ -150,7 +150,13 @@ export function charla(s, renderer, guardar, modelos, sound) {
       return !$("talk").hidden;
     },
     tick(dt) {
-      if (fin > 0 && (fin -= dt) <= 0) {
+      if (fin > 0 && !sound.speaking && (fin -= dt) <= 0) {
+        if (paso + 1 < cola.length) {
+          paso++;
+          fin = 0.6;
+          mostrar();
+          return;
+        }
         s.resolver(false);
         cerrar();
       }

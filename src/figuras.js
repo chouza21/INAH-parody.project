@@ -25,6 +25,12 @@ export const fichas = {
     puerta: "juan",
     ancho: 915,
     poses: {
+      despensa: {
+        map: "inventario",
+        base: [5.095, 0.025, 2.025],
+        width: 0.88,
+        yaw: -Math.PI / 2,
+      },
       sofa: {
         map: "sofa",
         base: [-4.81, 0.522, 2.4],
@@ -56,6 +62,74 @@ export const fichas = {
         width: 0.695,
         yaw: -Math.PI / 2,
       },
+    },
+  },
+  gabri: {
+    puerta: "gabri",
+    ancho: 824,
+    top: 21,
+    poses: {
+      movil: {
+        map: "movil",
+        base: [2.53, 0.03, 5.32],
+        width: 0.735,
+        yaw: 2.58,
+      },
+      bano: {
+        map: "bano",
+        base: [3.02, 0.054, -0.24],
+        width: 1.49,
+        yaw: 0,
+        tilt: -Math.PI / 2,
+        centro: true,
+      },
+    },
+  },
+  pablo: {
+    puerta: "pablo",
+    ancho: 720,
+    top: -70,
+    poses: {
+      pasillo: {
+        map: "pasillo",
+        base: [-0.79, 0.01, -5.27],
+        width: 0.788,
+        yaw: 0.53,
+      },
+      mesa: {
+        map: "mesa",
+        base: [2.336, 0.588, 4.045],
+        width: 0.765,
+        yaw: 0.36,
+      },
+    },
+  },
+  switchboy: {
+    puerta: "switchboy",
+    ancho: 727,
+    top: 46,
+    poses: {
+      extremo: {
+        map: "cascos",
+        base: [-5.01, 0.5, 3.12],
+        width: 0.58,
+        yaw: Math.PI / 2,
+      },
+      centro: {
+        map: "cascos",
+        base: [-5.01, 0.5, 2.4],
+        width: 0.58,
+        yaw: Math.PI / 2,
+      },
+    },
+  },
+  gojo: {
+    puerta: "gojo",
+    ancho: 616,
+    top: 62,
+    poses: {
+      aseo: { map: "gojo", base: [4.33, 0.02, -1.47], width: 0.66, yaw: -0.58 },
+      bodega: { map: "gojo", base: [4.84, 0.03, 3.19], width: 0.63, yaw: -0.5 },
     },
   },
   monoco: { puerta: "monoco", ancho: 860, offset: 12, top: -34, poses: {} },
@@ -119,6 +193,8 @@ export function residentes(state, hablar) {
     root.material.map = tex;
     root.material.color.set(state.noche ? 0xc2bbb7 : 0xfff9f0);
     root.position.set(...cfg.base);
+    if (pos === "sofa" && state.casa.includes("switchboy"))
+      root.position.z = 2.04;
     root.rotation.set(cfg.tilt || 0, cfg.yaw, 0, "YXZ");
     root.scale.set(w, h, 1);
     if (!cfg.centro) root.translateY(h / 2);
@@ -128,6 +204,8 @@ export function residentes(state, hablar) {
       let vertical = points.getY(i) + 0.5;
       let z =
         pos === "suelo" && talking ? 0.164 * Math.max(0, (x - 0.19) / 0.31) : 0;
+      if (pos === "mesa") z = 0.018 * Math.sin(vertical * Math.PI);
+      if (pos === "movil") z = 0.14 * Math.max(0, 1 - vertical * 2.7);
       if (pos === "butaca") z = -0.19 * Math.min(1, vertical * 4);
       points.setZ(i, z);
     }
@@ -142,11 +220,11 @@ export function residentes(state, hablar) {
   }
   return {
     models,
-    puerta(id) {
+    puerta(id, key = fichas[id].puerta) {
       Object.assign(models[id], {
         ubicacion: "puerta",
         estado: "visita",
-        sprite: fichas[id].puerta,
+        sprite: key,
       });
     },
     salida() {
@@ -179,7 +257,7 @@ export function exterior() {
   const c = document.createElement("canvas");
   c.width = c.height = 720;
   let g = c.getContext("2d");
-  return (_, id) => {
+  return (_, id, key = fichas[id].puerta) => {
     let sky = g.createLinearGradient(0, 0, 0, 720);
     sky.addColorStop(0, "#435565");
     sky.addColorStop(1, "#0e1114");
@@ -195,13 +273,13 @@ export function exterior() {
       g.lineTo(x + 36, 720);
       g.fill();
     }
-    let img = images[fichas[id].puerta],
+    let img = images[key],
       w = fichas[id].ancho;
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,
       (720 - w) / 2 + (fichas[id].offset || 0),
-      fichas[id].top ?? -2,
+      key === "pena" ? -390 : (fichas[id].top ?? -2),
       w,
       (w * img.height) / img.width,
     );

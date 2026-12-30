@@ -1,5 +1,9 @@
 export const elegir = (a) => a[Math.floor(Math.random() * a.length)];
 export const personas = {
+  gabri: { nombre: "Gabri" },
+  pablo: { nombre: "Pablo" },
+  switchboy: { nombre: "Switchboy" },
+  gojo: { nombre: "Gojo" },
   juan: {
     secuencia: [
       "¿Qué pasa?",

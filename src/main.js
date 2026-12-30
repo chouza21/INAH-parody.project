@@ -62,6 +62,7 @@ function save() {
 function sleep() {
   if (!state.noche)
     return notice("Aún es de día. Pulsa N para esperar a la noche.");
+  if (state.visita) return notice("Hay alguien esperando en la puerta.");
   if (!state.atendida) return notice("Voy a esperar un momento.");
   if (state.energia > reglas.umbral) return notice("Todavía no tengo sueño.");
   mode = "sleep";
@@ -167,6 +168,7 @@ window.onkeydown = (e) => {
   if (mode || e.repeat) return;
   if (talk.abierta) {
     talk.key(e.code);
+    revision++;
     if (!talk.abierta) {
       player.sync();
       if (cam.view?.enabled) cam.clearViewOffset();
@@ -175,6 +177,7 @@ window.onkeydown = (e) => {
   }
   if (e.code === "KeyN" && !state.noche) {
     state.anochecer();
+    models.place();
     save();
     notice("Ha caído la noche.");
     return;
@@ -200,7 +203,8 @@ function step(dt) {
   if (mode) {
     fade += dt;
     if (mode === "sleep" && fade >= 2.12) {
-      state.dormir();
+      if (!state.dormir()) throw Error("Descanso pendiente");
+      door.sync();
       models.place();
       repicar = 0;
       player.reset();

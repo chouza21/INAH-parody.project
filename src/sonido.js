@@ -57,20 +57,21 @@ export class AudioCasa {
     this.speaking = null;
     old?.node?.stop();
   }
-  async speak(text) {
+  async speak(text, id) {
     this.stopVoice();
-    let encoded = window.locuciones[text];
+    const key = window.locuciones[id + "|" + text] ? id + "|" + text : text;
+    let encoded = window.locuciones[key];
     if (!encoded || !this.ctx) return;
-    let token = (this.speaking = { text });
+    let token = (this.speaking = { text, id, key });
     try {
-      if (!this.cache.has(text))
+      if (!this.cache.has(key))
         this.cache.set(
-          text,
+          key,
           this.ctx.decodeAudioData(
             Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer,
           ),
         );
-      let buf = await this.cache.get(text);
+      let buf = await this.cache.get(key);
       if (this.speaking !== token) return;
       let node = (token.node = this.ctx.createBufferSource());
       node.buffer = buf;
