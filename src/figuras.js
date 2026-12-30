@@ -45,18 +45,20 @@ export const fichas = {
   },
   astolfo: {
     puerta: "astolfo",
-    ancho: 740,
+    ancho: 1130,
+    offset: 122,
+    top: 74,
     poses: {
-      cama: { map: "cama", base: [4.45, 0.31, -4.18], width: 0.624, yaw: 0 },
+      cama: { map: "cama", base: [4.54, 0.681, -4.58], width: 0.74, yaw: 0 },
       butaca: {
         map: "butaca",
-        base: [-2.62, 0.105, -0.28],
+        base: [-2.45, 0.522, -0.28],
         width: 0.695,
         yaw: -Math.PI / 2,
       },
     },
   },
-  monoco: { puerta: "monoco", ancho: 633, poses: {} },
+  monoco: { puerta: "monoco", ancho: 860, offset: 12, top: -34, poses: {} },
 };
 export function residentes(state, hablar) {
   let models = {};
@@ -126,8 +128,7 @@ export function residentes(state, hablar) {
       let vertical = points.getY(i) + 0.5;
       let z =
         pos === "suelo" && talking ? 0.164 * Math.max(0, (x - 0.19) / 0.31) : 0;
-      if (pos === "butaca")
-        z = -0.35 * Math.min(1, Math.max(0, (vertical - 0.329) * 8));
+      if (pos === "butaca") z = -0.19 * Math.min(1, vertical * 4);
       points.setZ(i, z);
     }
     points.needsUpdate = true;
@@ -199,8 +200,8 @@ export function exterior() {
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,
-      (720 - w) / 2,
-      id === "juan" ? -2 : 26,
+      (720 - w) / 2 + (fichas[id].offset || 0),
+      fichas[id].top ?? -2,
       w,
       (w * img.height) / img.width,
     );

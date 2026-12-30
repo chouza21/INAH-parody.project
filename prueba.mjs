@@ -30,6 +30,22 @@ try {
       "Object.values(qa.models.models).filter(m=>m.root).every(m=>m.root.geometry?.type==='PlaneGeometry')&&!!qa.models.models.monoco",
     ),
   );
+  await p.waitForFunction(() => !document.querySelector("#start").disabled);
+  const sizes = await p.evaluate(async () =>
+    Promise.all(
+      ["astolfo", "monoco", "cama", "butaca"].map(async (k) => {
+        let im = new Image();
+        im.src = window.recortes[k];
+        await im.decode();
+        return [im.width, im.height];
+      }),
+    ),
+  );
+  assert.deepEqual(sizes.slice(0, 2), [
+    [667, 606],
+    [250, 214],
+  ]);
+  assert(sizes.slice(2).every(([w, h]) => w > 460 && h > 680));
   await p.click("#start");
   await p.waitForFunction(() => document.pointerLockElement, null, {
     timeout: 3000,
@@ -257,6 +273,7 @@ try {
     ),
   );
   await pose(4.1, -3.45, 4.5, 1.1, -4.49);
+  await shot("bed-before");
   await use("Hablar con Astolfo");
   await avance();
   await panel("Juan");

@@ -1,4 +1,4 @@
-LA CASA    /    0.3.1 — LA VOZ DE JUAN
+LA CASA    /    0.3.2 — ASTOLFO Y MONOCO
 
 Descomprime el ZIP completo y abre index.html en un navegador de escritorio con WebGL 2, por ejemplo Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
@@ -14,4 +14,4 @@ Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio no
 
 Guardado automático por navegador, perfil y ruta. La primera vez se intenta importar la partida 0.1 de la misma ubicación. Se reanuda junto a la cama, conservando día, fase, visita, huéspedes, energía y latas. Esc > Nueva partida para reiniciar.
 
-Desarrollo: npm ci y npm run build. npm test ejecuta pruebas de estado y de navegador con Chromium en Linux. Reglas y agenda: src/estado.mjs. Textos: src/dialogos.js. Modelos: src/figuras.js. Versión 0.3.1: sprites 2D anclados al escenario. Las variantes de Astolfo y Monoco siguen siendo provisionales. Juan alza la cabeza mediante una deformación del mismo recorte. Voz de Juan sintetizada con ElevenLabs. Otras voces sintéticas de Piper (Sharvard y Lessac); las noticias son textuales. Mantén local-media junto a index.html: incluye el doblaje y los sprites.
+Desarrollo: npm ci y npm run build. npm test ejecuta pruebas de estado y de navegador con Chromium en Linux. Reglas y agenda: src/estado.mjs. Textos: src/dialogos.js. Modelos: src/figuras.js. Versión 0.3.2: sprites 2D anclados al escenario. Las imágenes de Astolfo y Monoco están integradas para jugar sin conexión. Juan alza la cabeza mediante una deformación del mismo recorte. Voz de Juan sintetizada con ElevenLabs. Otras voces sintéticas de Piper (Sharvard y Lessac); las noticias son textuales. Mantén local-media junto a index.html: incluye el doblaje y los sprites.
