@@ -15,10 +15,15 @@ export class AudioCasa {
     this.bus.connect(this.meter).connect(c.destination);
     this.hum = this.source(54, 0.01);
     this.wind = this.source(0, 0.04, 320);
+    this.pan = c.createStereoPanner();
+    this.golpes = c.createAnalyser();
+    this.distancia = c.createGain();
+    this.pan.connect(this.distancia).connect(this.golpes).connect(this.bus);
+    this.bosque = 0;
     this.tick = 0;
     this.wood = 12;
   }
-  source(hz, vol, filter = 0, time = 0, len = 0, end = 0) {
+  source(hz, vol, filter = 0, time = 0, len = 0, end = 0, out = this.bus) {
     let c = this.ctx,
       n = hz ? c.createOscillator() : c.createBufferSource(),
       g = c.createGain(),
@@ -35,7 +40,7 @@ export class AudioCasa {
       f.frequency.value = filter;
       n.connect(f).connect(g);
     } else n.connect(g);
-    g.connect(this.bus);
+    g.connect(out);
     g.gain.setValueAtTime(vol, t);
     n.start(t);
     if (len) {
@@ -59,17 +64,40 @@ export class AudioCasa {
       a(0, 0.16, key ? 2400 : 710, 0, 0.19);
     }
   }
-  update(dt, x, z) {
+  llamar() {
+    for (let t of [0, 0.28, 0.69]) {
+      this.source(124, 0.54, 0, t, 0.33, 54, this.pan);
+      this.source(0, 0.39, 1150, t, 0.106, 0, this.pan);
+      this.source(246, 0.135, 0, t, 0.182, 162, this.pan);
+    }
+  }
+  update(dt, x, z, noche, yaw) {
     if (!this.ctx) return;
     let dist = (a, b) => Math.hypot(x - a, z - b);
     this.hum.value = 0.072 / (1 + dist(3.1, 1.6) ** 2);
-    this.wind.value = 0.047 / (1 + (6 - Math.abs(z)) * 0.8);
+    this.distancia.gain.value = 1 / (1 + 0.095 * dist(0, 5.8));
+    this.pan.pan.value = Math.max(
+      -1,
+      Math.min(
+        1,
+        (-x * Math.cos(yaw) - (5.8 - z) * Math.sin(yaw)) /
+          Math.max(0.1, dist(0, 5.8)),
+      ),
+    );
+    if (noche && (this.bosque -= dt) <= 0) {
+      this.bosque = 12 + Math.random() * 19;
+      for (let i = 0; i < 5; i++)
+        this.source(3180, 0.004, 0, 0.082 * i, 0.056, 3580);
+    }
+    this.wind.value =
+      (noche ? 0.125 + 0.035 * Math.sin(this.ctx.currentTime) : 0.047) /
+      (1 + (6 - Math.abs(z)) * 0.8);
     if ((this.tick -= dt) <= 0) {
       this.tick = 1;
       this.source(0, 0.186 / (1 + dist(-1.5, 1.7) ** 2), 3680, 0, 0.049);
     }
     if ((this.wood -= dt) <= 0) {
-      this.wood = 18 + Math.random() * 25;
+      this.wood = noche ? 8 + Math.random() * 17 : 18 + Math.random() * 25;
       if (!tile(x, z)) this.source(349, 0.013, 0, 0, 0.58, 187);
     }
   }

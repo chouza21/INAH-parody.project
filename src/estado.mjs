@@ -1,4 +1,13 @@
-export const reglas = { max: 100, coste: 35, umbral: 30, reserva: 6 };
+export const reglas = {
+  max: 100,
+  coste: 35,
+  umbral: 30,
+  reserva: 6,
+  diaSeg: 180,
+  espera: 4,
+  cansancio: 35,
+  agenda: ["juan", "astolfo", "monoko", null, "monoko"],
+};
 export function partida(raw) {
   let s;
   try {
@@ -13,14 +22,65 @@ export function partida(raw) {
     latas: Array.isArray(s?.latas)
       ? ids.filter((i) => s.latas.includes(i))
       : ids,
+    noche: s?.noche ?? s?.energia <= reglas.umbral,
+    tiempo: s?.tiempo ?? 0,
+    turno: s?.turno ?? 0,
+    visita: s?.visita ?? null,
+    atendida: s?.atendida ?? false,
+    casa: s?.casa ?? [],
+    llegada: s?.llegada ?? {},
+    postura(id) {
+      let par = (this.dia - this.llegada[id]) % 2 === 0;
+      return id === "juan" ? (par ? "suelo" : "sofa") : par ? "butaca" : "cama";
+    },
+    anochecer() {
+      if (!this.noche) {
+        this.noche = true;
+        this.tiempo = 0;
+      }
+    },
+    tick(dt) {
+      this.tiempo += dt;
+      if (!this.noche) {
+        if (this.tiempo >= reglas.diaSeg) this.anochecer();
+        return;
+      }
+      if (!this.atendida && this.tiempo >= reglas.espera) {
+        this.atendida = true;
+        this.visita = reglas.agenda[this.turno % reglas.agenda.length];
+      }
+      if (this.energia > reglas.umbral)
+        this.energia = Math.max(
+          reglas.umbral,
+          this.energia - (dt * (reglas.max - reglas.umbral)) / reglas.cansancio,
+        );
+    },
+    resolver(si) {
+      let id = this.visita;
+      if (si && id && id !== "monoko" && !this.casa.includes(id)) {
+        this.casa.push(id);
+        this.llegada[id] = this.dia;
+      }
+      this.visita = null;
+    },
     beber(i) {
       if (!this.latas.includes(i)) return false;
       this.latas = this.latas.filter((n) => n !== i);
       this.energia = Math.max(0, this.energia - reglas.coste);
+      if (this.energia <= reglas.umbral) this.anochecer();
       return true;
     },
     dormir() {
-      if (this.energia > reglas.umbral) return false;
+      if (!this.noche || this.energia > reglas.umbral) return false;
+      if (this.atendida)
+        this.turno =
+          this.turno < reglas.agenda.length - 1
+            ? this.turno + 1
+            : reglas.agenda.length - 2;
+      this.noche = false;
+      this.tiempo = 0;
+      this.visita = null;
+      this.atendida = false;
       this.dia++;
       this.energia = reglas.max;
       return true;

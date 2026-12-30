@@ -1,3 +1,5 @@
+import { residentes } from "./figuras.js";
+import { charla } from "./charla.js";
 import * as T from "three";
 import { scene, batch, actions, tag, block } from "./taller.js";
 import { house } from "./arquitectura.js";
@@ -29,8 +31,13 @@ function resize() {
 }
 resize();
 window.onresize = resize;
-const key = "lacasa.v01",
-  state = partida(localStorage.getItem(key));
+const key = "lacasa.v02",
+  state = partida(
+    localStorage.getItem(key) ?? localStorage.getItem("lacasa.v01"),
+  );
+let revision = 0,
+  checkpoint = 0,
+  repicar = state.visita ? 1 : 0;
 let active = false,
   fade = 0,
   timer = 0,
@@ -40,9 +47,10 @@ function notice(text) {
   timer = 2.3;
 }
 function refresh() {
-  daylight(state.energia > reglas.umbral);
+  revision++;
+  daylight(!state.noche);
   $("energy").style.width = (100 * state.energia) / reglas.max + "%";
-  $("day").textContent = "DÍA " + state.dia;
+  $("day").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
   $("reset").hidden = !localStorage.getItem(key);
 }
 function save() {
@@ -50,19 +58,60 @@ function save() {
   refresh();
 }
 function sleep() {
+  if (!state.noche)
+    return notice("Aún es de día. Pulsa N para esperar a la noche.");
+  if (!state.atendida) return notice("Voy a esperar un momento.");
   if (state.energia > reglas.umbral) return notice("Todavía no tengo sueño.");
   mode = "sleep";
   fade = 0;
   player.keys.clear();
-  dispatchEvent(new Event("anochecer"));
 }
 house();
 living();
 kitchen();
 const mirror = bath();
 for (let obj of bedrooms()) tag(obj, () => "Dormir", sleep);
+const models = residentes(state, (id) => {
+    talk.visita(id);
+    let m = models.models[id];
+    cam.lookAt(
+      m.head.getWorldPosition(new T.Vector3()).lerp(m.root.position, 0.22),
+    );
+    cam.updateMatrixWorld();
+  }),
+  talk = charla(state, renderer, save, models);
+models.place();
+function zona(x, y, z, w, h, d, label, fn) {
+  let m = new T.Mesh(
+    new T.BoxGeometry(w, h, d),
+    new T.MeshBasicMaterial({ visible: false }),
+  );
+  m.position.set(x, y, z);
+  scene.add(m);
+  tag(m, label, fn);
+}
+zona(
+  0,
+  1.21,
+  5.585,
+  1.31,
+  2.32,
+  0.045,
+  () => (state.visita ? "Mirar por la mirilla" : ""),
+  () => talk.visita(state.visita, true),
+);
+zona(
+  -2.163,
+  0.976,
+  1.68,
+  0.024,
+  0.848,
+  1.213,
+  () => "Ver las noticias",
+  talk.noticiasTV,
+);
 const door = fridge(state, save, (s) => sound.fx(s), notice),
-  blocked = (x, z) => block(x, z) || door.hits(x, z),
+  blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
   player = new Player(cam, blocked, sound);
 batch();
 contacts();
@@ -73,11 +122,12 @@ function aim() {
   ray.far = 2.14;
   ray.setFromCamera({ x: 0, y: 0 }, cam);
   let first = ray.intersectObjects(scene.children, true)[0];
-  return actions.get(first?.object);
+  let action = actions.get(first?.object);
+  return action?.label() ? action : null;
 }
 function capture() {
   active = !!document.pointerLockElement;
-  $("hud").hidden = !active;
+  $("hud").hidden = !active || talk.abierta;
   $("menu").hidden = active;
   player.keys.clear();
   if (!active) {
@@ -93,7 +143,7 @@ $("start").onclick = () =>
   });
 $("reset").onclick = () => {
   if (confirm("¿Borrar la partida y volver al primer día?")) {
-    localStorage.removeItem(key);
+    localStorage.setItem(key, JSON.stringify(partida()));
     location.reload();
   }
 };
@@ -101,24 +151,50 @@ window.onblur = () => {
   if (active) document.exitPointerLock();
 };
 document.onmousemove = (e) => {
-  if (active && !mode) player.look(e.movementX, e.movementY);
+  if (active && !mode && !talk.abierta) player.look(e.movementX, e.movementY);
 };
 window.onkeydown = (e) => {
   if (!active) return;
   if (e.code === "Escape") return document.exitPointerLock();
   if (mode || e.repeat) return;
+  if (talk.abierta) {
+    talk.key(e.code);
+    if (!talk.abierta) {
+      player.sync();
+      if (cam.view?.enabled) cam.clearViewOffset();
+    }
+    return;
+  }
+  if (e.code === "KeyN" && !state.noche) {
+    state.anochecer();
+    save();
+    notice("Ha caído la noche.");
+    return;
+  }
   player.keys.add(e.code);
   if (e.code === "KeyE") {
     let a = aim();
-    if (a?.label()) a.act();
+    if (a?.label()) {
+      a.act();
+      if (talk.abierta) {
+        player.keys.clear();
+        revision++;
+      }
+    }
   }
 };
 window.onkeyup = (e) => player.keys.delete(e.code);
 function step(dt) {
+  if (talk.abierta) {
+    talk.tick(dt);
+    return;
+  }
   if (mode) {
     fade += dt;
     if (mode === "sleep" && fade >= 2.12) {
       state.dormir();
+      models.place();
+      repicar = 0;
       player.reset();
       save();
       dispatchEvent(new Event("amanecer"));
@@ -135,7 +211,22 @@ function step(dt) {
   }
   player.update(dt);
   door.update(dt, player.x, player.z);
-  sound.update(dt, player.x, player.z);
+  let antes = state.noche,
+    v = state.visita;
+  state.tick(dt);
+  sound.update(dt, player.x, player.z, state.noche, player.yaw);
+  if (!antes && state.noche) notice("Ha caído la noche.");
+  if (state.visita && (!v || (repicar -= dt) <= 0)) {
+    sound.llamar();
+    notice("Llaman a la puerta.");
+    repicar = 36;
+  }
+  if (antes !== state.noche || v !== state.visita) save();
+  if ((checkpoint += dt) > 1) {
+    checkpoint = 0;
+    localStorage.setItem(key, JSON.stringify(state));
+    $("energy").style.width = (100 * state.energia) / reglas.max + "%";
+  }
   if ((timer -= dt) <= 0) $("notice").textContent = "";
 }
 let prev = 0,
@@ -157,18 +248,32 @@ function frame(t) {
       step(sub);
       dt -= sub;
     }
-    let text = mode ? "" : aim()?.label();
+    let text = mode || talk.abierta ? "" : aim()?.label();
     $("caption").textContent = text ? "[E] " + text : "";
   }
   let pose =
     cam.matrixWorld.elements.join() +
     door.angle +
-    state.energia +
+    revision +
     innerWidth +
     "," +
     innerHeight;
   if (last !== pose) {
     mirror.visible = player.x > 1 && player.z > -2.1 && player.z < 1.1;
+    if (
+      talk.abierta &&
+      $("talk").classList.contains("casa") &&
+      innerWidth > 620
+    )
+      cam.setViewOffset(
+        innerWidth,
+        innerHeight,
+        innerWidth * 0.22,
+        0,
+        innerWidth,
+        innerHeight,
+      );
+    else if (cam.view?.enabled) cam.clearViewOffset();
     renderer.render(scene, cam);
     last = pose;
     frames++;
@@ -182,6 +287,8 @@ if (location.search === "?qa")
     door,
     state,
     sound,
+    models,
+    talk,
     aim,
     renderer,
     get frames() {

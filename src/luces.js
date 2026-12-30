@@ -52,6 +52,19 @@ const panes = new T.MeshBasicMaterial({
     l.addColorStop(1, "#6c838c");
     g.fillStyle = l;
     g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 28; i++) {
+      let x = i * 19,
+        y = 70 + Math.sin(7 * i) * 112 + 135;
+      g.fillStyle = "#19273749";
+      g.fillRect(x, y, 5, n - y);
+      for (let j = 0; j < 7; j++) {
+        g.beginPath();
+        g.moveTo(x, y + j * 25);
+        g.lineTo(x - 15 - j * 4, y + j * 25 + 56);
+        g.lineTo(x + 15 + j * 4, y + j * 25 + 56);
+        g.fill();
+      }
+    }
     for (let i = 0; i < 1300; i++) {
       g.fillStyle = "#36454c19";
       g.fillRect(Math.random() * n, Math.random() * n, 1, Math.random() * 80);

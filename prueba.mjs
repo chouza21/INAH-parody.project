@@ -58,6 +58,12 @@ try {
     assert.equal(await ev("qa.aim()?.label()"), label);
     await p.keyboard.press("e");
   };
+  async function news(title) {
+    await pose(-2.94, 1.74, -2.1, 1, 1.76);
+    await use("Ver las noticias");
+    await panel(title);
+    await key("e");
+  }
   await pose(-2.87, -4.21, -4, 0.56, -4.21);
   await use("Dormir");
   assert.equal(await ev("qa.state.dia"), 1);
@@ -84,6 +90,37 @@ try {
   await use("Cerrar nevera");
   await p.waitForFunction(() => qa.door.angle === 0);
   await shot("noche");
+  const key = async (k) => p.keyboard.press(k),
+    panel = async (text) => {
+      await p.waitForTimeout(100);
+      assert(
+        (await p.locator("#talk").innerText({ timeout: 1200 })).includes(text),
+        text,
+      );
+    };
+  const visit = async (name) => {
+    await pose(0, 4.4, 0, 1.3, 5.8);
+    await p.waitForFunction(() => qa.state.visita, null, { timeout: 6500 });
+    if (name === "Juan" && (await ev("qa.state.latas.length===4"))) {
+      await p.waitForFunction(
+        () => {
+          let a = new Float32Array(2048);
+          qa.sound.golpes.getFloatTimeDomainData(a);
+          return Math.max(...a) > 0.015;
+        },
+        null,
+        { timeout: 1500 },
+      );
+    }
+    await use("Mirar por la mirilla");
+    await panel(name);
+    await shot(name);
+  };
+  await visit("Juan");
+  await key("1");
+  await panel("Me suena");
+  await key("5");
+  assert(await ev('qa.state.casa.includes("juan")'));
   await pose(-2.87, -4.21, -4, 0.56, -4.21);
   await use("Dormir");
   await p.waitForFunction(() => !qa.mode && qa.state.dia === 2);
@@ -112,6 +149,86 @@ try {
   await p.waitForFunction(() => !document.pointerLockElement);
   await p.reload();
   assert(await ev("qa.state.dia===2&&qa.state.latas.length===4"));
+  await p.click("#start");
+  await p.waitForFunction(() => !qa.mode);
+  await route();
+  async function next() {
+    await pose(-2.87, -4.21, -4, 0.56, -4.21);
+    await ev("qa.state.tick(60)");
+    await use("Dormir");
+    await p.waitForFunction(() => !qa.mode);
+    await route();
+  }
+  async function night() {
+    await key("n");
+    await ev("qa.state.tiempo=3.96");
+  }
+  await pose(-2.94, 1.74, -2.1, 1, 1.76);
+  await use("Ver las noticias");
+  await panel("Vehículos");
+  await shot("tele");
+  await key("e");
+  await pose(-4.42, 2.1, -5.06, 0.7, 2.4);
+  await use("Hablar con Juan");
+  await shot("sofa");
+  assert(
+    await ev(
+      "(()=>{let h=qa.models.models.juan.head;return h.getWorldPosition(h.position.clone()).project(qa.player.cam).x<-.2})()",
+    ),
+  );
+  assert(
+    await ev(
+      'document.querySelector("#talk article").getBoundingClientRect().left>innerWidth*.46',
+    ),
+  );
+  await key("e");
+  await night();
+  await visit("Astolfo");
+  await key("5");
+  await next();
+  await news("Figuras");
+  await pose(-3.2, 4.76, -4.25, 0.18, 4.49);
+  await use("Hablar con Juan");
+  await panel("suelo");
+  await shot("suelo");
+  assert(await ev("qa.models.models.juan.head.position.z>0"));
+  await key("e");
+  assert(await ev("qa.models.models.juan.head.position.z===0"));
+  await pose(4.1, -3.45, 4.5, 1.1, -4.49);
+  await use("Hablar con Astolfo");
+  await panel("Juan");
+  await shot("cama");
+  await key("e");
+  await night();
+  await visit("Monoko");
+  await key("5");
+  await p.waitForFunction(() => !qa.state.visita);
+  assert(await ev("qa.state.casa.length===2"));
+  await next();
+  await news("Testimonios");
+  await pose(-2.95, 0.49, -2.16, 1, -0.28);
+  await use("Hablar con Astolfo");
+  await shot("butaca");
+  await key("e");
+  await night();
+  await next();
+  await news("Aviso de seguridad");
+  await night();
+  await visit("Monoko");
+  await ev("localStorage.clear()");
+  await p.reload();
+  await p.click("#start");
+  await p.waitForFunction(() => !qa.mode);
+  await news("Desapariciones");
+  for (let n of ["Juan", "Astolfo"]) {
+    await night();
+    await visit(n);
+    await key("e");
+    await use("Mirar por la mirilla");
+    await key("6");
+    assert(await ev("!qa.state.casa.length&&!qa.state.visita"));
+    await next();
+  }
   assert.deepEqual(errors, []);
   console.log("OK");
 } finally {
