@@ -1,3 +1,4 @@
+import { television } from "./tele.js";
 import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
 import * as T from "three";
@@ -48,6 +49,7 @@ function notice(text) {
 }
 function refresh() {
   revision++;
+  tv.update(state.dia);
   daylight(!state.noche);
   $("energy").style.width = (100 * state.energia) / reglas.max + "%";
   $("day").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
@@ -68,6 +70,7 @@ function sleep() {
 }
 house();
 living();
+const tv = television();
 kitchen();
 const mirror = bath();
 for (let obj of bedrooms()) tag(obj, () => "Dormir", sleep);
@@ -254,7 +257,15 @@ function frame(t) {
       step(sub);
       dt -= sub;
     }
+    $("stock").hidden =
+      door.angle < 1.53 ||
+      Math.hypot(player.x - 3.13, player.z - 1.885) > 2.35 ||
+      !!mode;
+    if (!$("stock").hidden)
+      $("stock").textContent =
+        `CERVEZAS   ${state.latas.length} / ${reglas.reserva}`;
     let text = mode || talk.abierta ? "" : aim()?.label();
+    $("caption").style.top = text === "Ver las noticias" ? "79%" : "56%";
     $("caption").textContent = text ? "[E] " + text : "";
   }
   let pose =
@@ -289,6 +300,7 @@ function frame(t) {
 if (location.search === "?qa")
   window.qa = {
     player,
+    tv,
     block: blocked,
     door,
     state,

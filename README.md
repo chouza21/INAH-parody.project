@@ -1,11 +1,9 @@
-# La Casa · 0.2.1 — Sprites y voces
+# La Casa · 0.3 — Identidad visual y correcciones
 
-Juego en primera persona de terror psicológico y convivencia. Una cabaña junto al bosque, cinco boletines locales y tres visitantes. Tú decides a quién dejar pasar.
+Extrae la carpeta completa y abre `index.html`. [Guía y controles](LEEME.txt).
 
-[Descargar la versión jugable](https://github.com/chouza21/LaCasa/releases/download/v0.2.1/LaCasa-0.2.1.zip) · [Controles y guía](LEEME.txt)
-
-Extrae el ZIP y abre `index.html` en un navegador de escritorio con WebGL 2. Usa **E** para interactuar, **N** para adelantar la noche y los números para responder. Guarda automáticamente en el navegador.
+El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. Pulsa **E** para avanzar frase a frase. Cuando aparezcan las opciones usa números o flechas e Intro. **N** adelanta la noche.
 
 ## Desarrollo
 
-`npm ci` instala las dependencias, `npm run build` genera `juego.js` y `npm test` comprueba el estado y el recorrido en Chromium de Linux. Los sprites 2D se orientan hacia la cámara. La carpeta `local-media` contiene los recortes y 41 clips de diálogo con voces sintéticas de Piper (Davefx, Sharvard y Lessac). El juego funciona sin conexión. Consulta las licencias incluidas de Three.js y three-mesh-bvh.
+`npm ci`, `npm run build`, `npm test` (Chromium en Linux). La clave de guardado de 0.2 se conserva en la misma ruta y perfil. Las fichas de `src/figuras.js` definen imágenes, anclajes y poses. `local-media/sprites.js` asigna a cada clave una imagen transparente en data URL. Para asociar una expresión añade `expresiones: {nombre: clave}` en la postura y una entrada `{id, text, expresion: nombre}` en una secuencia. Las voces se asocian al texto exacto en `local-media/voces.js`. El identificador interno `monoko` se conserva para leer partidas anteriores. Las ilustraciones de Astolfo y Monoco son provisionales. Consulta las licencias incluidas de Three.js y three-mesh-bvh.

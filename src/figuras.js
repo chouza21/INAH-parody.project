@@ -19,23 +19,69 @@ export const ready = Promise.all(
     tex.userData.pixels = g.getImageData(0, 0, 128, 128).data;
   }),
 );
-// Anchors are in world metres. SpriteMaterial follows both camera pitch and yaw.
-const poses = {
-  sofa: [-5.01, 0.76, 2.4, 1.05, 0.63],
-  suelo: [-4.25, 0.25, 4.49, 1.27, 0.64],
-  levanta: [-4.25, 0.4, 4.49, 0.94, 1.02],
-  cama: [4.45, 1.02, -4.24, 0.655, 1.11],
-  butaca: [-2.31, 0.943, -0.28, 0.68, 1.14],
+// Coordenadas en metros. Se fija cada pose a su superficie de apoyo.
+export const fichas = {
+  juan: {
+    puerta: "juan",
+    ancho: 915,
+    poses: {
+      sofa: {
+        map: "sofa",
+        base: [-4.81, 0.522, 2.4],
+        width: 1.04,
+        yaw: Math.PI / 2,
+        tilt: -0.58,
+      },
+      suelo: {
+        map: "suelo",
+        habla: "levanta",
+        base: [-4.25, 0.046, 4.49],
+        width: 1.78,
+        yaw: 0,
+        tilt: -Math.PI / 2,
+        centro: true,
+      },
+    },
+  },
+  astolfo: {
+    puerta: "astolfo",
+    ancho: 740,
+    poses: {
+      cama: { map: "cama", base: [4.45, 0.31, -4.18], width: 0.624, yaw: 0 },
+      butaca: {
+        map: "butaca",
+        base: [-2.62, 0.105, -0.28],
+        width: 0.695,
+        yaw: -Math.PI / 2,
+      },
+    },
+  },
+  monoko: { puerta: "monoko", ancho: 633, poses: {} },
 };
 export function residentes(state, hablar) {
   let models = {};
-  for (let id of ["juan", "astolfo"]) {
-    let root = new T.Sprite(
-      new T.SpriteMaterial({ alphaTest: 0.16, transparent: true }),
+  for (let [id, ficha] of Object.entries(fichas)) {
+    let model = (models[id] = {
+      id,
+      ficha,
+      ubicacion: null,
+      estado: "ausente",
+      sprite: null,
+    });
+    if (!Object.keys(ficha.poses).length) continue;
+    const root = new T.Mesh(
+      new T.PlaneGeometry(1, 1, 24, 32),
+      new T.MeshLambertMaterial({
+        side: T.DoubleSide,
+        alphaTest: 0.16,
+        transparent: true,
+        emissive: 0x151515,
+      }),
     );
-    let head = new T.Object3D();
+    root.frustumCulled = false;
+    const head = new T.Object3D();
     root.add(head);
-    models[id] = { root, head };
+    Object.assign(model, { root, head });
     tag(
       root,
       () => (state.noche ? "" : "Hablar con " + personas[id].nombre),
@@ -53,20 +99,64 @@ export function residentes(state, hablar) {
       }
     };
   }
-  function set(id, talking) {
-    let { root, head } = models[id],
-      p = state.postura(id);
-    if (p === "suelo" && talking) p = "levanta";
-    let [x, y, z, w, h] = poses[p];
-    root.material.map = textures[p];
-    root.material.color.set(state.noche ? 0xb7a598 : 0xe9d9c4);
-    root.position.set(x, y, z);
+  function set(id, talking, expression) {
+    let model = models[id],
+      { root, head, ficha } = model,
+      pos = state.postura(id),
+      cfg = ficha.poses[pos];
+    let key =
+      cfg.expresiones?.[expression] ?? ((talking && cfg.habla) || cfg.map);
+    let tex = textures[key],
+      w = cfg.width,
+      h = (w * tex.image.height) / tex.image.width;
+    Object.assign(model, {
+      ubicacion: pos,
+      estado: talking ? "habla" : "reposo",
+      sprite: key,
+    });
+    root.material.map = tex;
+    root.material.color.set(state.noche ? 0xc2bbb7 : 0xfff9f0);
+    root.position.set(...cfg.base);
+    root.rotation.set(cfg.tilt || 0, cfg.yaw, 0, "YXZ");
     root.scale.set(w, h, 1);
-    head.position.set(0, id === "juan" ? 0.055 : 0.193, talking ? 0.025 : 0);
+    if (!cfg.centro) root.translateY(h / 2);
+    const points = root.geometry.attributes.position;
+    for (let i = 0; i < points.count; i++) {
+      let x = points.getX(i);
+      let vertical = points.getY(i) + 0.5;
+      let z =
+        pos === "suelo" && talking ? 0.164 * Math.max(0, (x - 0.19) / 0.31) : 0;
+      if (pos === "butaca")
+        z = -0.35 * Math.min(1, Math.max(0, (vertical - 0.329) * 8));
+      points.setZ(i, z);
+    }
+    points.needsUpdate = true;
+    root.geometry.computeBoundingSphere();
+    head.position.set(
+      pos === "suelo" ? 0.28 : 0,
+      id === "juan" ? 0.055 : 0.193,
+      talking ? 0.025 : 0,
+    );
     root.updateMatrixWorld(true);
   }
   return {
     models,
+    puerta(id) {
+      Object.assign(models[id], {
+        ubicacion: "puerta",
+        estado: "visita",
+        sprite: fichas[id].puerta,
+      });
+    },
+    salida() {
+      for (let m of Object.values(models))
+        if (m.estado === "visita")
+          Object.assign(m, {
+            estado: "ausente",
+            ubicacion: null,
+            sprite: null,
+          });
+    },
     place() {
       for (let id of state.casa) {
         scene.add(models[id].root);
@@ -104,8 +194,8 @@ export function exterior() {
       g.lineTo(x + 36, 720);
       g.fill();
     }
-    let img = images[id],
-      w = { juan: 915, astolfo: 740, monoko: 633 }[id];
+    let img = images[fichas[id].puerta],
+      w = fichas[id].ancho;
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,

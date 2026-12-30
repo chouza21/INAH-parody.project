@@ -1,12 +1,12 @@
-LA CASA    /    0.2.1 — SPRITES Y VOCES
+LA CASA    /    0.3 — IDENTIDAD VISUAL Y CORRECCIONES
 
 Descomprime el ZIP completo y abre index.html en un navegador de escritorio con WebGL 2, por ejemplo Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: interactuar o cerrar. Esc: pausa.
-N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes o bajes a 30 de energía con cerveza.
-Diálogos: pulsa el número de la opción o usa las flechas arriba/abajo e Intro. E permite dejar la decisión para más tarde.
+N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N. La cerveza solo modifica la energía.
+Diálogos: E, Espacio o Intro avanzan durante una secuencia. Al aparecer las opciones, pulsa el número de la opción o usa las flechas arriba/abajo e Intro. E permite dejar la decisión para más tarde.
 
 Sal del dormitorio y gira a la derecha. El salón está a tu derecha, la cocina a tu izquierda y la entrada al fondo. Apunta a la pantalla de la tele para ver las noticias. Cuando llamen, apunta a la puerta y pulsa E. Si decides dormir sin atender una visita, se irá. Los huéspedes admitidos pueden conversar a partir de la mañana siguiente.
 
@@ -14,4 +14,4 @@ Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio no
 
 Guardado automático por navegador, perfil y ruta. La primera vez se intenta importar la partida 0.1 de la misma ubicación. Se reanuda junto a la cama, conservando día, fase, visita, huéspedes, energía y latas. Esc > Nueva partida para reiniciar.
 
-Desarrollo: npm ci y npm run build. npm test ejecuta pruebas de estado y de navegador con Chromium en Linux. Reglas y agenda: src/estado.mjs. Textos: src/dialogos.js. Modelos: src/figuras.js. Versión 0.2.1: personajes en sprites 2D orientados a la cámara. Voces sintéticas de Piper (Davefx, Sharvard y Lessac); las noticias son textuales. Mantén local-media junto a index.html: incluye el doblaje y los sprites.
+Desarrollo: npm ci y npm run build. npm test ejecuta pruebas de estado y de navegador con Chromium en Linux. Reglas y agenda: src/estado.mjs. Textos: src/dialogos.js. Modelos: src/figuras.js. Versión 0.3: sprites 2D anclados al escenario. Las variantes de Astolfo y Monoco siguen siendo provisionales. Juan alza la cabeza mediante una deformación del mismo recorte. Voces sintéticas de Piper (Davefx, Sharvard y Lessac); las noticias son textuales. Mantén local-media junto a index.html: incluye el doblaje y los sprites.

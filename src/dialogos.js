@@ -1,6 +1,12 @@
 export const elegir = (a) => a[Math.floor(Math.random() * a.length)];
 export const personas = {
   juan: {
+    secuencia: [
+      "¿Qué pasa?",
+      "¿Sabes qué es lo peor?",
+      "Que no me acuerdo de una mierda.",
+      "Solo recuerdo que estaba en el bosque. Después, nada.",
+    ],
     nombre: "Juan",
     entrada: [
       "Mierda, no sé dónde estoy. ¿Me dejas entrar, porfa?",
@@ -99,7 +105,7 @@ export const personas = {
     ],
   },
   monoko: {
-    nombre: "Monoko",
+    nombre: "Monoco",
     entrada: [
       "What a lovely feet",
       "Interesting door",

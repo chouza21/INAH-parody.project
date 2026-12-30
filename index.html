@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>La casa · 0.2.1</title>
+  /><title>La casa · 0.3</title>
   <style>
     * {
       box-sizing: border-box;
@@ -257,6 +257,19 @@
   </style>
   <div id="shade"></div>
   <div id="hud" hidden>
+    <div
+      id="stock"
+      hidden
+      style="
+        position: absolute;
+        bottom: 5%;
+        right: 4%;
+        font: 13px monospace;
+        letter-spacing: 2px;
+        background: #151713ce;
+        padding: 10px;
+      "
+    ></div>
     <div id="dot"></div>
     <div id="caption"></div>
     <div id="notice"></div>
@@ -276,14 +289,14 @@
   </section>
   <div id="black" style="opacity: 0"></div>
   <div id="menu">
-    <small id="version">0.2.1　 /　 Sprites y voces</small>
+    <small id="version">0.3　 /　 Identidad visual</small>
     <h1>La casa</h1>
     <p>Vine al bosque para vivir solo. Hasta hace poco, funcionaba.</p>
     <button id="start">Despertar</button>
     <p>
       W A S D　 Caminar　　 Ratón　 Mirar<br />E　 Interactuar　　 Mayús　 Paso
       rápido<br />N　 Esperar a la noche　　 Esc　 Pausa<br />1–7　
-      Responder　　 E　 Salir del diálogo
+      Responder　　 E　 Continuar / salir
     </p>
     <button id="reset" hidden>Nueva partida</button>
   </div>

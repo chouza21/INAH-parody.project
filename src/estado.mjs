@@ -23,6 +23,7 @@ export function partida(raw) {
       ? ids.filter((i) => s.latas.includes(i))
       : ids,
     noche: s?.noche ?? s?.energia <= reglas.umbral,
+    vistoJuan: s?.vistoJuan ?? false,
     tiempo: s?.tiempo ?? 0,
     turno: s?.turno ?? 0,
     visita: s?.visita ?? null,
@@ -67,7 +68,7 @@ export function partida(raw) {
       if (!this.latas.includes(i)) return false;
       this.latas = this.latas.filter((n) => n !== i);
       this.energia = Math.max(0, this.energia - reglas.coste);
-      if (this.energia <= reglas.umbral) this.anochecer();
+
       return true;
     },
     dormir() {
