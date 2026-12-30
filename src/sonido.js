@@ -13,6 +13,9 @@ export class AudioCasa {
     this.bus.gain.value = 0.56;
     this.meter = c.createAnalyser();
     this.bus.connect(this.meter).connect(c.destination);
+    this.voiceMeter = c.createAnalyser();
+    this.voiceMeter.connect(this.bus);
+    this.cache = new Map();
     this.hum = this.source(54, 0.01);
     this.wind = this.source(0, 0.04, 320);
     this.pan = c.createStereoPanner();
@@ -48,6 +51,39 @@ export class AudioCasa {
       n.stop(t + len);
     }
     return g.gain;
+  }
+  stopVoice() {
+    let old = this.speaking;
+    this.speaking = null;
+    old?.node?.stop();
+  }
+  async speak(text) {
+    this.stopVoice();
+    let encoded = window.locuciones[text];
+    if (!encoded || !this.ctx) return;
+    let token = (this.speaking = { text });
+    try {
+      if (!this.cache.has(text))
+        this.cache.set(
+          text,
+          this.ctx.decodeAudioData(
+            Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0)).buffer,
+          ),
+        );
+      let buf = await this.cache.get(text);
+      if (this.speaking !== token) return;
+      let node = (token.node = this.ctx.createBufferSource());
+      node.buffer = buf;
+      node.connect(this.voiceMeter);
+      node.onended = () => {
+        node.disconnect();
+        if (this.speaking === token) this.speaking = null;
+      };
+      node.start();
+    } catch (e) {
+      if (this.speaking === token) this.speaking = null;
+      console.error(e);
+    }
   }
   fx(key) {
     if (!this.ctx) return;

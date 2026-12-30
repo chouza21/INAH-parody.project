@@ -1,4 +1,4 @@
-import { residentes } from "./figuras.js";
+import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
 import * as T from "three";
 import { scene, batch, actions, tag, block } from "./taller.js";
@@ -79,8 +79,13 @@ const models = residentes(state, (id) => {
     );
     cam.updateMatrixWorld();
   }),
-  talk = charla(state, renderer, save, models);
-models.place();
+  talk = charla(state, renderer, save, models, sound);
+$("start").disabled = true;
+ready.then(() => {
+  models.place();
+  revision++;
+  $("start").disabled = false;
+});
 function zona(x, y, z, w, h, d, label, fn) {
   let m = new T.Mesh(
     new T.BoxGeometry(w, h, d),
@@ -221,6 +226,7 @@ function step(dt) {
     notice("Llaman a la puerta.");
     repicar = 36;
   }
+  if (antes !== state.noche) models.place();
   if (antes !== state.noche || v !== state.visita) save();
   if ((checkpoint += dt) > 1) {
     checkpoint = 0;

@@ -25,6 +25,11 @@ try {
   await p.goto(new URL("index.html?qa", import.meta.url).href);
   let ev = (e) => p.evaluate(e);
   assert(await ev("!!window.qa"));
+  assert(
+    await ev(
+      "qa.models.models.juan.root.isSprite&&qa.models.models.astolfo.root.isSprite",
+    ),
+  );
   await p.click("#start");
   await p.waitForFunction(() => document.pointerLockElement, null, {
     timeout: 3000,
@@ -35,6 +40,12 @@ try {
   };
   await p.waitForFunction(() => !qa.mode);
   await shot("inicio");
+  console.log(
+    "audio",
+    await ev(
+      `(async()=>{let buffers=Object.values(window.locuciones);for(let clip of buffers){let b=await qa.sound.ctx.decodeAudioData(Uint8Array.from(atob(clip),c=>c.charCodeAt(0)).buffer);if(!b.getChannelData(0).some(x=>Math.abs(x)>.01))throw Error('silent')}return buffers.length})()`,
+    ),
+  );
   let bright = await ev(
     `(async()=>{let c=document.createElement('canvas'),g=c.getContext('2d');let img=new Image();img.src='data:image/jpeg;base64,${(await p.screenshot({ type: "jpeg" })).toString("base64")}';await img.decode();g.drawImage(img,0,0,100,100);return g.getImageData(0,0,100,100).data.filter((_,i)=>i%4===0).reduce((a,b)=>a+b)/10000})()`,
   );
@@ -114,11 +125,21 @@ try {
     }
     await use("Mirar por la mirilla");
     await panel(name);
+    await p.waitForFunction(
+      () => {
+        let a = new Float32Array(2048);
+        qa.sound.voiceMeter.getFloatTimeDomainData(a);
+        return Math.max(...a) > 0.008;
+      },
+      null,
+      { timeout: 2200 },
+    );
     await shot(name);
   };
   await visit("Juan");
   await key("1");
   await panel("Me suena");
+  await p.waitForFunction(() => qa.sound.speaking?.text.includes("Me suena"));
   await key("5");
   assert(await ev('qa.state.casa.includes("juan")'));
   await pose(-2.87, -4.21, -4, 0.56, -4.21);
@@ -170,6 +191,7 @@ try {
   await key("e");
   await pose(-4.42, 2.1, -5.06, 0.7, 2.4);
   await use("Hablar con Juan");
+  assert(await ev("qa.models.models.juan.root.material.map.image.complete"));
   await shot("sofa");
   assert(
     await ev(
@@ -191,13 +213,25 @@ try {
   await use("Hablar con Juan");
   await panel("suelo");
   await shot("suelo");
+  assert(await ev('qa.models.models.juan.root.material.map.name==="levanta"'));
   assert(await ev("qa.models.models.juan.head.position.z>0"));
   await key("e");
-  assert(await ev("qa.models.models.juan.head.position.z===0"));
+  assert(
+    await ev(
+      'qa.models.models.juan.head.position.z===0&&!qa.sound.speaking&&qa.models.models.juan.root.material.map.name==="suelo"',
+    ),
+  );
   await pose(4.1, -3.45, 4.5, 1.1, -4.49);
   await use("Hablar con Astolfo");
   await panel("Juan");
   await shot("cama");
+  await key("6");
+  await panel("Juan: No.");
+  await p.waitForFunction(
+    () => qa.sound.speaking?.node?.buffer.duration > 2,
+    null,
+    { timeout: 1500 },
+  );
   await key("e");
   await night();
   await visit("Monoko");
@@ -207,6 +241,7 @@ try {
   await next();
   await news("Testimonios");
   await pose(-2.95, 0.49, -2.16, 1, -0.28);
+  await shot("chair-before");
   await use("Hablar con Astolfo");
   await shot("butaca");
   await key("e");

@@ -1,7 +1,7 @@
 import { personas, elegir, noticias } from "./dialogos.js";
 import { exterior } from "./figuras.js";
 const $ = (id) => document.getElementById(id);
-export function charla(s, renderer, guardar, modelos) {
+export function charla(s, renderer, guardar, modelos, sound) {
   let opciones = [],
     voz = null,
     fin = 0,
@@ -9,6 +9,7 @@ export function charla(s, renderer, guardar, modelos) {
     indice = 0,
     mirilla = exterior();
   function cerrar() {
+    sound.stopVoice();
     if (voz && !fuera) modelos.habla(voz, false);
     voz = null;
     fuera = false;
@@ -60,6 +61,7 @@ export function charla(s, renderer, guardar, modelos) {
           ? "No estoy muerto."
           : elegir(p.saludo),
     );
+    sound.speak($("line").textContent);
     if (p.breve) {
       fin = 3;
       return;
@@ -69,6 +71,7 @@ export function charla(s, renderer, guardar, modelos) {
         q,
         () => {
           $("line").textContent = Array.isArray(a) ? elegir(a) : a;
+          sound.speak($("line").textContent);
         },
       ]);
     }
