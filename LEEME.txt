@@ -1,0 +1,8 @@
+LA CASA    /    0.1
+Abre index.html en Chromium de escritorio con WebGL 2 y pulsa Despertar. No requiere red, servidor ni instalación. Para conservar la partida usa la misma ruta, navegador y perfil. Si se agotan las latas, Esc > Nueva partida permite volver al principio con confirmación.
+
+WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: usar. Esc: pausa.
+Sal del dormitorio y gira a la derecha. La cocina queda a la izquierda, frente al salón. Deja un paso largo entre tú y la nevera para que gire la puerta. Apunta a una lata y pulsa E. Para cerrar apunta a la puerta abierta o al marco lateral. Dos latas bajan la energía de 100 a 30; al alcanzar ese umbral se hace de noche. La cama grande permite dormir y recuperar la energía. No hay reloj en tiempo real ni reposición automática. El guardado registra día, energía e identificadores de latas, no la posición. Se reanuda junto a la cama.
+
+Desarrollo: npm ci y después npm run build. Pruebas: npm test (Linux con Chromium en /usr/bin/chromium), node gpu.mjs para una muestra sin sincronización vertical. El perfil de pruebas es efímero. index.html y juego.js son la distribución sin dependencias externas.
+Arquitectura y entrada: src/arquitectura.js. Unidades en metros, Y vertical. Taller agrupa geometría y colisiones, tag registra interacciones. Muebles y decoración definen piezas por habitación. Estado y reglas: src/estado.mjs. Nevera: src/nevera.js. Jugador, luces y sonido en módulos propios. El bucle principal coordina pausa, persistencia y descanso con eventos anochecer (inicio del sueño) y amanecer (cambio de día). Sombras estáticas; el espejo solo renderiza dentro del baño.

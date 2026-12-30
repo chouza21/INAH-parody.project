@@ -1,0 +1,17 @@
+import assert from "node:assert/strict";
+import { partida } from "./src/estado.mjs";
+let p = partida();
+assert(!p.dormir());
+assert(p.beber(1));
+assert(!p.beber(1));
+assert.equal(p.energia, 65);
+assert(!p.dormir());
+p.beber(2);
+p = partida(JSON.stringify(p));
+assert.equal(p.energia, 30);
+assert(p.dormir());
+assert.equal(p.dia, 2);
+assert.equal(p.energia, 100);
+assert(!p.beber(2));
+assert.equal(p.latas.length, 4);
+console.log("Ciclo OK");
