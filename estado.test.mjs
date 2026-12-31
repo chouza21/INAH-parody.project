@@ -1,24 +1,24 @@
 import assert from "node:assert/strict";
 import { partida } from "./src/estado.mjs";
 let p = partida();
-assert(!p.dormir());
+assert(!p.dormir(()=>.99));
 assert(p.beber(1));
 assert(!p.beber(1));
 assert.equal(p.energia, 65);
-assert(!p.dormir());
+assert(!p.dormir(()=>.99));
 p.beber(2);
 p = partida(JSON.stringify(p));
 assert.equal(p.energia, 30);
 assert(!p.noche);
-assert(!p.dormir());
+assert(!p.dormir(()=>.99));
 p.anochecer();
 p.tick(5);
 p.beber(3);
 assert(p.noche);
 assert.equal(p.visita, "juan");
-assert(!p.dormir());
+assert(!p.dormir(()=>.99));
 p.resolver(true);
-assert(p.dormir());
+assert(p.dormir(()=>.99));
 assert.equal(p.postura("juan"), "sofa");
 assert.equal(p.latas.length, 3);
 for (let r of [0, 0.28, 0.52, 0.85]) {
@@ -36,7 +36,9 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
       list.push(who);
       q = partida(JSON.stringify(q));
       assert.equal(q.visita, who);
-      q.resolver(true);
+      if (day === 3) q.vistos.boletin = true;
+      if (q.decisiva()) q.decidir("astolfo");
+      else q.resolver(true);
       assert(!q.visita);
       q.tick(1);
       assert(!q.visita);
@@ -45,14 +47,11 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
     if (day === 1) assert.deepEqual(list, ["juan"]);
     if (day === 2) assert.deepEqual(list, ["astolfo", "monoco"]);
     if (day === 3) {
-      assert.equal(list[1], "monoco");
-      assert.equal(
-        list[0],
-        ["gabri", "pablo", "switchboy", "gojo"][Math.floor(r * 4)],
-      );
+      assert.equal(list[1], "gojo");
+      assert.equal(list[0], ["gabri", "pablo", "switchboy"][Math.floor(r * 3)]);
     }
-    if (day >= 3 && day <= 6) order.push(list[0]);
-    assert(q.dormir());
+    if (day >= 3 && day <= 5) order.push(list.find(x=>x!=="monoco"&&x!=="gojo"));
+    assert(q.dormir(()=>.99));
     assert.equal(q.dia, day + 1);
     assert.equal(q.energia, 100);
     if (day === 2) assert.equal(q.postura("juan"), "despensa");
@@ -69,20 +68,20 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
     if (q.casa.includes("switchboy"))
       assert.equal(
         q.postura("switchboy"),
-        q.postura("juan") === "sofa" ? "extremo" : "centro",
+        ["sofa","compartido"].includes(q.postura("juan")) || q.postura("isma")==="tercero" || q.postura("maxim")==="calvo" ? "extremo" : "centro",
       );
   }
-  assert.equal(new Set(order).size, 4);
+  assert.equal(new Set(order).size, 3);
   assert.equal(q.casa.length, 6);
   assert(!q.casa.includes("monoco"));
-  assert(q.monocos >= 2);
+  assert(q.monocos >= 1);
 }
 let r = partida();
 r.tick(181);
 r.tick(50);
 r.resolver(false);
 assert(!r.casa.length);
-assert(r.dormir());
+assert(r.dormir(()=>.99));
 assert.equal(
   partida(JSON.stringify({ noche: true, visita: "monoko" })).visita,
   "monoco",
@@ -100,10 +99,10 @@ const grupo = partida(
     llegada: { pablo: 3, gojo: 4, gabri: 4 },
   }),
 );
-assert.equal(encuentro(grupo, "gojo", true).inicio.length, 10);
-assert.equal(encuentro(grupo, "gojo", false).inicio.length, 8);
+assert.equal(encuentro(grupo, "gojo", true).inicio.length, 3);
+assert(!grupo.casa.includes("gojo"));
 const historia = encuentro(grupo, "pablo", false);
-assert.equal(historia.inicio.length, 7);
+assert.equal(historia.evento,"carta");assert.equal(historia.inicio.length,5);
 assert(
   historia.opciones.some(([, fn]) =>
     fn().some((l) => l.text.includes("Satoru Gojo")),

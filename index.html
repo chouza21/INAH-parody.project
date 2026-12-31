@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>La casa · 0.4</title>
+  /><title>La casa · 0.5.1</title>
   <style>
     * {
       box-sizing: border-box;
@@ -167,9 +167,17 @@
       line-height: 1.42;
     }
     #options {
+      max-height: 34vh;
+      overflow: auto;
+      scrollbar-color: #b78a54 #292421;
       margin-top: 1em;
       font: clamp(12px, 1vw, 17px)/1.8 monospace;
       color: #e3c597;
+    }
+    #options[data-largo]::before {
+      content: "↑ ↓  Elegir   ·   Intro  Confirmar   ·   E  Salir";
+      display: block;
+      color: #9eb8b7;
     }
     #options b {
       color: #92c9ae;
@@ -254,6 +262,13 @@
         width: min(48vw, 620px);
       }
     }
+    #talk.sentencia{background:#040405;animation:decision 1.2s ease-out}
+    @keyframes decision{from{color:black;filter:brightness(0)}to{filter:brightness(1)}}
+    #end:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:8vw;z-index:20;background:radial-gradient(ellipse at 50% 120%,#321e19,#090908 58%,#030302);overflow:auto}
+    #end h2{font:normal clamp(22px,3vw,48px) Georgia;max-width:24em;letter-spacing:.04em;color:#dbc7ab;line-height:1.35}
+    #end small{color:#c48a70;letter-spacing:.35em}
+    #end p{max-width:34em;margin:0 auto 2.5rem;color:#bea997;font-style:italic;line-height:1.6}
+    #again{justify-self:center}
   </style>
   <div id="shade"></div>
   <div id="hud" hidden>
@@ -274,7 +289,7 @@
     <div id="caption"></div>
     <div id="notice"></div>
     <div id="vitals">
-      <span id="day"></span> · ENERGÍA
+      <span id="saldo" style="color:#e4bf87"></span> · I INVENTARIO<br/><br/><span id="day"></span> · ENERGÍA
       <div id="bar"><div id="energy"></div></div>
     </div>
   </div>
@@ -289,18 +304,27 @@
   </section>
   <div id="black" style="opacity: 0"></div>
   <div id="menu">
-    <small id="version">0.4　 /　 La cabaña de los huevones</small>
+    <small id="version">0.5.1　 /　 La desconfianza</small>
     <h1>La casa</h1>
     <p>Vine al bosque para vivir solo. Hasta hace poco, funcionaba.</p>
     <button id="start">Despertar</button>
     <p>
       W A S D　 Caminar　　 Ratón　 Mirar<br />E　 Interactuar　　 Mayús　 Paso
-      rápido<br />N　 Esperar a la noche　　 Esc　 Pausa<br />1–9　
+      rápido<br />I　 Inventario<br/>N　 Esperar a la noche　　 Esc　 Pausa<br />↑ ↓ + Intro　
       Responder　　 E　 Continuar / salir
     </p>
     <button id="reset" hidden>Nueva partida</button>
   </div>
+  <section id="end" hidden>
+    <small id="lastnight"></small>
+    <h2>GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA</h2>
+    <p>Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.</p>
+    <button id="again">Nueva partida</button>
+  </section>
   <script src="local-media/sprites.js"></script>
   <script src="local-media/voces.js"></script>
+  <script src="local-media/nuevos.js"></script>
+  <script src="local-media/pablo.js"></script>
+  <script src="local-media/local.js"></script>
   <script src="juego.js"></script>
 </html>

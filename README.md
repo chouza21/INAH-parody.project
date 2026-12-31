@@ -1,15 +1,20 @@
-# La Casa · 0.4 — La cabaña de los huevones
+# La Casa · 0.5.1 — La desconfianza
 
 Extrae la carpeta completa y abre `index.html`. [Guía y controles](LEEME.txt).
 
 El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. Pulsa **E** para avanzar frase a frase. Cuando aparezcan las opciones usa números o flechas e Intro. **N** adelanta la noche.
 
-Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Desde la tercera noche irás conociendo a Gabri, Pablo, Switchboy y Gojo en orden aleatorio. Monoco volverá esa misma noche y podrá reaparecer más adelante. Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
+Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «Cuéntame algo más» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 
-Sprites provisionales: Gojo usa una silueta genérica, Gabri aparece en la puerta sin ropa de obra y Pablo utiliza un retrato en la silla de la cocina.
+Gojo usa dos recortes de las imágenes aportadas. Como en la versión anterior, Gabri aparece en la puerta sin ropa de obra y Pablo utiliza un retrato en la silla de la cocina.
 
-## Desarrollo
 
-`src/estado.mjs` controla el calendario, las rutinas y el guardado. `src/guion.js` y `src/encuentros.js` contienen las secuencias y las condiciones para verlas.
+Teléfono e inventario
 
-`npm ci`, `npm run build`, `npm test` (Chromium en Linux). La clave de guardado de 0.2 se conserva en la misma ruta y perfil. Las fichas de `src/figuras.js` definen imágenes, anclajes y poses. `local-media/sprites.js` asigna a cada clave una imagen transparente en data URL. Para asociar una expresión añade `expresiones: {nombre: clave}` en la postura y una entrada `{id, text, expresion: nombre}` en una secuencia. Las voces se asocian al personaje y al texto exacto en `local-media/voces.js`. Las partidas anteriores se migran al identificador `monoco` al cargarse. Las frases de Juan y Gabri son síntesis de voz de ElevenLabs y se reproducen sin conexión. Astolfo: Fate/Grand Order, Rider Character Sprite y Memories of Trifas. Monoco: Clair Obscur: Expedition 33, Game Character Portrait. Adaptaciones de las imágenes aportadas al proyecto. Consulta las licencias incluidas de Three.js y three-mesh-bvh.
+Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cuesta $2 y añade seis cervezas al despertar. Solo puedes pedir uno por jornada. Si ya hay seis o más en la nevera al acostarte, alguien podría bebérselas todas antes del reparto. Pregunta por aportaciones a los huéspedes.
+
+Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
+
+Esc abre los ajustes de voces y música. Los temas son originales y se generan localmente. Parte del doblaje es provisional.
+
+Desarrollo: Node 22.15+, npm ci, npm run build, npm test (Chromium o Edge). La partida se guarda en el navegador; conserva la ruta de index.html y el perfil si actualizas.

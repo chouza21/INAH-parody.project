@@ -1,4 +1,4 @@
-LA CASA    /    0.4 — LA CABAÑA DE LOS HUEVONES
+LA CASA    /    0.5.1 — LA DESCONFIANZA
 
 Descomprime el ZIP completo y abre index.html en un navegador de escritorio con WebGL 2, por ejemplo Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
@@ -6,16 +6,23 @@ Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualqu
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: interactuar o cerrar. Esc: pausa.
 N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N. La cerveza solo modifica la energía.
-Diálogos: E, Espacio o Intro avanzan durante una secuencia. Al aparecer las opciones, pulsa el número de la opción o usa las flechas arriba/abajo e Intro. E permite dejar la decisión para más tarde.
+Diálogos: E, Espacio o Intro avanzan durante una secuencia. Al aparecer las opciones, pulsa el número de la opción o usa las flechas arriba/abajo e Intro. E permite salir salvo durante el ultimátum.
 
 Sal del dormitorio y gira a la derecha. El salón está a tu derecha, la cocina a tu izquierda y la entrada al fondo. Apunta a la pantalla de la tele para ver las noticias. Cuando llamen, apunta a la puerta y pulsa E. Los huéspedes admitidos pueden conversar a partir de la mañana siguiente.
 
-Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Desde la tercera noche irás conociendo a Gabri, Pablo, Switchboy y Gojo en orden aleatorio. Monoco volverá esa misma noche y podrá reaparecer más adelante. Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
+Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «Cuéntame algo más» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 
-Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio nocturno tarda hasta 35 segundos. Cada cerveza resta 35 puntos; hay seis en total. Deja un paso de espacio para abrir la nevera. Para cerrar apunta al borde o la puerta. Solo se puede dormir en la cama grande.
+Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio nocturno tarda hasta 35 segundos. Cada cerveza resta 35 puntos; empiezas con seis. Deja un paso de espacio para abrir la nevera. Para cerrar apunta al borde o la puerta. Solo se puede dormir en la cama grande.
 
 Guardado automático por navegador, perfil y ruta. La primera vez se intenta importar la partida 0.1 de la misma ubicación. Se reanuda junto a la cama, conservando día, fase, visita, huéspedes, energía y latas. Esc > Nueva partida para reiniciar.
 
-Desarrollo: npm ci y npm run build. npm test ejecuta pruebas de estado y de navegador con Chromium en Linux. Reglas y agenda: src/estado.mjs. Textos: src/dialogos.js y src/guion.js. Conversaciones: src/encuentros.js. src/figuras.js: sprites 2D anclados al escenario. Las imágenes de Astolfo y Monoco están integradas para jugar sin conexión. Juan alza la cabeza mediante una deformación del mismo recorte. Voces de Juan y Gabri sintetizadas con ElevenLabs. Otras voces sintéticas de Piper (Sharvard y Lessac); las noticias son textuales. Mantén local-media junto a index.html: incluye el doblaje y los sprites.
 
-Sprites provisionales: Gojo usa una silueta genérica, Gabri aparece en la puerta sin ropa de obra y Pablo utiliza un retrato en la silla de la cocina.
+Teléfono e inventario
+
+Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cuesta $2 y añade seis cervezas al despertar. Solo puedes pedir uno por jornada. Si ya hay seis o más en la nevera al acostarte, alguien podría bebérselas todas antes del reparto. Pregunta por aportaciones a los huéspedes.
+
+Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
+
+Esc abre los ajustes de voces y música. Los temas son originales y se generan localmente. Parte del doblaje es provisional.
+
+Desarrollo: Node 22.15+, npm ci, npm run build, npm test (Chromium o Edge). La partida se guarda en el navegador; conserva la ruta de index.html y el perfil si actualizas.

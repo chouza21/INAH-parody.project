@@ -77,16 +77,16 @@ export function fridge(state, save, sfx, notice) {
     cyl(2.84 + i * 0.18, 0.24, 1.5, 0.085, 0.24, cream);
   }
   const stock = new Map();
-  for (let id of state.latas) {
-    let x = 2.79 + (id % 6) * 0.136,
+  // Las latas conservan su hueco mientras sigan en la nevera.
+  const slots = Array.from({ length: 6 }, (_, index) => {
+    const slot = { id: null, parts: [] };
+    let x = 2.79 + index * 0.136,
       y = 1.162,
       z = 1.684;
-    let parts = [];
-    stock.set(id, parts);
+    const parts = slot.parts;
     const drink = () => {
-      if (angle < 1.53 || !state.beber(id)) return;
-      parts.forEach((o) => o.removeFromParent());
-      stock.delete(id);
+      if (angle < 1.53 || slot.id === null || !state.beber(slot.id)) return;
+      sync();
       save();
       sfx("can");
     };
@@ -113,17 +113,33 @@ export function fridge(state, save, sfx, notice) {
       ),
     );
     parts.at(-1).rotation.z = 0.785;
+    parts.forEach((o) => o.removeFromParent());
+    return slot;
+  });
+  function sync() {
+    const ids = new Set(state.latas);
+    for (const slot of slots) {
+      if (slot.id === null || ids.has(slot.id)) continue;
+      stock.delete(slot.id);
+      slot.parts.forEach((o) => o.removeFromParent());
+      slot.id = null;
+    }
+    for (const id of ids) {
+      if (stock.size === slots.length) break;
+      if (stock.has(id)) continue;
+      const preferred = slots[id % slots.length];
+      const slot =
+        preferred.id === null ? preferred : slots.find((s) => s.id === null);
+      slot.id = id;
+      scene.add(...slot.parts);
+      stock.set(id, slot.parts);
+    }
   }
+  sync();
   return {
     hits,
     stock,
-    sync() {
-      for (let [id, parts] of stock)
-        if (!state.latas.includes(id)) {
-          for (let o of parts) o.removeFromParent();
-          stock.delete(id);
-        }
-    },
+    sync,
     update(dt, x, z) {
       if (angle === goal) return;
       let next =

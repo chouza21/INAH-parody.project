@@ -1,5 +1,75 @@
+import { cambiar } from "./musica.js";
 import { tile } from "./arquitectura.js";
 export class AudioCasa {
+  constructor() {
+    const clave = "lacasa.audio";
+    let guardado;
+    try {
+      guardado = JSON.parse(localStorage.getItem(clave));
+    } catch {}
+    this.ajustes = {};
+    const menu = globalThis.document?.getElementById("menu");
+    for (const [id, nombre, inicial] of [
+      ["voz", "Voces", 100],
+      ["musica", "Música", 24],
+    ]) {
+      const previo = guardado?.[id];
+      const canal = (this.ajustes[id] = {
+        volumen: Number.isFinite(previo?.volumen)
+          ? Math.min(100, Math.max(0, previo.volumen))
+          : inicial,
+        silencio: previo?.silencio === true,
+      });
+      if (!menu) continue;
+      const fila = document.createElement("div");
+      fila.style.cssText =
+        "display:flex;flex-wrap:wrap;gap:12px;margin:10px 0;accent-color:#dcbb84";
+      const nivel = document.createElement("input");
+      nivel.type = "range";
+      nivel.value = canal.volumen;
+      const mute = document.createElement("input");
+      mute.type = "checkbox";
+      mute.checked = canal.silencio;
+      nivel.oninput = mute.oninput = () => {
+        canal.volumen = Number(nivel.value);
+        canal.silencio = mute.checked;
+        this.aplicar();
+        try {
+          localStorage.setItem(clave, JSON.stringify(this.ajustes));
+        } catch {}
+      };
+      const etiqueta = document.createElement("label");
+      etiqueta.append(nombre + " ", nivel);
+      const silencio = document.createElement("label");
+      silencio.append(mute, " Silenciar " + nombre.toLowerCase());
+      fila.append(etiqueta, silencio);
+      menu.append(fila);
+    }
+  }
+  aplicar() {
+    const nivel = (c) => (c.silencio ? 0 : c.volumen / 100);
+    if (this.volVoz) this.volVoz.gain.value = nivel(this.ajustes.voz);
+    if (this.musicGain) this.musicGain.gain.value = nivel(this.ajustes.musica);
+    if (this.pista) this.pista.volume = nivel(this.ajustes.musica);
+  }
+  tema(key) {
+    if (!this.ctx || key === this.escena) return;
+    this.escena = key;
+    this.pista?.pause();
+    this.pista = null;
+    const local = key && window.temasCasa?.includes(key);
+    cambiar(this, local ? null : key);
+    if (!local) return;
+    this.pista = new Audio(`local-media/musica/${key}.mp3`);
+    this.pista.loop = true;
+    this.aplicar();
+    this.sincronizar();
+  }
+  sincronizar() {
+    if (!this.pista) return;
+    if (this.ctx.state === "running") this.pista.play().catch(() => {});
+    else this.pista.pause();
+  }
   start() {
     if (this.ctx) {
       this.ctx.resume();
@@ -9,12 +79,15 @@ export class AudioCasa {
       buf = (this.buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)),
       d = buf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    c.onstatechange = () => this.sincronizar();
     this.bus = c.createGain();
     this.bus.gain.value = 0.56;
     this.meter = c.createAnalyser();
     this.bus.connect(this.meter).connect(c.destination);
     this.voiceMeter = c.createAnalyser();
-    this.voiceMeter.connect(this.bus);
+    this.volVoz = c.createGain();
+    this.voiceMeter.connect(this.volVoz).connect(this.bus);
+    this.aplicar();
     this.cache = new Map();
     this.hum = this.source(54, 0.01);
     this.wind = this.source(0, 0.04, 320);
@@ -59,8 +132,10 @@ export class AudioCasa {
   }
   async speak(text, id) {
     this.stopVoice();
-    const key = window.locuciones[id + "|" + text] ? id + "|" + text : text;
-    let encoded = window.locuciones[key];
+    const voces = window.locuciones ?? {};
+    const propia = id + "|" + text;
+    const key = id === "pablo" || voces[propia] ? propia : text;
+    const encoded = voces[key];
     if (!encoded || !this.ctx) return;
     let token = (this.speaking = { text, id, key });
     try {

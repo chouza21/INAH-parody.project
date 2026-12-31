@@ -1,3 +1,5 @@
+import { economia } from "./economia.js";
+import { generarSocial } from "./relatos.js";
 export const reglas = {
   max: 100,
   coste: 35,
@@ -9,33 +11,69 @@ export const reglas = {
   intervalo: 3.2,
   monocoExtra: 0.28,
 };
-export const nuevos = ["gabri", "pablo", "switchboy", "gojo"];
+export const nuevos = ["gabri", "pablo", "switchboy"];
+const naturaleza = {
+  maxim: "humano",
+  isma: "humano",
+  juan: "humano",
+  gabri: "humano",
+  pablo: "humano",
+  switchboy: "humano",
+  astolfo: "impostor",
+  monoco: "desconocido",
+  gojo: "especial",
+};
 function calendario(s, rng) {
   let lista = [];
   if (s.dia === 1) lista = ["juan"];
   else if (s.dia === 2) lista = ["astolfo", "monoco"];
   else {
-    let pool = nuevos.filter(
-      (x) => !s.presentados.includes(x) && !s.casa.includes(x),
+    const pool = (s.dia === 3 ? nuevos : [...nuevos, "maxim", "isma"]).filter(
+      (x) => !s.presentados.includes(x) && s.estados[x] === "no descubierto",
     );
-    if (pool.length) lista.push(pool[Math.floor(rng() * pool.length)]);
-    if (s.dia === 3 || rng() < reglas.monocoExtra) lista.push("monoco");
+    if (s.salida && s.dia >= s.salida + 1 && s.estados.juan === "ausente")
+      lista.push("juan");
+    const invitado = pool.length ? pool[Math.floor(rng() * pool.length)] : null;
+    if (invitado && s.dia === 3) lista.push(invitado);
+    if (
+      s.dia === 3 ||
+      s.dia === 6 ||
+      (s.dia >= 7 && s.casa.includes("astolfo") && !s.decision)
+    )
+      lista.push("gojo");
+    else if (rng() < reglas.monocoExtra) lista.push("monoco");
+    if (invitado && s.dia !== 3) lista.push(invitado);
   }
-  return lista.filter((id) => !s.casa.includes(id));
+  return lista.filter(
+    (id) =>
+      !s.casa.includes(id) &&
+      !["muerto", "expulsado", "rechazado"].includes(s.estados[id]),
+  );
 }
-export function partida(raw) {
+export function partida(raw, rng = Math.random) {
   let s;
   try {
     s = JSON.parse(raw);
   } catch {}
   const ids = Array.from({ length: reglas.reserva }, (_, i) => i);
+  const perfil = { ...naturaleza };
+  for (const id of [...nuevos, "isma"]) {
+    const previo = s?.naturaleza?.[id];
+    perfil[id] = ["humano", "impostor"].includes(previo)
+      ? previo
+      : rng() < 0.2
+        ? "impostor"
+        : "humano";
+  }
   const game = {
+    version: 5,
+    ...economia(s ?? {}),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
       : reglas.max,
     latas: Array.isArray(s?.latas)
-      ? ids.filter((i) => s.latas.includes(i))
+      ? [...new Set(s.latas.filter((i) => Number.isSafeInteger(i) && i >= 0))]
       : ids,
     noche: s?.noche ?? s?.energia <= reglas.umbral,
     vistoJuan: s?.vistoJuan ?? false,
@@ -51,12 +89,100 @@ export function partida(raw) {
     atendida: s?.atendida ?? false,
     casa: s?.casa ?? [],
     llegada: s?.llegada ?? {},
+    naturaleza: perfil,
+    estados: { ...s?.estados },
+    salida: s?.salida ?? 0,
+    regreso: s?.regreso ?? 0,
+    escena: s?.escena ?? false,
+    final: s?.final ?? null,
+    diaSocial: s?.diaSocial,
+    social: s?.social ?? null,
+    parejaAnterior: s?.parejaAnterior ?? null,
+    decision: s?.decision ?? null,
+    bolsa: s?.bolsa ?? null,
+    emision() {
+      return this.dia > 3 && !this.vistos.boletin ? 3 : this.dia;
+    },
+    bloqueada() {
+      return this.dia === 3 && !this.vistos.boletin;
+    },
+    retirar(id, estado) {
+      this.casa = this.casa.filter((x) => x !== id);
+      this.estados[id] = estado;
+    },
+    salir() {
+      if (this.dia >= 4 && !this.salida && this.casa.includes("juan")) {
+        this.salida = this.dia;
+        this.retirar("juan", "ausente");
+        this.vistos.partir = true;
+      }
+    },
+    decisiva() {
+      return (
+        this.visita === "gojo" &&
+        this.dia >= 7 &&
+        this.casa.includes("astolfo") &&
+        !this.decision
+      );
+    },
+    decidir(id) {
+      if (
+        !this.decisiva() ||
+        !this.casa.includes(id) ||
+        !["alojado", "herido", "inconsciente"].includes(this.estados[id])
+      )
+        return false;
+      this.decision = id;
+      this.muerte(id, "jugador");
+      if (this.casa.includes("astolfo")) this.final = "giro";
+      return this.resolver(false);
+    },
+    consecuencia() {
+      if (
+        this.decision !== "conservar" ||
+        this.bolsa ||
+        !this.casa.includes("astolfo")
+      )
+        return;
+      const candidatos = this.casa.filter(
+        (id) =>
+          this.naturaleza[id] === "humano" &&
+          ["alojado", "herido"].includes(this.estados[id]),
+      );
+      if (!candidatos.length) return;
+      const id = candidatos[Math.floor(Math.random() * candidatos.length)];
+      this.muerte(id, "impostor");
+    },
     postura(id) {
       let edad = this.dia - this.llegada[id],
         par = edad % 2 === 0;
+      if (this.estados[id] === "inconsciente")
+        return {
+          juan: "suelo",
+          gabri: "bano",
+          pablo: "pasillo",
+          switchboy: "extremo",
+        }[id];
       switch (id) {
+        case "maxim":
+          return !this.vino
+            ? "muro"
+            : (this.dia - this.vino) % 2
+              ? "calvo"
+              : "vino";
+        case "isma":
+          return par ? "tercero" : "tabique";
         case "juan":
-          return this.dia === 3 ? "despensa" : par ? "suelo" : "sofa";
+          if (this.dia === 3) return "despensa";
+          if (
+            par ||
+            (this.casa.includes("maxim") && this.postura("maxim") === "calvo")
+          )
+            return "suelo";
+          return this.casa.includes("switchboy") ||
+            (this.casa.includes("isma") && this.postura("isma") === "tercero")
+            ? "compartido"
+            : "sofa";
         case "astolfo":
           return par ? "butaca" : "cama";
         case "gabri":
@@ -64,7 +190,11 @@ export function partida(raw) {
         case "pablo":
           return this.dia % 2 ? "mesa" : "pasillo";
         case "switchboy":
-          return this.casa.includes("juan") && this.postura("juan") === "sofa"
+          return (this.casa.includes("juan") &&
+            this.postura("juan") === "compartido") ||
+            (this.casa.includes("maxim") &&
+              this.postura("maxim") === "calvo") ||
+            (this.casa.includes("isma") && this.postura("isma") === "tercero")
             ? "extremo"
             : "centro";
         case "gojo":
@@ -78,7 +208,7 @@ export function partida(raw) {
     rutinas() {
       if (
         !this.noche &&
-        this.casa.includes("pablo") &&
+        this.apto("pablo") &&
         this.dia % 2 &&
         this.ultimoPablo !== this.dia &&
         this.latas.length
@@ -96,6 +226,7 @@ export function partida(raw) {
       this.atendida = !this.pendientes.length;
     },
     tick(dt) {
+      if (this.final) return;
       this.tiempo += dt;
       if (!this.noche) {
         if (this.tiempo >= reglas.diaSeg) this.anochecer();
@@ -107,6 +238,8 @@ export function partida(raw) {
         this.tiempo >= this.siguiente
       ) {
         this.visita = this.pendientes.shift();
+        this.estados[this.visita] =
+          this.visita === "juan" && this.salida ? "herido" : "visitante";
         if (this.visita === "monoco") this.monocos++;
         else if (!this.presentados.includes(this.visita))
           this.presentados.push(this.visita);
@@ -119,13 +252,25 @@ export function partida(raw) {
     },
     resolver(si) {
       let id = this.visita;
-      if (si && id && id !== "monoco" && !this.casa.includes(id)) {
+      if (!id || this.bloqueada() || this.decisiva()) return false;
+      if (id === "gojo" || id === "monoco") {
+        this.estados[id] = "ausente";
+        if (id === "gojo") this.vistos["aviso" + this.dia] = true;
+      } else if (!si) this.estados[id] = "rechazado";
+      else if (!this.casa.includes(id)) {
+        this.estados[id] = "alojado";
+        if (id === "juan" && this.salida) {
+          this.estados[id] = "herido";
+          this.regreso = this.dia;
+          this.objetos.colmillo = "yo";
+        }
         this.casa.push(id);
         this.llegada[id] = this.dia;
       }
       this.visita = null;
       this.atendida = this.pendientes.length === 0;
       this.siguiente = this.tiempo + reglas.intervalo;
+      return true;
     },
     beber(i) {
       if (!this.latas.includes(i)) return false;
@@ -134,7 +279,8 @@ export function partida(raw) {
 
       return true;
     },
-    dormir() {
+    dormir(rng = Math.random) {
+      if (this.final) return false;
       if (
         !this.noche ||
         !this.atendida ||
@@ -143,16 +289,66 @@ export function partida(raw) {
         this.energia > reglas.umbral
       )
         return false;
+      this.consecuencia();
+      this.riesgo(rng);
       this.noche = false;
       this.tiempo = 0;
       this.visita = null;
       this.atendida = false;
       this.dia++;
+      this.recibir();
+      for (const id of this.casa)
+        if (
+          this.estados[id] === "inconsciente" &&
+          (!this.alcohol ||
+            this.alcohol.id !== id ||
+            this.alcohol.dia < this.dia)
+        )
+          this.estados[id] = "alojado";
+      this.escena =
+        this.dia === 5 && this.casa.includes("astolfo") && !this.vistos.vigilia;
+      if (
+        this.regreso &&
+        this.dia > this.regreso + 1 &&
+        this.estados.juan === "herido"
+      )
+        this.estados.juan = "alojado";
       this.energia = reglas.max;
       this.rutinas();
+      this.actualizar();
+      this.generarPremios(rng);
+      generarSocial(this, rng);
       return true;
     },
   };
+  game.casa = game.casa.filter(
+    (id) =>
+      ["humano", "impostor"].includes(naturaleza[id]) &&
+      !["muerto", "ausente", "rechazado", "expulsado"].includes(
+        game.estados[id],
+      ),
+  );
+  for (const id of Object.keys(naturaleza))
+    game.estados[id] ??= game.casa.includes(id)
+      ? "alojado"
+      : game.visita === id
+        ? "visitante"
+        : game.presentados.includes(id) && naturaleza[id] !== "especial"
+          ? "rechazado"
+          : "no descubierto";
+  if (!s?.estados && game.dia === 3 && game.noche) {
+    if (game.visita === "monoco") {
+      game.visita = "gojo";
+      game.estados.monoco = "ausente";
+      game.estados.gojo = "visitante";
+      game.monocos = Math.max(0, game.monocos - 1);
+    }
+    game.pendientes = game.pendientes.filter(
+      (x) => x !== "monoco" && x !== "gojo",
+    );
+    if (game.visita !== "gojo") game.pendientes.push("gojo");
+    game.atendida = false;
+  }
   if (game.noche && !s?.pendientes) {
     if (!game.atendida && !game.visita)
       game.pendientes = calendario(game, Math.random);
@@ -167,5 +363,6 @@ export function partida(raw) {
     game.atendida = !game.visita && !game.pendientes.length;
   }
   game.rutinas();
+  game.actualizar();
   return game;
 }

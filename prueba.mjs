@@ -1,15 +1,13 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROMIUM || (process.platform==="win32"?"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe":"/usr/bin/chromium"),
   args: [
-    "--use-angle=vulkan",
-    "--enable-features=Vulkan",
-    "--disable-vulkan-surface",
+    "--use-angle=swiftshader",
     "--enable-gpu",
     "--ignore-gpu-blocklist",
     "--enable-unsafe-swiftshader",
-    "--no-sandbox",
+
   ],
 });
 try {
@@ -22,7 +20,7 @@ try {
   p.on("console", (m) => {
     if (m.type() !== "debug") console.log(m.text().slice(-800));
   });
-  await p.goto(new URL("index.html?qa", import.meta.url).href);
+  await p.goto(new URL(process.env.GAME||"index.html?qa", import.meta.url).href);
   let ev = (e) => p.evaluate(e);
   assert(await ev("!!window.qa"));
   assert(
@@ -52,7 +50,7 @@ try {
   });
   let shot = async (n) => {
     await p.waitForTimeout(300);
-    await p.screenshot({ path: process.env.TMPDIR + "/" + n + ".jpg" });
+    await p.screenshot({ path: (process.env.INAH_SHOTS || process.env.TMPDIR) + "/" + n + ".jpg" });
   };
   await p.waitForFunction(() => !qa.mode);
   await shot("inicio");
@@ -86,7 +84,7 @@ try {
     await p.keyboard.press("e");
   };
   async function avance() {
-    for (let i = 0; i < 15 && (await ev("qa.talk.pendiente")); i++) {
+    for (let i = 0; i < 40 && (await ev("qa.talk.pendiente")); i++) {
       assert(
         await ev(
           "!qa.talk.voz || !!window.locuciones[qa.sound.speaking?.key] || !qa.sound.speaking",
@@ -163,7 +161,7 @@ try {
     }
     await use("Mirar por la mirilla");
     await panel(name);
-    await p.waitForFunction(
+    if(["Juan","Astolfo","Monoco","Switchboy","Gabri"].includes(name))await p.waitForFunction(
       () => {
         let a = new Float32Array(2048);
         qa.sound.voiceMeter.getFloatTimeDomainData(a);
@@ -172,9 +170,11 @@ try {
       null,
       { timeout: 2200 },
     );
-    await shot(name);
+    await shot(
+      name === "Juan" && (await ev("qa.state.salida")) ? "herido041" : name,
+    );
     if (name !== "Monoco") {
-      assert(await ev("qa.talk.pendiente"));
+      assert(await ev("qa.talk.abierta"));
       await avance();
     }
   };
@@ -220,7 +220,18 @@ try {
   async function next() {
     await pose(-2.87, -4.21, -4, 0.56, -4.21);
     await ev("qa.state.tick(60)");
+    const cine = await ev(
+      "qa.state.dia===4&&qa.state.casa.includes('astolfo')",
+    );
     await use("Dormir");
+    if (cine) {
+      await p.waitForFunction(
+        () =>
+          qa.models.observando &&
+          Number(document.querySelector("#black").style.opacity) < 0.1,
+      );
+      await shot("vigilia041");
+    }
     await p.waitForFunction(() => !qa.mode);
     await route();
   }
@@ -267,28 +278,55 @@ try {
   assert(await ev("!qa.state.atendida"));
   await monoco();
   await next();
-  await news("Figuras");
+  const elegir = async (texto) => {
+    const ix = await p
+      .locator("#options div")
+      .evaluateAll(
+        (els, t) => els.findIndex((x) => x.textContent.includes(t)),
+        texto,
+      );
+    assert(ix >= 0, texto);
+    for (let n = 0; n < ix; n++) await key("ArrowDown");
+    await key("Enter");
+  };
   await speak("Juan", [3.77, 2.02, 5.095, 1.08, 2.025], "robo");
   assert(await ev("qa.state.vistos.robo"));
   await use("Hablar con Juan");
-  await key("2");
+  await avance();await elegir("Jäger");
   await panel("problema");
   await avance();
   await key("e");
   await pose(4.1, -3.45, 4.5, 1.1, -4.49);
   await use("Hablar con Astolfo");
   await avance();
-  await key("6");
-  await panel("¡Juan!");
-  await key("Space");
-  await panel("Qué");
-  assert.equal(await ev('document.querySelector("#who").textContent'), "Juan");
-  await avance();
-  await key("e");
+  assert(await ev('!!qa.state.social'));
+  await key('e');
   async function nuevo(name, r, option) {
     await ev(
       `{let calls=0;qa.state.anochecer(()=>calls++?.97:${r});qa.state.tiempo=3.96}`,
     );
+    if (name === "Gabri") {
+      await pose(0, 4.4, 0, 1.3, 5.8);
+      await p.waitForFunction(() => qa.state.visita);
+      await use("Mirar por la mirilla");
+      assert(
+        await ev(
+          'document.querySelector("#notice").textContent.includes("importante")&&!qa.talk.abierta',
+        ),
+      );
+      await news("Suplantaciones");
+      assert(await ev("qa.state.vistos.boletin"));
+    }
+    if (name === "Switchboy") {
+      await visit("Juan");
+      await key("1");
+      await panel("Cierras");
+      await avance();
+      await panel("Jäger");assert(await ev(`qa.state.objetos.colmillo==="yo"`));
+      await key("e");
+      assert(await ev("qa.state.regreso===5"));
+      await ev("qa.state.siguiente=0");
+    }
     await visit(name);
     if (name === "Gabri") {
       await key("3");
@@ -303,56 +341,56 @@ try {
     }
     await key(option);
     assert(await ev("!qa.talk.abierta"));
-    if (name === "Gabri") await monoco();
+    if (name === "Gabri") {
+      await ev("qa.state.siguiente=0");
+      await visit("Go");
+      await shot("aviso041");
+      await key("e");
+    }
     await next();
   }
   await nuevo("Gabri", 0.01, "4");
-  assert(await ev("qa.state.monocos===2"));
+  assert(await ev("qa.state.monocos===1"));
   await news("Testimonios");
   await speak("Gabri", [3.65, 4.56, 2.53, 1.02, 5.32], "movil");
   await speak("Astolfo", [-2.95, 0.49, -2.16, 1, -0.28], "butaca");
+  await pose(-4.42, 2.1, -5.06, 0.7, 2.4);
+  await use("Hablar con Juan");
+  await avance();
+  await elegir("pensado hacer");
+  await avance();
+  await key("e");
+  assert(await ev("!qa.models.models.juan.root.parent&&qa.state.salida===4"));
   await nuevo("Pablo", 0.01, "3");
   await news("Aviso de seguridad");
   assert(await ev("qa.state.latas.length===3&&qa.door.stock.size===3"));
   await speak("Pablo", [3.54, 4.36, 2.336, 1.06, 3.98], "mesa");
+  assert(await ev(`qa.state.objetos.carta==='yo'`));await key('i');await panel('Carta extraña');await key('e');
+  await ev(`qa.talk.visita('astolfo',false)`);await avance();await elegir('mi habitación');await avance();await key('e');assert(await ev('qa.state.dia===5&&qa.state.vistos.q372'));
   await speak("Gabri", [2.3, -0.67, 3.02, 0.054, -0.24], "bano");
   await nuevo("Switchboy", 0.01, "3");
   await speak("Pablo", [0.25, -4.22, -0.79, 1.1, -5.27], "pasillo");
   await speak("Switchboy", [-4.34, 3.25, -5.01, 1.13, 3.12], "extremo");
-  await nuevo("Gojo", 0.9, "3");
-  await speak("Gojo", [3.29, -0.45, 4.33, 1, -1.47], "aseo");
-  assert(await ev("qa.state.vistos.infinito&&qa.state.casa.length===6"));
-  await speak("Switchboy", [-4.39, 2.56, -5.01, 1.12, 2.4], "centro");
-  await speak("Juan", [-3.2, 4.76, -4.25, 0.18, 4.49], "suelo");
-  await ev("qa.state.anochecer(()=>.9)");
-  await next();
-  await speak("Gojo", [4, 3.95, 4.94, 1.17, 3.18], "bodega");
-  await ev("qa.state.anochecer(()=>.9)");
-  await next();
-  await p.reload();
   assert(
     await ev(
-      "qa.state.casa.length===6&&qa.state.latas.length===1&&qa.state.vistos.robo",
+      'qa.state.vistos.vigilia&&qa.models.models.juan.sprite==="sofaHerido"',
     ),
   );
-  await ev("localStorage.clear()");
-  await p.reload();
-  await p.click("#start");
-  await p.waitForFunction(() => !qa.mode);
-  await news("Desapariciones");
-  for (let n of ["Juan", "Astolfo"]) {
-    await night();
-    await visit(n);
-    await key("e");
-    await use("Mirar por la mirilla");
-    await avance();
-    await key("6");
-    assert(await ev("!qa.state.casa.length&&!qa.state.visita"));
-    if (n === "Astolfo") await monoco();
-    await next();
-  }
-  assert.deepEqual(errors, []);
-  console.log("OK");
-} finally {
-  await b.close();
-}
+  await pose(-2.95, 0.49, -2.16, 1, -0.28);
+  await use("Hablar con Astolfo");
+  await avance();
+  await elegir("mi habitación");
+  await avance();
+  await key("e");
+  assert(await ev("qa.state.vistos.q372"));
+  await ev("qa.state.anochecer(()=>.99);qa.state.tiempo=3.98");
+  await visit('Go');await key('e');await ev('qa.state.siguiente=0');await visit('Isma');await elegir('Dejar entrar');await next();
+  await night();
+  await visit('Go');await shot('ultimatum05');
+  assert.equal(await p.locator('#options div').count(),6);
+  await elegir('Eliminar a Astolfo');assert(await ev('!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent'));await avance();await key('e');await ev('qa.state.siguiente=0');await visit('Maxim');await elegir('Dejar entrar');await next();
+  assert(await ev('qa.state.dia===8&&qa.state.casa.length===6&&!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent'));
+  const data=await ev('JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])');
+  await p.reload();assert.equal(await ev('JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])'),data);
+  assert.deepEqual(errors,[]);console.log('Días 1–8, siete alojados, desenlace y recarga OK');
+} finally {await b.close()}

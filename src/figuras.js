@@ -1,3 +1,4 @@
+import { despensa } from "./muebles.js";
 import * as T from "three";
 import { scene, tag } from "./taller.js";
 import { personas } from "./dialogos.js";
@@ -21,15 +22,76 @@ export const ready = Promise.all(
 );
 // Coordenadas en metros. Se fija cada pose a su superficie de apoyo.
 export const fichas = {
+  maxim: {
+    puerta: "maxim",
+    ancho: 1040,
+    offset: 122,
+    top: 54,
+    poses: {
+      muro: {
+        map: "muro",
+        base: [4.94, 0.015, 5.01],
+        width: 0.815,
+        yaw: -Math.PI / 2,
+        cabeza: 0.4,
+      },
+      vino: {
+        map: "calvo",
+        base: [4.93, 0.055, 2.02],
+        width: 0.65,
+        yaw: 0,
+        tilt: -Math.PI / 2,
+        centro: true,
+        cabeza: 0.4,
+      },
+      calvo: {
+        map: "calvo",
+        base: [-4.9, 0.525, 2.41],
+        width: 0.686,
+        yaw: Math.PI / 2,
+        tilt: -0.36,
+        crop: 0.58,
+        cabeza: 0.33,
+      },
+    },
+  },
+  isma: {
+    puerta: "isma",
+    ancho: 748,
+    top: -30,
+    poses: {
+      tercero: {
+        map: "cocina",
+        base: [-5.01, 0.525, 1.68],
+        width: 0.695,
+        yaw: Math.PI / 2,
+        cabeza: 0.035,
+      },
+      tabique: {
+        map: "tabique",
+        base: [0.885, 0.9, 4.62],
+        width: 0.68,
+        yaw: -Math.PI / 2,
+        cabeza: 0.03,
+      },
+    },
+  },
   juan: {
     puerta: "juan",
     ancho: 915,
     poses: {
       despensa: {
         map: "inventario",
-        base: [5.095, 0.025, 2.025],
+        base: [5.3, 0.025, 2.025],
         width: 0.88,
         yaw: -Math.PI / 2,
+      },
+      compartido: {
+        map: "sofa",
+        base: [-4.81, 0.522, 2.41],
+        width: 0.71,
+        yaw: Math.PI / 2,
+        tilt: -0.58,
       },
       sofa: {
         map: "sofa",
@@ -111,13 +173,13 @@ export const fichas = {
     poses: {
       extremo: {
         map: "cascos",
-        base: [-5.01, 0.5, 3.12],
+        base: [-5.01, 0.522, 3.12],
         width: 0.58,
         yaw: Math.PI / 2,
       },
       centro: {
         map: "cascos",
-        base: [-5.01, 0.5, 2.4],
+        base: [-5.01, 0.522, 2.4],
         width: 0.58,
         yaw: Math.PI / 2,
       },
@@ -125,8 +187,9 @@ export const fichas = {
   },
   gojo: {
     puerta: "gojo",
-    ancho: 616,
-    top: 62,
+    ancho: 1100,
+    offset: 226,
+    top: 37,
     poses: {
       aseo: { map: "gojo", base: [4.33, 0.02, -1.47], width: 0.66, yaw: -0.58 },
       bodega: { map: "gojo", base: [4.84, 0.03, 3.19], width: 0.63, yaw: -0.5 },
@@ -134,7 +197,7 @@ export const fichas = {
   },
   monoco: { puerta: "monoco", ancho: 860, offset: 12, top: -34, poses: {} },
 };
-export function residentes(state, hablar) {
+export function residentes(state, hablar, notice) {
   let models = {};
   for (let [id, ficha] of Object.entries(fichas)) {
     let model = (models[id] = {
@@ -158,10 +221,21 @@ export function residentes(state, hablar) {
     const head = new T.Object3D();
     root.add(head);
     Object.assign(model, { root, head });
+    const caido = () => state.estados[id] === "inconsciente";
     tag(
       root,
-      () => (state.noche ? "" : "Hablar con " + personas[id].nombre),
-      () => hablar(id),
+      () =>
+        model.estado === "muerto" || caido()
+          ? "Examinar a " + personas[id].nombre
+          : state.noche
+            ? ""
+            : "Hablar con " + personas[id].nombre,
+      () =>
+        model.estado === "muerto"
+          ? notice("Está muerto")
+          : caido()
+            ? notice("Está inconsciente. No responde")
+            : hablar(id),
     );
     const cast = root.raycast.bind(root);
     root.raycast = (ray, hits) => {
@@ -175,51 +249,198 @@ export function residentes(state, hablar) {
       }
     };
   }
-  function set(id, talking, expression) {
+  function set(id, talking, expression, muerte) {
     let model = models[id],
       { root, head, ficha } = model,
-      pos = state.postura(id),
+      pos = muerte?.pos ?? state.postura(id),
       cfg = ficha.poses[pos];
+    const caido = muerte || state.estados[id] === "inconsciente";
+    if (caido) talking = false;
     let key =
       cfg.expresiones?.[expression] ?? ((talking && cfg.habla) || cfg.map);
+    if (
+      id === "juan" &&
+      state.estados.juan === "herido" &&
+      textures[key + "Herido"]
+    )
+      key += "Herido";
     let tex = textures[key],
       w = cfg.width,
-      h = (w * tex.image.height) / tex.image.width;
+      crop = cfg.crop ?? 1,
+      h = (w * tex.image.height * crop) / tex.image.width;
     Object.assign(model, {
       ubicacion: pos,
-      estado: talking ? "habla" : "reposo",
+      estado: muerte
+        ? "muerto"
+        : caido
+          ? "inconsciente"
+          : talking
+            ? "habla"
+            : "reposo",
       sprite: key,
     });
     root.material.map = tex;
-    root.material.color.set(state.noche ? 0xc2bbb7 : 0xfff9f0);
+    root.material.color.set(
+      muerte ? 0x746061 : caido ? 0x8797bc : state.noche ? 0xc2bbb7 : 0xfff9f0,
+    );
     root.position.set(...cfg.base);
-    if (pos === "sofa" && state.casa.includes("switchboy"))
-      root.position.z = 2.04;
-    root.rotation.set(cfg.tilt || 0, cfg.yaw, 0, "YXZ");
+    const slump = caido && id === "switchboy";
+    if (caido && id === "pablo") {
+      root.position.x += 0.13;
+      h *= 0.8;
+    }
+    root.rotation.set(
+      slump ? 0.88 : cfg.tilt || 0,
+      cfg.yaw,
+      caido && id === "pablo" ? 0.16 : 0,
+      "YXZ",
+    );
     root.scale.set(w, h, 1);
     if (!cfg.centro) root.translateY(h / 2);
     const points = root.geometry.attributes.position;
     for (let i = 0; i < points.count; i++) {
       let x = points.getX(i);
       let vertical = points.getY(i) + 0.5;
+      root.geometry.attributes.uv.setY(i, 1 - (1 - vertical) * crop);
       let z =
         pos === "suelo" && talking ? 0.164 * Math.max(0, (x - 0.19) / 0.31) : 0;
       if (pos === "mesa") z = 0.018 * Math.sin(vertical * Math.PI);
       if (pos === "movil") z = 0.14 * Math.max(0, 1 - vertical * 2.7);
       if (pos === "butaca") z = -0.19 * Math.min(1, vertical * 4);
+      if (slump) z = 0.35 * Math.max(0, vertical - 0.55);
+      if (caido && cfg.centro) z = 0.075 * Math.sin(Math.PI * vertical);
       points.setZ(i, z);
     }
+    root.geometry.attributes.uv.needsUpdate = true;
     points.needsUpdate = true;
     root.geometry.computeBoundingSphere();
     head.position.set(
       pos === "suelo" ? 0.28 : 0,
-      id === "juan" ? 0.055 : 0.193,
+      cfg.cabeza ?? (id === "juan" ? 0.055 : 0.193),
       talking ? 0.025 : 0,
     );
     root.updateMatrixWorld(true);
   }
+  const bolsa = new T.Group();
+  bolsa.name = "Bolsa";
+  function pieza(geo, color, x, y, z) {
+    let obj = new T.Mesh(
+      geo,
+      new T.MeshStandardMaterial({ color, roughness: 0.48 }),
+    );
+    obj.position.set(x, y, z);
+    bolsa.add(obj);
+    return obj;
+  }
+  const b = pieza(
+    new T.CapsuleGeometry(0.292, 1.12, 12, 24),
+    0x212629,
+    0,
+    0.147,
+    0,
+  );
+  b.rotation.z = Math.PI / 2;
+  b.scale.z = 0.88;
+  b.scale.x = 0.55;
+  pieza(new T.BoxGeometry(1.34, 0.012, 0.02), 0x949692, 0, 0.309, 0);
+  pieza(new T.BoxGeometry(0.145, 0.013, 0.095), 0xc9bb9d, 0.49, 0.314, 0.055);
+  for (let x of [-0.51, 0, 0.51])
+    for (let sign of [-1, 1])
+      pieza(
+        new T.TorusGeometry(0.098, 0.021, 7, 18),
+        0x161a1b,
+        x,
+        0.104,
+        0.253 * sign,
+      ).rotation.x = Math.PI / 2;
+  const sitios = {
+    cama: [4.19, -3.76, 0],
+    butaca: [-2.64, 0.65, 0],
+    silla: [3.48, -3.26, 0],
+    cocina: [4.51, 4.65, Math.PI / 2],
+    muro: [4.57, 4.93, Math.PI / 2],
+    vino: [4.93, 2.02, Math.PI / 2],
+    despensa: [5.13, 2.02, Math.PI / 2],
+    tabique: [0.43, 4.62, Math.PI / 2],
+    suelo: [-4.25, 4.49, 0],
+    sofa: [-4.43, 2.41, Math.PI / 2],
+    compartido: [-4.43, 2.41, Math.PI / 2],
+    calvo: [-4.43, 2.41, Math.PI / 2],
+    extremo: [-4.43, 3.32, Math.PI / 2],
+    centro: [-4.43, 3.32, Math.PI / 2],
+    tercero: [-4.43, 1.5, Math.PI / 2],
+    aseo: [4.33, -1.27, 0],
+    bodega: [4.18, 3.41, 0],
+    bano: [3.02, -0.24, 0],
+    movil: [3.86, 4.97, 0],
+    mesa: [3.94, 3.98, 0],
+    pasillo: [-0.45, -4.32, 1.57],
+  };
+  // Una copia por fallecido, geometrías compartidas y acciones estables.
+  const bolsas = new Map();
+  function cuerpos() {
+    const lista = state.muertes ?? (state.bolsa ? [state.bolsa] : []);
+    for (const obj of bolsas.values()) obj.removeFromParent();
+    for (const muerte of lista) {
+      const { id, pos, causa } = muerte;
+      if (causa === "alcohol") {
+        // Se conserva la pose del accidente, incluso tras volver a cargar.
+        const cuerpo = bolsas.get(id) ?? new T.Group();
+        cuerpo.userData.difunto = id;
+        bolsas.set(id, cuerpo);
+        set(id, false, null, muerte);
+        cuerpo.add(models[id].root);
+        scene.add(cuerpo);
+        continue;
+      }
+      let obj = bolsas.get(id);
+      if (!obj) {
+        obj = bolsa.clone();
+        obj.userData.difunto = id;
+        bolsas.set(id, obj);
+        for (const pieza of obj.children)
+          tag(
+            pieza,
+            () => "Examinar a " + (personas[id]?.nombre ?? id),
+            () => notice("Está muerto"),
+          );
+      }
+      const [x, z, r] = sitios[pos];
+      obj.position.set(x, 0.025, z);
+      obj.rotation.y = r;
+      obj.scale.x = x === -4.43 ? 0.515 : 1;
+      scene.add(obj);
+    }
+  }
+  const sombra = new T.Mesh(
+    new T.PlaneGeometry(),
+    new T.MeshLambertMaterial({
+      color: 0x716985,
+      alphaTest: 0.3,
+      side: T.DoubleSide,
+    }),
+  );
   return {
     models,
+    get bolsa() {
+      return bolsas.get(state.bolsa?.id) ?? bolsa;
+    },
+    get observando() {
+      return !!sombra.parent;
+    },
+    vigilia(on) {
+      if (!on) {
+        sombra.removeFromParent();
+        return;
+      }
+      const tex = textures.vigilia;
+      sombra.material.map = tex;
+      sombra.scale.set((1.72 * tex.image.width) / tex.image.height, 1.72, 1);
+      sombra.position.set(-3.17, 0.86, -4.21);
+      sombra.rotation.y = -Math.PI / 2;
+      scene.add(sombra);
+      return sombra;
+    },
     puerta(id, key = fichas[id].puerta) {
       Object.assign(models[id], {
         ubicacion: "puerta",
@@ -237,6 +458,17 @@ export function residentes(state, hablar) {
           });
     },
     place() {
+      for (const [id, m] of Object.entries(models))
+        if (m.root && !state.casa.includes(id)) {
+          m.root.removeFromParent();
+          Object.assign(m, {
+            estado: state.estados[id],
+            sprite: null,
+            ubicacion: null,
+          });
+        }
+      despensa(state.vino);
+      cuerpos();
       for (let id of state.casa) {
         scene.add(models[id].root);
         set(id, false);
@@ -244,6 +476,13 @@ export function residentes(state, hablar) {
     },
     habla: set,
     hits(x, z) {
+      if (
+        state.casa.includes("maxim") &&
+        state.postura("maxim") === "vino" &&
+        Math.abs(x - 4.93) < 0.38 &&
+        Math.abs(z - 2.02) < 0.79
+      )
+        return true;
       return (
         state.casa.includes("juan") &&
         state.postura("juan") === "suelo" &&
@@ -274,12 +513,16 @@ export function exterior() {
       g.fill();
     }
     let img = images[key],
-      w = fichas[id].ancho;
+      w = key === "serio" ? 790 : key === "juanHerido" ? 418 : fichas[id].ancho;
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,
-      (720 - w) / 2 + (fichas[id].offset || 0),
-      key === "pena" ? -390 : (fichas[id].top ?? -2),
+      (720 - w) / 2 + (key === "serio" ? 0 : fichas[id].offset || 0),
+      key === "juanHerido"
+        ? 37
+        : key === "pena"
+          ? -390
+          : (fichas[id].top ?? -2),
       w,
       (w * img.height) / img.width,
     );

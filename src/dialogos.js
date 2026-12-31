@@ -1,9 +1,12 @@
 export const elegir = (a) => a[Math.floor(Math.random() * a.length)];
 export const personas = {
+  relato: { nombre: "La cabaña" },
   gabri: { nombre: "Gabri" },
   pablo: { nombre: "Pablo" },
   switchboy: { nombre: "Switchboy" },
   gojo: { nombre: "Gojo" },
+  maxim: { nombre: "Maxim" },
+  isma: { nombre: "Isma" },
   juan: {
     secuencia: [
       "¿Qué pasa?",
@@ -112,6 +115,17 @@ export const personas = {
     nombre: "Monoco",
     entrada: [
       "What a lovely feet",
+      "Your floor is very interesting",
+      "I have returned",
+      "Do you sell shoes?",
+      "Good evening, human. Probably",
+      "Too many people",
+      "Nice weather. Terrible forest",
+      "I like your door",
+      "No feet, no friendship",
+      "You look confused",
+      "Interesting collection of humans",
+      "See you. Maybe",
       "Interesting door",
       "Good evening. Probably",
       "Nice floor",
@@ -132,7 +146,7 @@ export const noticias = [
     "Durante las últimas horas se han encontrado varios vehículos abandonados en las carreteras próximas a la zona forestal. Algunos presentan daños de origen desconocido. Por el momento no se ha establecido una relación oficial entre los incidentes.",
   ],
   [
-    "Figuras entre los árboles",
+    "Suplantaciones en el bosque",
     "Diversos testigos aseguran haber observado figuras humanoides de características anómalas en el interior del bosque. Algunos habitantes las relacionan con criaturas conocidas popularmente como wendigos. Las autoridades insisten en que todavía no existe una explicación confirmada.",
   ],
   [

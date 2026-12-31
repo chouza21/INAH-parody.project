@@ -1,7 +1,8 @@
 {
+  "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --outfile=juego.js",
-    "test": "node estado.test.mjs && node prueba.mjs"
+    "test": "node cambios.test.mjs && node figuras.test.mjs && node voces.test.mjs && node audio.test.mjs && node musica.test.mjs && node narrativa.test.mjs && node estado.test.mjs && node historia.test.mjs && node desconfianza.test.mjs && node parche.test.mjs && node final.test.mjs && node prueba.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2",

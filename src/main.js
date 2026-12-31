@@ -1,3 +1,4 @@
+import { telefono } from "./telefono.js";
 import { television } from "./tele.js";
 import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
@@ -42,14 +43,28 @@ let revision = 0,
 let active = false,
   fade = 0,
   timer = 0,
-  mode = "wake";
+  mode = state.escena ? "vigilia" : "wake";
+let sombra;
+function acabar() {
+  mode = "fin";
+  active = false;
+  if (document.pointerLockElement) document.exitPointerLock();
+  $("hud").hidden = $("menu").hidden = true;
+  $("lastnight").textContent = "NOCHE " + state.dia;
+  $("end").hidden = false;
+}
+$("again").onclick = () => {
+  localStorage.setItem(key, JSON.stringify(partida()));
+  location.reload();
+};
 function notice(text) {
   $("notice").textContent = text;
   timer = 2.3;
 }
 function refresh() {
   revision++;
-  tv.update(state.dia);
+  $("saldo").textContent = "$" + state.dinero;
+  tv.update(state.emision());
   daylight(!state.noche);
   $("energy").style.width = (100 * state.energia) / reglas.max + "%";
   $("day").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
@@ -75,14 +90,18 @@ const tv = television();
 kitchen();
 const mirror = bath();
 for (let obj of bedrooms()) tag(obj, () => "Dormir", sleep);
-const models = residentes(state, (id) => {
-    talk.visita(id);
-    let m = models.models[id];
-    cam.lookAt(
-      m.head.getWorldPosition(new T.Vector3()).lerp(m.root.position, 0.22),
-    );
-    cam.updateMatrixWorld();
-  }),
+const models = residentes(
+    state,
+    (id) => {
+      talk.visita(id);
+      let m = models.models[id];
+      cam.lookAt(
+        m.head.getWorldPosition(new T.Vector3()).lerp(m.root.position, 0.22),
+      );
+      cam.updateMatrixWorld();
+    },
+    notice,
+  ),
   talk = charla(state, renderer, save, models, sound);
 $("start").disabled = true;
 ready.then(() => {
@@ -107,7 +126,10 @@ zona(
   2.32,
   0.045,
   () => (state.visita ? "Mirar por la mirilla" : ""),
-  () => talk.visita(state.visita, true),
+  () =>
+    state.bloqueada()
+      ? notice("Parece que hay algo importante en las noticias")
+      : talk.visita(state.visita, true),
 );
 zona(
   -2.163,
@@ -122,10 +144,12 @@ zona(
 const door = fridge(state, save, (s) => sound.fx(s), notice),
   blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
   player = new Player(cam, blocked, sound);
+telefono(talk.telefono);
 batch();
 contacts();
 refresh();
 scene.updateMatrixWorld(true);
+let cerca = 0;
 function aim() {
   ray.firstHitOnly = true;
   ray.far = 2.14;
@@ -135,6 +159,7 @@ function aim() {
   return action?.label() ? action : null;
 }
 function capture() {
+  if (state.final === "fin") return acabar();
   active = !!document.pointerLockElement;
   $("hud").hidden = !active || talk.abierta;
   $("menu").hidden = active;
@@ -160,6 +185,11 @@ window.onblur = () => {
   if (active) document.exitPointerLock();
 };
 document.onmousemove = (e) => {
+  if (active && mode === "giro") {
+    player.look(e.movementX, 0);
+    player.sync();
+    return;
+  }
   if (active && !mode && !talk.abierta) player.look(e.movementX, e.movementY);
 };
 window.onkeydown = (e) => {
@@ -173,6 +203,12 @@ window.onkeydown = (e) => {
       player.sync();
       if (cam.view?.enabled) cam.clearViewOffset();
     }
+    return;
+  }
+  if (e.code === "KeyI") {
+    player.keys.clear();
+    talk.inventario();
+    revision++;
     return;
   }
   if (e.code === "KeyN" && !state.noche) {
@@ -200,6 +236,58 @@ function step(dt) {
     talk.tick(dt);
     return;
   }
+  if (state.final === "giro" && !["giro", "sombra"].includes(mode)) {
+    mode = "giro";
+    fade = 0;
+    player.keys.clear();
+    Object.assign(player, { x: 0, z: 4.48, yaw: Math.PI, pitch: 0 });
+    player.sync();
+    models.models.astolfo.root.removeFromParent();
+    sombra = models.vigilia(true);
+    sombra.position.set(0, 1.05, 3.04);
+    sombra.rotation.y = 0;
+    sombra.scale.multiplyScalar(1.22);
+    $("black").style.opacity = 0;
+    $("notice").textContent = "";
+    revision++;
+  }
+  if (mode === "giro") {
+    fade += dt;
+    if (fade > 2.2) {
+      player.yaw -=
+        Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)) *
+        Math.min(1, dt * 2);
+      player.sync();
+    }
+    if (Math.cos(player.yaw) > 0.87) {
+      mode = "sombra";
+      fade = 0;
+      $("hud").hidden = true;
+    }
+    return;
+  }
+  if (mode === "sombra") {
+    fade += dt;
+    if (fade < 0.55) {
+      player.yaw *= Math.exp(-dt * 9);
+      player.pitch = -0.12 * (1 - Math.exp(-dt * 8));
+    } else {
+      player.yaw = 0;
+      player.pitch = -0.12;
+    }
+    player.sync();
+    if (fade > 1.55 && sombra.material.color.getHex() !== 0xdeb799) {
+      sombra.material.color.setHex(0xdeb799);
+      revision++;
+    }
+    $("black").style.opacity = Math.min(1, Math.max(0, (fade - 1.85) * 2));
+    if (fade > 3) {
+      state.final = "fin";
+      save();
+      acabar();
+    }
+    return;
+  }
   if (mode) {
     fade += dt;
     if (mode === "sleep" && fade >= 2.12) {
@@ -210,9 +298,47 @@ function step(dt) {
       player.reset();
       save();
       dispatchEvent(new Event("amanecer"));
-      mode = "wake";
+      mode = state.escena ? "vigilia" : "wake";
       fade = 0;
-      notice("Día " + state.dia);
+      notice(
+        "Día " +
+          state.dia +
+          (state.recibido === state.dia
+            ? " · Pedido recibido: +6 cervezas"
+            : "") +
+          (state.alcohol?.dia === state.dia - 1
+            ? " · Alguien vació la nevera."
+            : ""),
+      );
+    }
+    if (mode === "vigilia") {
+      $("hud").hidden = true;
+      if (!models.observando) {
+        cam.position.set(-4.42, 1.01, -4.21);
+        cam.lookAt(-3.18, 1.38, -4.21);
+        cam.updateMatrixWorld();
+        models.vigilia(true);
+        revision++;
+      }
+      let fin = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 1.15
+        : 0.22;
+      $("black").style.opacity = Math.max(
+        0,
+        1 - (fade - 1.6) / 1.65,
+        Math.min(1, (fade - 5.8) / fin),
+      );
+      if (fade >= 5.87 + fin) {
+        state.escena = false;
+        state.vistos.vigilia = true;
+        models.vigilia(false);
+        player.reset();
+        mode = "wake";
+        fade = 0;
+        save();
+        $("hud").hidden = false;
+      }
+      return;
     }
     $("black").style.opacity =
       mode === "sleep"
@@ -221,6 +347,30 @@ function step(dt) {
     if (mode === "wake" && fade >= 0.88) mode = "";
     return;
   }
+  const social = state.social;
+  if (
+    !state.noche &&
+    social &&
+    !social.escuchada &&
+    social.participantes.every((i) => state.apto(i)) &&
+    social.participantes.some((i) => {
+      const m = models.models[i]?.root;
+      return (
+        m?.parent &&
+        Math.hypot(m.position.x - player.x, m.position.z - player.z) < 1.9
+      );
+    })
+  ) {
+    cerca += dt;
+    if (cerca >= 5) {
+      cerca = 0;
+      if (talk.escuchar()) {
+        player.keys.clear();
+        revision++;
+        return;
+      }
+    }
+  } else cerca = 0;
   player.update(dt);
   door.update(dt, player.x, player.z);
   let antes = state.noche,
@@ -255,6 +405,19 @@ renderer.domElement.addEventListener("webglcontextrestored", () => {
 function frame(t) {
   let dt = Math.min(0.1, (t - prev) / 1000);
   prev = t;
+  const track =
+    state.final === "fin" || mode === "sombra"
+      ? "final"
+      : !active || mode || (talk.abierta && !talk.voz) || state.final
+        ? null
+        : talk.voz
+          ? talk.voz === "maxim" && state.vino
+            ? "calvo"
+            : talk.voz
+          : state.noche
+            ? "noche"
+            : "dia";
+  sound.tema?.(track);
   if (active) {
     while (dt > 0) {
       let sub = Math.min(dt, 1 / 90);
@@ -266,8 +429,7 @@ function frame(t) {
       Math.hypot(player.x - 3.13, player.z - 1.885) > 2.35 ||
       !!mode;
     if (!$("stock").hidden)
-      $("stock").textContent =
-        `CERVEZAS   ${state.latas.length} / ${reglas.reserva}`;
+      $("stock").textContent = `CERVEZAS   ${state.latas.length}`;
     let text = mode || talk.abierta ? "" : aim()?.label();
     $("caption").style.top = text === "Ver las noticias" ? "79%" : "56%";
     $("caption").textContent = text ? "[E] " + text : "";
@@ -320,4 +482,6 @@ if (location.search === "?qa")
       return mode;
     },
   };
+if (state.final === "fin") acabar();
+else save();
 frame(0);

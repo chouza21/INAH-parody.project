@@ -185,6 +185,13 @@ export function living() {
   box(-1.45, 2, 1.719, 0.016, 0.205, 0.016, iron);
   box(-1.45, 1.92, 1.658, 0.016, 0.018, 0.137, iron);
 }
+const llenas = new T.Group(),
+  vacias = new T.Group();
+export function despensa(vino) {
+  (vino ? llenas : vacias).removeFromParent();
+  const grupo = vino ? vacias : llenas;
+  if (!grupo.parent) scene.add(grupo);
+}
 export function kitchen() {
   F(5.52, 4.418, 0.71, 0.88, 2.62, green);
   box(5.52, 0.914, 4.418, 0.78, 0.08, 2.69, cream, "yeso");
@@ -225,14 +232,30 @@ export function kitchen() {
   F(5.78, 2, 0.19, 1.9, 1.64, dark);
   for (let i = 0; i < 4; i++) {
     box(5.611, 0.35 + i * 0.44, 2, 0.32, 0.052, 1.63, wood);
-    for (let j = 0; j < 5; j++)
-      bottle(
-        5.59,
-        0.38 + i * 0.44,
-        1.4 + j * 0.297,
-        [green, red, wood][(i + j) % 3],
-      );
+    for (let j = 0; j < 5; j++) {
+      const x = 5.59,
+        y = 0.38 + i * 0.44,
+        z = 1.4 + j * 0.297;
+      const c = [green, red, wood][(i + j) % 3];
+      for (const group of [llenas, vacias]) {
+        const empty = group === vacias;
+        if (empty && j !== [1, 4, 0, -1][i]) continue;
+        const glass = empty
+          ? new T.MeshStandardMaterial({
+              color: 0xb6d5cd,
+              transparent: true,
+              opacity: 0.35,
+              roughness: 0.2,
+            })
+          : c;
+        cyl(x, y + 0.105, z, 0.048, 0.21, glass, 0.048, group);
+        cyl(x, y + 0.236, z, 0.048, 0.055, glass, 0.02, group);
+        cyl(x, y + 0.3, z, 0.02, 0.08, glass, 0.02, group);
+        cyl(x, y + 0.105, z, 0.049, 0.093, cream, 0.049, group);
+      }
+    }
   }
+  despensa(false);
   solid(5.61, 2, 0.36, 1.62);
 }
 export function bath() {
