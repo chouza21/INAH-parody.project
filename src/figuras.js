@@ -2,6 +2,7 @@ import { despensa, reparacion } from "./muebles.js";
 import * as T from "three";
 import { scene, tag } from "./taller.js";
 import { personas } from "./dialogos.js";
+import { auraPersecucion07, encuadrePuerta07, posePabloAislado07, spritePuerta07 } from "./sprites07.mjs";
 const images = {},
   textures = {};
 // UV de los ojos en los recortes locales usados durante la persecución.
@@ -14,7 +15,7 @@ const acechantes = {
 };
 const texAcecho = new Map();
 export function figuraAcecho(id, caido = false, sinTerror = false) {
-  const [nombre, ojos] = acechantes[id];
+  const [nombre, ojos] = auraPersecucion07(id, caido) ?? acechantes[id];
   let tex = textures[nombre];
   if (!caido && !sinTerror) {
     if (!texAcecho.has(id)) {
@@ -240,6 +241,7 @@ export const fichas = {
     ancho: 720,
     top: -70,
     poses: {
+      aislado: posePabloAislado07,
       movil: {
         map: "pabloMovil",
         base: [2.53, 0.485, 5.32],
@@ -290,20 +292,20 @@ export const fichas = {
         cabeza: 0.38,
       },
       secundario: {
-        map: "cascos",
+        map: "cascosCompleto07",
         base: [-2.28, 0.522, -0.28],
         width: 0.62,
         yaw: -Math.PI / 2,
         cabeza: 0.32,
       },
       extremo: {
-        map: "cascos",
+        map: "cascosCompleto07",
         base: [-5.01, 0.522, 3.12],
         width: 0.58,
         yaw: Math.PI / 2,
       },
       centro: {
-        map: "cascos",
+        map: "cascosCompleto07",
         base: [-5.01, 0.522, 2.4],
         width: 0.58,
         yaw: Math.PI / 2,
@@ -464,7 +466,7 @@ export function residentes(state, hablar, notice) {
       if (pos === "mesa") z = 0.018 * Math.sin(vertical * Math.PI);
       if (pos === "movil") z = 0.14 * Math.max(0, 1 - vertical * 2.7);
       if (pos === "butaca") z = -0.19 * Math.min(1, vertical * 4);
-      if (key === "cascos") z = 0.21 * Math.max(0, 1 - vertical * 3.1);
+      if (key === "cascosCompleto07") z = 0.21 * Math.max(0, 1 - vertical * 3.1);
       if (caido && cfg.centro) z = 0.075 * Math.sin(Math.PI * vertical);
       points.setZ(i, z);
     }
@@ -621,11 +623,10 @@ export function residentes(state, hablar, notice) {
       scene.add(sombra);
       return sombra;
     },
-    puerta(id, key = fichas[id].puerta) {
+    puerta(id, key, replica = false) {
+      key = spritePuerta07(id, state, key, replica) ?? fichas[id].puerta;
       if (key === "switchboy" && state.seis?.viaje && !state.seis.ritual)
         key = "switchVuelta";
-      if (key === "gabri" && state.seis?.trabajo && !state.seis.despido)
-        key = "obrero";
       retratoActual = { id, key };
       Object.assign(models[id], {
         ubicacion: "puerta",
@@ -698,9 +699,10 @@ export function exterior() {
       g.lineTo(x + 36, 720);
       g.fill();
     }
+    const encuadre = encuadrePuerta07(key);
     let img = images[key],
       w =
-        key === "obrero"
+        encuadre?.ancho ?? (key === "obrero"
           ? 1610
           : key === "switchVuelta"
             ? 590
@@ -708,21 +710,21 @@ export function exterior() {
               ? 790
               : key === "juanHerido"
                 ? 418
-                : fichas[id].ancho;
+                : fichas[id].ancho);
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,
       (720 - w) / 2 +
-        (key === "switchVuelta"
+        (encuadre?.offset ?? (key === "switchVuelta"
           ? 90
           : key === "serio"
             ? 0
-            : fichas[id].offset || 0),
-      key === "juanHerido"
+            : fichas[id].offset || 0)),
+      encuadre?.top ?? (key === "juanHerido"
         ? 37
         : key === "pena"
           ? -390
-          : (fichas[id].top ?? -2),
+          : (fichas[id].top ?? -2)),
       w,
       (w * img.height) / img.width,
     );

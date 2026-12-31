@@ -2,7 +2,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --outfile=juego.js",
-    "test:estado": "node parche063.test.mjs && node parche062.test.mjs && node desconfianza.test.mjs && node persecucion061.test.mjs && node eventos06.test.mjs && node ciclo06.test.mjs && node social06.test.mjs && node planes06.test.mjs && node cambios.test.mjs && node narrativa.test.mjs && node estado.test.mjs && node historia.test.mjs && node voces.test.mjs && node banco06.test.mjs --voces && node auditar062.mjs --verificar",
+    "test:estado": "node --test sprites07.test.mjs && node parche063.test.mjs && node parche062.test.mjs && node desconfianza.test.mjs && node persecucion061.test.mjs && node eventos06.test.mjs && node ciclo06.test.mjs && node social06.test.mjs && node planes06.test.mjs && node cambios.test.mjs && node narrativa.test.mjs && node estado.test.mjs && node historia.test.mjs && node voces.test.mjs && node banco06.test.mjs --voces && node auditar062.mjs --verificar",
     "test": "npm run test:estado && node brave062.test.mjs && node brave061.test.mjs && node charla.test.mjs && node figuras.test.mjs && node audio.test.mjs && node musica.test.mjs && node brave06.test.mjs && node parche.test.mjs && node final.test.mjs && node prueba.mjs"
   },
   "dependencies": {

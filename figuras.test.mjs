@@ -23,7 +23,7 @@ try {
       },
     }),
   });
-  for (const name of ["sprites", "nuevos", "seis"]) {
+  for (const name of ["sprites", "nuevos", "seis", "sprites07"]) {
     const url = new URL(`local-media/${name}.js`, import.meta.url);
     if (existsSync(url)) await page.addScriptTag({ url: url.href });
   }
@@ -35,6 +35,10 @@ try {
     "cocina",
     "tabique",
     "cascos",
+    "cascosCompleto07",
+    "ismaSonrisa07",
+    "pabloAislado07",
+    "gabriVuelta07",
     "switchSuelo",
     "switchAura",
     "responsable",
@@ -71,7 +75,7 @@ try {
   );
   console.log("Recortes transparentes:", keys.join(", "));
   const issues = await page.evaluate(async () => {
-    const { ready, fichas, residentes, exterior } =
+    const { ready, fichas, residentes, exterior, figuraAcecho } =
       await import("./src/figuras.js");
     const { scene, block, fixed } = await import("./src/taller.js");
     const { house } = await import("./src/arquitectura.js");
@@ -88,6 +92,24 @@ try {
       faults = [];
     if (r.vigilia(true)?.parent !== scene) faults.push("vigilia");
     r.vigilia(false);
+    state.seis = { trabajo: 6 };
+    r.puerta("gabri");
+    if (r.models.gabri.sprite !== "gabriVuelta07" || !exterior()(null,"gabri").startsWith("data:image/png"))
+      faults.push("Gabri regresa del trabajo");
+    r.puerta("isma",undefined,true);
+    if (r.models.isma.sprite !== "ismaSonrisa07" || !exterior()(null,"isma").startsWith("data:image/png"))
+      faults.push("Isma sonríe en la puerta");
+    r.salida();
+    state.seis = {};
+    state.casa = ["pablo", "switchboy"];
+    Object.assign(poses, { pablo:"aislado", switchboy:"centro" });
+    r.place();
+    if (r.models.pablo.root.material.map.name !== "pabloAislado07") faults.push("Pablo aislado");
+    if (r.models.switchboy.root.material.map.name !== "cascosCompleto07") faults.push("Switchboy sentado");
+    const { root: aura } = figuraAcecho("switchboy",false,true);
+    const { root: cuerpo } = figuraAcecho("switchboy",true);
+    if (aura.material.map.name !== "switchAura" || cuerpo.material.map.name !== "switchboy") faults.push("Aura y cadáver de Switchboy");
+    for (const root of [aura,cuerpo]) { root.geometry.dispose(); root.material.dispose(); }
     for (const id of ["maxim", "isma"]) {
       if (!fichas[id]) {
         faults.push(id);

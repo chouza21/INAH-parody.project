@@ -1,6 +1,8 @@
-# La Casa · 0.6.3 — Morí, pero sobreviví
+# La Casa · 0.7.0-alpha.1 — Previa de sprites
 
-Si tienes `LaCasa-0.6.3.html`, ábrelo directamente. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. [Guía y controles](LEEME.txt).
+Si tienes `LaCasa-0.7.0-alpha.1.html`, ábrelo directamente. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. [Guía y controles](LEEME.txt).
+
+Esta previa visual parte de la 0.6.3 y no incluye las nuevas cinemáticas ni las mecánicas de la 0.7 completa. [Cambios de sprites](SPRITES-07.md).
 
 El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo. **N** adelanta la noche.
 

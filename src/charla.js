@@ -36,11 +36,11 @@ export function charla(s, renderer, guardar, modelos, sound) {
       $("who").append(nota);
     }
   }
-  function retrato(key) {
+  function retrato(key, replica = false) {
     if (voz === "gojo" && s.dia >= 6) key = "serio";
     if (voz === "juan" && s.salida) key = "juanHerido";
-    modelos.puerta(voz, key);
-    $("portrait").src = mirilla(renderer, voz, key);
+    modelos.puerta(voz, key, replica);
+    $("portrait").src = mirilla(renderer, voz);
   }
   function completar(k) {
     if (!k) return;
@@ -255,7 +255,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
   }
   function responder(plan, answer, k, meta, pregunta) {
     if (fuera && !plan.exclusivo)
-      retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined);
+      retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined, true);
     const respuesta = answer();
     const rep = s.veces.puyas063 ?? 0;
     const replica = voz === 'isma' && pregunta && !["reforma063","capitulo2"].includes(k) && (!meta.mas || respuesta?.length);

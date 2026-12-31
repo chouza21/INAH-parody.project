@@ -25,7 +25,7 @@ def entrada(nombre):
 for archivo in archivos:
     entrada(archivo)
 page=entrada('index.html').read_text('utf8')
-titulo=re.search(r'<title>La casa · (\d+\.\d+(?:\.\d+)?)</title>',page)
+titulo=re.search(r'<title>La casa · ([0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-alpha\.[0-9]+)?)</title>',page)
 if not titulo:
     raise ValueError('Falta la versión de La Casa en index.html')
 version=titulo[1]

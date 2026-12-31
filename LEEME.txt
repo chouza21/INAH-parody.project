@@ -1,4 +1,6 @@
-LA CASA    /    0.6.3 — MORÍ, PERO SOBREVIVÍ
+LA CASA    /    0.7.0-alpha.1 — PREVIA DE SPRITES
+
+Esta previa incorpora cambios visuales sobre la 0.6.3. No incluye las cinemáticas ni las nuevas mecánicas de la 0.7. Véase SPRITES-07.md.
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
