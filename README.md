@@ -1,10 +1,10 @@
-# La Casa · 0.6 — Morí, pero sobreviví
+# La Casa · 0.6.1 — Morí, pero sobreviví
 
-Si tienes `La Casa 0.6.html`, ábrelo directamente. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. [Guía y controles](LEEME.txt).
+Si tienes `La Casa 0.6.1.html`, ábrelo directamente. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. [Guía y controles](LEEME.txt).
 
-El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. Cuéntame más: naranja si es nuevo, amarillo si quedan historias, gris si se han agotado. **N** adelanta la noche.
+El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo. **N** adelanta la noche.
 
-Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «Cuéntame algo más» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
+Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «¿Qué tal?», «Opiniones» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 
 Gojo usa dos recortes de las imágenes aportadas. Como en la versión anterior, Gabri aparece en la puerta sin ropa de obra y Pablo utiliza un retrato en la silla de la cocina.
 

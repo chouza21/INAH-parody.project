@@ -1,4 +1,4 @@
-"""Import the project's ten authorized local OST files. No downloads."""
+"""Import the project's authorized local OST files. No downloads."""
 import argparse
 import json
 from pathlib import Path
@@ -19,14 +19,14 @@ def main():
     carpeta = parser.parse_args().carpeta.resolve(strict=True)
     if not carpeta.is_dir():
         parser.error('La ruta debe ser una carpeta.')
-    nombres = {'dia': 'dia', 'noche': 'noche', 'final': 'final malo astolfo', 'monoco': 'monoco'}
+    nombres = {'dia': 'dia', 'noche': 'noche', 'final': 'final malo astolfo', 'monoco': 'monoco', 'persecucion': 'persecucion'}
     nombres.update({id: f'presentacion {id}' for id in ('astolfo','gabri','isma','juan','pablo','switchboy')})
     formatos = {'.mp3','.wav','.ogg','.opus','.flac','.m4a','.aac','.aiff','.webm','.mp4'}
     archivos = [p for p in carpeta.rglob('*') if p.is_file() and p.suffix.lower() in formatos]
     pistas = {}
     for id, nombre in nombres.items():
         candidatos = [p for p in archivos if normalizar(p.stem) == nombre]
-        if id not in ('dia','noche','final','monoco') and not candidatos:
+        if id not in ('dia','noche','final','monoco','persecucion') and not candidatos:
             candidatos = [p for p in archivos if normalizar(p.stem) == id]
         if len(candidatos) != 1:
             parser.error(f'{nombre}: se necesita exactamente un audio, encontrados {len(candidatos)}.')

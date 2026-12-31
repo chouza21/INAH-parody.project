@@ -30,7 +30,7 @@ try {
   let ev = (e) => p.evaluate(e);
   // Cada recarga reconstruye la partida. Mantener las poses de esta ruta fija.
   const fijarAmanecer = () => ev(
-    `{const dormir=qa.state.dormir.bind(qa.state);qa.state.dormir=()=>dormir(()=>.97)}`,
+    `{const dormir=qa.state.dormir.bind(qa.state);qa.state.dormir=()=>dormir(()=>.97);const paso=qa.acecho.paso;qa.acecho.paso=dt=>paso(dt,()=>.97)}`,
   );
   await fijarAmanecer();
   assert(await ev("!!window.qa"));

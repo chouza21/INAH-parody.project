@@ -120,12 +120,13 @@ export function charla(s, renderer, guardar, modelos, sound) {
       return;
     }
     let n = 0;
-    opciones.forEach(([q, , color, mas], i) => {
+    opciones.forEach(([q, , color, mas, importante], i) => {
       const o = document.createElement("div");
       if (mas) o.classList.add("mas");
       if (color) o.classList.add(color);
+      if (importante) o.classList.add("importante");
       if (i === indice) o.classList.add("sel");
-      o.textContent = mas ? "CUÉNTAME MÁS" : `${++n <= 9 ? n : "·"}　${q}`;
+      o.textContent = mas ? q.toLocaleUpperCase("es") : `${++n <= 9 ? n : "·"}　${q}`;
       lista.append(o);
     });
     if (!indice) {
@@ -271,6 +272,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
     opciones = [];
     indice = 0;
     aviso.textContent = plan.aviso || "";
+    const temas = [], importantes = [];
     for (const [q, answer, key, meta = {}] of plan.opciones) {
       const mas = meta.mas ?? /^Cuéntame (algo )?más/i.test(q);
       const k =
@@ -284,14 +286,18 @@ export function charla(s, renderer, guardar, modelos, sound) {
         s.vistos[k]
       )
         continue;
-      const color =
+      const aportacion = k?.startsWith("pago:");
+      const importante = meta.importante ?? ["partir", "comprar", "oferta", "examen", "origenDoble", "bosqueDoble", "colmilloDoble"].includes(k);
+      const color = aportacion ? "verde" : importante ? "amarillo" :
         meta.color ?? (meta.salir ? null : s.vistos[k] ? "gris" : "naranja");
-      if (mas && color === "gris" && meta.aviso && !plan.aviso)
-        aviso.textContent = meta.aviso;
-      const item = [q, () => responder(plan, answer, k, meta), color, mas];
-      if (mas) opciones.unshift(item);
+      const item = [q, () => responder(plan, answer, k, meta), color, mas, importante];
+      if (mas) temas.push(item);
+      else if (importante) importantes.push(item);
       else opciones.push(item);
     }
+    if (temas.length && temas.every(o => o[2] === "gris") && !plan.aviso)
+      aviso.textContent = "Has escuchado todas las conversaciones nuevas disponibles.";
+    opciones.unshift(...temas, ...importantes);
     if (plan.exclusivo) return;
     if (personas[id].breve) {
       opciones = [
@@ -395,7 +401,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
       "tv",
       "TELÉFONO   /   TIENDA COMARCAL",
       "Reparto a domicilio",
-      `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas\n\nPack de 6 cervezas    ·    $2\n${s.pedido ? "Tu pedido llegará mañana." : s.dinero < 2 ? "Saldo insuficiente." : "Entrega mañana al despertar. Un pedido por jornada."}`,
+      `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas    ·    Munición: ${s.municion}\n\n6 cervezas · $2    /    2 balas · $12\nEntrega al despertar.${s.pedido ? " Cerveza en camino." : ""}${s.pedidoMunicion ? " Munición en camino." : ""}`,
     );
     if (!s.pedido && s.dinero >= 2)
       opciones.push([
@@ -405,6 +411,11 @@ export function charla(s, renderer, guardar, modelos, sound) {
           telefono();
         },
       ]);
+    if (!s.pedidoMunicion && s.dinero >= 12)
+      opciones.push(["Pedir 2 balas por $12", () => {
+        if (s.pedirMunicion()) guardar();
+        telefono();
+      }]);
     opciones.push(irse);
     listar();
   }
@@ -422,6 +433,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
       "INVENTARIO    /    $" + s.dinero,
       "Objetos personales",
       (fichas.join("\n\n") || "No llevas objetos.") +
+        `\n\nMunición: ${s.municion}${s.revolver ? " · Revólver" : ""}${s.pedidoMunicion ? " · Pedido en camino" : ""}` +
         (s.pedido ? "\n\nPedido en camino · 6 cervezas" : "") +
         (s.objetos.colmillo === "pablo"
           ? "\nPablo está examinando el colmillo."
@@ -485,7 +497,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
       } else {
         const numero = k.match(/^(?:Digit|Numpad)([1-9])$/);
         if (!numero) return;
-        const i = Number(numero[1]) - 1 + Number(!!opciones[0][3]);
+        const i = opciones.findIndex((op,i) => !op[3] && opciones.slice(0,i+1).filter(o=>!o[3]).length === Number(numero[1]));
         if (!opciones[i]) return;
         indice = i;
       }

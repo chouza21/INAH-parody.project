@@ -7,6 +7,7 @@ import {
   pose06,
 } from "./ciclo06.js";
 import { economia } from "./economia.js";
+import { guardarPersecucion } from "./persecucion061.mjs";
 import { generarSocial } from "./relatos.js";
 export const reglas = {
   max: 100,
@@ -77,6 +78,7 @@ export function partida(raw, rng = Math.random) {
     version: 6,
     ...extension(s),
     ...economia(s ?? {}),
+    ...guardarPersecucion(s),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
@@ -297,7 +299,7 @@ export function partida(raw, rng = Math.random) {
       return true;
     },
     dormir(rng = Math.random) {
-      if (this.final) return false;
+      if (this.final || this.persecucion.activa) return false;
       if (
         !this.noche ||
         !this.atendida ||

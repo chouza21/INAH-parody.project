@@ -12,6 +12,7 @@ import { partida, reglas } from "./estado.mjs";
 import { fridge } from "./nevera.js";
 import { Player } from "./jugador.js";
 import { AudioCasa } from "./sonido.js";
+import { acecho061 } from "./acecho061.js";
 const $ = (id) => document.getElementById(id),
   renderer = new T.WebGLRenderer({ antialias: false }),
   cam = new T.PerspectiveCamera(69, 1, 0.038, 32),
@@ -52,6 +53,12 @@ function acabar() {
   if (document.pointerLockElement) document.exitPointerLock();
   $("hud").hidden = $("menu").hidden = true;
   $("lastnight").textContent = "NOCHE " + state.dia;
+  $("endTitle").textContent = state.finPersecucion
+    ? "GAME OVER — EL IMPOSTOR TE ALCANZÓ"
+    : "GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA";
+  $("endDetail").textContent = state.finPersecucion
+    ? "El estruendo se detuvo. La casa volvió a quedarse en silencio."
+    : "Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.";
   $("end").hidden = false;
 }
 $("again").onclick = () => {
@@ -77,6 +84,7 @@ function save() {
   refresh();
 }
 function sleep() {
+  if (state.persecucion.activa) return;
   if (!state.noche)
     return notice("Aún es de día. Pulsa N para esperar a la noche.");
   if (state.visita) return notice("Hay alguien esperando en la puerta.");
@@ -91,7 +99,9 @@ living();
 const tv = television();
 kitchen();
 const mirror = bath();
-for (let obj of bedrooms()) tag(obj, () => "Dormir", sleep);
+for (let obj of bedrooms()) tag(obj,
+  () => state.persecucion.activa ? (!state.revolver ? "Recoger revólver debajo de la cama" : "") : "Dormir",
+  () => state.persecucion.activa ? acecho.recoger() : sleep());
 const models = residentes(
     state,
     (id) => {
@@ -108,6 +118,7 @@ const models = residentes(
 $("start").disabled = true;
 ready.then(() => {
   models.place();
+  acecho.colocarGuardado();
   revision++;
   $("start").disabled = false;
 });
@@ -146,6 +157,7 @@ zona(
 const door = fridge(state, save, (s) => sound.fx(s), notice),
   blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
   player = new Player(cam, blocked, sound);
+const acecho = acecho061(state, player, cam, models, blocked, sound, notice, save, acabar);
 telefono(talk.telefono);
 const actualizarCuadro = cuadro06(state, save, notice);
 batch();
@@ -159,6 +171,7 @@ function aim() {
   ray.setFromCamera({ x: 0, y: 0 }, cam);
   let first = ray.intersectObjects(scene.children, true)[0];
   let action = actions.get(first?.object);
+  if (state.persecucion.activa && action?.label() !== "Recoger revólver debajo de la cama") return null;
   return action?.label() ? action : null;
 }
 function capture() {
@@ -199,6 +212,7 @@ window.onkeydown = (e) => {
   if (!active) return;
   if (e.code === "Escape") return document.exitPointerLock();
   if (mode || e.repeat) return;
+  if (e.code === "KeyR" && state.persecucion.activa) return acecho.cargar();
   if (talk.abierta) {
     if (e.code === "KeyE") return;
     talk.key(e.code);
@@ -209,7 +223,7 @@ window.onkeydown = (e) => {
     }
     return;
   }
-  if (e.code === "KeyI") {
+  if (e.code === "KeyI" && !state.persecucion.activa) {
     player.keys.clear();
     talk.inventario();
     revision++;
@@ -235,6 +249,9 @@ window.onkeydown = (e) => {
   }
 };
 window.onkeyup = (e) => player.keys.delete(e.code);
+renderer.domElement.addEventListener("mousedown", e => {
+  if (active && !mode && !talk.abierta && e.button === 0) acecho.click();
+});
 function step(dt) {
   if (talk.abierta) {
     talk.tick(dt);
@@ -351,7 +368,7 @@ function step(dt) {
     if (mode === "wake" && fade >= 0.88) mode = "";
     return;
   }
-  if (state.debeSalir()) {
+  if (!state.persecucion.activa && state.debeSalir()) {
     talk.visita("switchboy");
     player.keys.clear();
     revision++;
@@ -391,9 +408,11 @@ function step(dt) {
   let antes = state.noche,
     v = state.visita;
   state.tick(dt);
+  acecho.paso(dt);
+  if (state.final === "fin") return;
   sound.update(dt, player.x, player.z, state.noche, player.yaw);
   if (!antes && state.noche) notice("Ha caído la noche.");
-  if (state.visita && (!v || (repicar -= dt) <= 0)) {
+  if (!state.persecucion.activa && state.visita && (!v || (repicar -= dt) <= 0)) {
     sound.llamar();
     notice("Llaman a la puerta.");
     repicar = 36;
@@ -421,7 +440,9 @@ function frame(t) {
   let dt = Math.min(0.1, (t - prev) / 1000);
   prev = t;
   const track =
-    state.final === "fin" || mode === "sombra"
+    state.finPersecucion
+      ? null
+      : state.final === "fin" || mode === "sombra"
       ? "final"
       : !active || mode || (talk.abierta && !talk.voz) || state.final
         ? null
@@ -429,6 +450,8 @@ function frame(t) {
           ? talk.voz === "maxim" && state.vino
             ? "calvo"
             : talk.voz
+          : state.persecucion.activa?.visto
+            ? "persecucion"
           : state.noche
             ? state.visita === "monoco"
               ? "monoco"
@@ -458,7 +481,7 @@ function frame(t) {
     innerWidth +
     "," +
     innerHeight;
-  if (last !== pose) {
+  if (last !== pose || (active && (acecho.actual() || acecho.cayendo))) {
     mirror.visible = player.x > 1 && player.z > -2.1 && player.z < 1.1;
     if (
       talk.abierta &&
@@ -489,6 +512,7 @@ if (location.search === "?qa")
     door,
     state,
     sound,
+    acecho,
     models,
     talk,
     aim,

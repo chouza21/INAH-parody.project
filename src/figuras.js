@@ -4,6 +4,59 @@ import { scene, tag } from "./taller.js";
 import { personas } from "./dialogos.js";
 const images = {},
   textures = {};
+// UV de los ojos en los recortes locales usados durante la persecución.
+const acechantes = {
+  astolfo: ["astolfo", [[.378,.205],[.45,.182]]],
+  gabri: ["gabri", [[.397,.303],[.507,.307]]],
+  isma: ["isma", [[.36,.333],[.672,.31]]],
+  pablo: ["pasillo", [[.646,.101],[.705,.101]]],
+  switchboy: ["switchboy", [[.334,.278],[.380,.286]]],
+};
+const texAcecho = new Map();
+export function figuraAcecho(id, caido = false) {
+  const [nombre, ojos] = acechantes[id];
+  let tex = textures[nombre];
+  if (!caido) {
+    if (!texAcecho.has(id)) {
+      const c = document.createElement("canvas");
+      c.width = 384;
+      c.height = 512;
+      const g = c.getContext("2d");
+      g.filter = "saturate(.23) brightness(.42)";
+      g.drawImage(tex.image, 0, 0, c.width, c.height);
+      g.filter = "none";
+      g.globalCompositeOperation = "source-atop";
+      for (const [u,v] of ojos) {
+        const x = u * c.width, y = v * c.height, radio = 7;
+        const brillo = g.createRadialGradient(x, y, 0, x, y, radio * 2.7);
+        brillo.addColorStop(0, "#ff0a06");
+        brillo.addColorStop(.24, "#ff1b12");
+        brillo.addColorStop(1, "#99000000");
+        g.fillStyle = brillo;
+        g.fillRect(x-radio*3, y-radio*3, radio*6, radio*6);
+      }
+      const t = new T.CanvasTexture(c);
+      t.colorSpace = T.SRGBColorSpace;
+      t.userData.pixels = tex.userData.pixels;
+      texAcecho.set(id,t);
+    }
+    tex = texAcecho.get(id);
+  }
+  const img = images[nombre], h = 1.77;
+  const w = Math.min(1.09, h * img.width / img.height);
+  const root = new T.Mesh(new T.PlaneGeometry(w,h), new T.MeshBasicMaterial({map:tex, alphaTest:.23, side:T.DoubleSide, color:caido?0x635756:0xffffff}));
+  const cast = root.raycast.bind(root);
+  root.raycast = (ray, hits) => {
+    const raw = [];
+    cast(ray, raw);
+    for (const p of raw) {
+      const x = Math.min(127, Math.floor(p.uv.x * 128)), y = Math.min(127, Math.floor((1-p.uv.y)*128));
+      if (tex.userData.pixels[(y*128+x)*4+3]>64) hits.push(p);
+    }
+  };
+  const frente = new T.Vector3((ojos[0][0]+ojos[1][0]-1)*w/2,(1-ojos[0][1]-ojos[1][1])*h/2,0);
+  return { root, frente };
+}
 export const ready = Promise.all(
   Object.entries(window.recortes).map(async ([name, url]) => {
     let img = (images[name] = new Image());
@@ -496,6 +549,15 @@ export function residentes(state, hablar, notice) {
     for (const muerte of lista) {
       const { id, pos, causa } = muerte;
       if (state.seis?.entregados?.includes(id)) continue;
+      if (muerte.suelo && causa === "persecucion") {
+        const obj = bolsas.get(id) ?? figuraAcecho(id,true).root;
+        bolsas.set(id,obj);
+        obj.rotation.set(-Math.PI/2,0,0);
+        obj.position.set(muerte.suelo[0],.035,muerte.suelo[1]);
+        tag(obj, () => "Examinar a " + personas[id].nombre, () => notice("Está muerto"));
+        scene.add(obj);
+        continue;
+      }
       if (causa === "alcohol" || id === "switchboy") {
         // Se conserva la pose del accidente, incluso tras volver a cargar.
         const cuerpo = bolsas.get(id) ?? new T.Group();
@@ -584,7 +646,7 @@ export function residentes(state, hablar, notice) {
     place() {
       limites.clear();
       for (const [id, m] of Object.entries(models))
-        if (m.root && !state.casa.includes(id)) {
+        if (m.root && (!state.casa.includes(id) || state.persecucion?.activa?.id === id)) {
           m.root.removeFromParent();
           Object.assign(m, {
             estado: state.estados[id],
@@ -596,6 +658,7 @@ export function residentes(state, hablar, notice) {
       reparacion(!!state.seis?.torcido && state.seis.torcido === state.dia);
       cuerpos();
       for (let id of state.casa) {
+        if (state.persecucion?.activa?.id === id) continue;
         scene.add(models[id].root);
         set(id, false);
       }

@@ -492,15 +492,18 @@ export function advertencia(s) {
   };
 }
 export function reaccion(s, id) {
+  const disponible = (m) => m.causa !== "persecucion" || s.dia > m.dia;
   const muerte =
     s.muertes.find(
       (m) =>
+        disponible(m) &&
         m.id !== id &&
         (!m.testigos || m.testigos.includes(id)) &&
         !s.vistos[`duelo:${m.dia}:${m.id}:${id}`],
     ) ?? s.bolsa;
   if (
     !muerte ||
+    !disponible(muerte) ||
     s.dia < muerte.dia ||
     id === muerte.id ||
     !s.apto(id) ||
@@ -530,6 +533,8 @@ export function reaccion(s, id) {
       id: "relato",
       text: `${personas[muerte.id].nombre} murió por intoxicación.`,
     });
+  if (muerte.causa === "persecucion")
+    inicio.unshift({ id, text: `Lo de anoche con ${personas[muerte.id].nombre}… No se me va de la cabeza.` });
   if (s.decision === muerte.id)
     inicio.unshift({
       id: "relato",

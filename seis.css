@@ -37,18 +37,12 @@
   color: #adb1b5;
 }
 #talk #options .mas {
-  position: sticky;
-  top: 0;
-  z-index: 1;
   letter-spacing: 0.13em;
   font-weight: 700;
   padding: 0.42em 0.6em;
   background: #1e1c19;
   border-bottom: 1px solid #aa855c;
   margin-bottom: 0.42em;
-}
-#talk #options:has(.mas) {
-  scroll-padding-top: 3em;
 }
 #talk #options .sel {
   border-left-color: currentColor;
@@ -61,3 +55,24 @@
     italic clamp(13px, 1vw, 17px)/1.35 Georgia,
     serif;
 }
+#talk #options .verde { color: #93e8a1; }
+#talk #options .importante {
+  border: 1px solid #a68e4d;
+  background: #31291a;
+  margin: .28em 0;
+  padding: .36em .58em;
+}
+#revolver061 {
+  position: absolute;
+  bottom: 5%; right: 4%;
+  display: grid;
+  width: min(230px, 42vw);
+  gap: .38rem;
+  text-align: right;
+  color: #f4d5ac;
+  font: 700 12px monospace;
+  text-shadow: 0 1px 5px #000;
+}
+#revolver061[hidden], #revolver061 progress[hidden] { display: none; }
+#revolver061 svg { width: 84%; justify-self: end; transform: rotate(12deg); opacity: .9; }
+#revolver061 progress { width: 100%; height: .42rem; accent-color: #e0b66f; }

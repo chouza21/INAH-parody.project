@@ -119,18 +119,24 @@ export function personales(s, id) {
       x.lineas.length && x.lineas.every((f) => f.id === id || s.apto(f.id)),
   );
 }
-function mas(s, id) {
-  let all = personales(s, id);
-  const v = s.seis,
-    marca = "mas06:" + id;
-  const pendientes = all.filter((r) => !s.vistos[r.k]);
+const nombresResidentes = /\b(juan|astolfo|gabri|pablo|switchboy|maxim|isma)\b/gi;
+export function esOpinion(id, r) {
+  return !!req[r.k] || r.lineas.some(({id: habla, text}) =>
+    (habla !== id && habla !== "relato") ||
+    [...text.matchAll(nombresResidentes)].some((m) => m[0].toLowerCase() !== id));
+}
+function mas(s, id, opinion) {
+  const etiqueta = opinion ? "Opiniones" : "¿Qué tal?";
+  const categoria = opinion ? "opiniones" : "quetal";
+  const marca = `${categoria}061:${id}`;
+  const pendientes = personales(s,id).filter((r) => !s.vistos[r.k] && esOpinion(id,r) === opinion);
   const color = !pendientes.length
     ? "gris"
     : s.vistos[marca]
       ? "amarillo"
       : "naranja";
   const r = pendientes[0];
-  return opt("Cuéntame más", r?.lineas ?? [], r?.k ?? marca, {
+  return opt(etiqueta, r?.lineas ?? [], r?.k ?? marca, {
     mas: true,
     color,
     fin: () => {
@@ -138,7 +144,7 @@ function mas(s, id) {
     },
     aviso:
       pendientes.length <= 1
-        ? `Has escuchado todas las conversaciones nuevas de ${nombre(id)} disponibles actualmente.`
+        ? `No quedan conversaciones nuevas en ${etiqueta} de ${nombre(id)}.`
         : "",
   });
 }
@@ -398,6 +404,6 @@ export function plan06(s, id, fuera, p) {
     }
   }
   eventos(s, id, o);
-  o.unshift(mas(s, id));
+  o.unshift(mas(s, id, false), mas(s, id, true));
   return { ...p, opciones: o };
 }

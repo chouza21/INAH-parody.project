@@ -83,7 +83,7 @@ try {
   assert(await ev("qa.talk.abierta"));
   assert.match(
     (await p.locator("#options div").allTextContents())[0],
-    /cuéntame más/i,
+    /¿qué tal\?/i,
   );
   await opcion("Entregar el cadáver");
   assert.equal(await ev("qa.state.dinero"), 70);

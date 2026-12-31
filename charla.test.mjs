@@ -60,13 +60,14 @@ try {
   });
   const ev = (expr) => p.evaluate(expr),
     press = (key) => p.keyboard.press(key);
-  for (const k of ["e", "Space", "i", "2"]) await press(k);
+  for (const k of ["e", "Space", "i", "3"]) await press(k);
   assert(await ev("t.abierta && !s.pedido"));
   assert.match(await p.locator("#options .sel").innerText(), /Irse/);
   await press("1");
   assert.equal(await ev("s.pedido"), 0);
   await press("Enter");
   assert(await ev("s.pedido && t.abierta"));
+  await press("ArrowUp");
   await press("Enter");
   assert(!(await ev("t.abierta")));
   await ev("t.inventario()");
@@ -154,7 +155,7 @@ try {
   assert(!(await ev('calls.includes("inicio")')));
   await press("Enter");
   assert.equal(await p.locator("#options div").count(), 2);
-  assert.match(await p.locator("#options .sel").textContent(), /^CUÉNTAME MÁS/);
+  assert.match(await p.locator("#options .sel").textContent(), /^EXTRA/);
   const color = () =>
     p.locator("#options .sel").evaluate((el) => getComputedStyle(el).color);
   const orange = await color();

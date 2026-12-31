@@ -1,4 +1,6 @@
 import { completarSocial } from "./relatos.js";
+import { reglas061 } from "./persecucion061.mjs";
+
 const importes = {
   juan: 2,
   gabri: 3,
@@ -60,6 +62,10 @@ export function economia(s = {}) {
       return true;
     },
     recibir() {
+      if (this.pedidoMunicion && this.dia >= this.pedidoMunicion) {
+        this.municion += reglas061.pack;
+        this.pedidoMunicion = 0;
+      }
       if (!this.pedido || this.dia < this.pedido) return;
       let j = 0;
       for (let i = 0; i < 6; i++) {

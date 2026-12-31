@@ -1,16 +1,17 @@
-LA CASA    /    0.6 — MORÍ, PERO SOBREVIVÍ
+LA CASA    /    0.6.1 — MORÍ, PERO SOBREVIVÍ
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: iniciar una interacción. Esc: pausa.
+Si oyes que algo se arrastra por la noche, vigila a los huéspedes. Durante la persecución, mira la cama principal y pulsa E para recoger el revólver. Pulsa R para cargar (tarda de 6 a 12 segundos). Si se caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el impostor visible. Empiezas con 2 balas y puedes pedir otras 2 por $12 en el teléfono: llegan al día siguiente.
 N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N. La cerveza solo modifica la energía.
-E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. Cuéntame más: naranja si es nuevo, amarillo si quedan historias, gris si se han agotado.
+E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo.
 
 Sal del dormitorio y gira a la derecha. El salón está a tu derecha, la cocina a tu izquierda y la entrada al fondo. Apunta a la pantalla de la tele para ver las noticias. Cuando llamen, apunta a la puerta y pulsa E. Los huéspedes admitidos pueden conversar a partir de la mañana siguiente.
 
-Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «Cuéntame algo más» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
+Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «¿Qué tal?», «Opiniones» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 
 Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio nocturno tarda hasta 35 segundos. Cada cerveza resta 35 puntos; empiezas con seis. Deja un paso de espacio para abrir la nevera. Para cerrar apunta al borde o la puerta. Solo se puede dormir en la cama grande.
 

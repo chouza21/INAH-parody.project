@@ -135,7 +135,7 @@ function entierro(s) {
   );
   const k = disponibles[0];
   const o = [
-    opt("Cuéntame más", k ? lineas(k) : [], k, {
+    opt("¿Qué tal?", k ? lineas(k) : [], k, {
       mas: true,
       color: !k ? "gris" : disponibles.length === 15 ? "naranja" : "amarillo",
       aviso:

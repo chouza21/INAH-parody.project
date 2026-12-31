@@ -176,7 +176,25 @@ export class AudioCasa {
   fx(key) {
     if (!this.ctx) return;
     let a = this.source.bind(this);
-    if (key === "door") {
+    if (key === "arrastre") {
+      for (let i=0;i<5;i++) {
+        const t=i*.18;
+        a(0,.27,140+58*i,t,.33);
+        a(49+i*9,.11,0,t,.22,31+i*3);
+      }
+      a(115,.19,0,.79,.38,26);
+      a(0,.14,2600,.54,.42);
+    } else if (key === "balas" || key === "carga") {
+      for (let i=0;i<(key === "balas" ? 5 : 2);i++) {
+        const t=i*.086;
+        a(940+197*i,.105,0,t,.091,730+130*i);
+        a(0,.09,2200,t,.05);
+      }
+    } else if (key === "disparo" || key === "atrapado") {
+      a(0,.58, key === "disparo" ? 1900 : 490,0,.21);
+      a(101,.32,0,0,.31,28);
+      a(0,.16,220,.18,.4);
+    } else if (key === "door") {
       a(112, 0.14, 0, 0, 0.26, 46);
       a(0, 0.13, 720, 0, 0.32);
     } else if (key === "can") {

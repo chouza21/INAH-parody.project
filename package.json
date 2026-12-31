@@ -2,7 +2,7 @@
   "type": "module",
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --outfile=juego.js",
-    "test": "node eventos06.test.mjs && node banco06.test.mjs --voces && node ciclo06.test.mjs && node social06.test.mjs && node planes06.test.mjs && node charla.test.mjs && node cambios.test.mjs && node figuras.test.mjs && node voces.test.mjs && node audio.test.mjs && node musica.test.mjs && node narrativa.test.mjs && node estado.test.mjs && node historia.test.mjs && node desconfianza.test.mjs && node brave06.test.mjs && node parche.test.mjs && node final.test.mjs && node prueba.mjs"
+    "test": "node persecucion061.test.mjs && node brave061.test.mjs && node eventos06.test.mjs && node banco06.test.mjs --voces && node ciclo06.test.mjs && node social06.test.mjs && node planes06.test.mjs && node charla.test.mjs && node cambios.test.mjs && node figuras.test.mjs && node voces.test.mjs && node audio.test.mjs && node musica.test.mjs && node narrativa.test.mjs && node estado.test.mjs && node historia.test.mjs && node desconfianza.test.mjs && node brave06.test.mjs && node parche.test.mjs && node final.test.mjs && node prueba.mjs"
   },
   "dependencies": {
     "esbuild": "^0.28.2",

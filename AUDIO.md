@@ -1,6 +1,8 @@
-# Audio · La Casa 0.6
+# Audio · La Casa 0.6.1
 
-Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los diez archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
+El tema de persecución proviene de `INAH-project/OSTs/persecución.mp4` y se incluye en el paquete sin conexión. Solo entra al mirar directamente al atacante y se detiene al caer este. El arrastre, la caída de balas y el disparo son efectos Web Audio. La frase del protagonista se grabó con la voz estándar de ElevenLabs Adam; no usa la voz de un huésped.
+
+Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los once archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
 
 ## Diálogos de la versión 0.6
 
