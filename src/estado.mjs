@@ -8,6 +8,8 @@ import {
 } from "./ciclo06.js";
 import { economia } from "./economia.js";
 import { guardarPersecucion } from "./persecucion061.mjs";
+import { dia062, extra062 } from "./historia062.js";
+import { extra063, reparto063, registrarCerveza063 } from "./capitulo063.mjs";
 import { generarSocial } from "./relatos.js";
 export const reglas = {
   max: 100,
@@ -66,11 +68,13 @@ export function partida(raw, rng = Math.random) {
   } catch {}
   const ids = Array.from({ length: reglas.reserva }, (_, i) => i);
   const perfil = { ...naturaleza };
-  for (const id of [...nuevos, "isma"]) {
+  const variables = [...nuevos, "isma"];
+  const extra = s?.naturaleza ? [] : reparto063(variables, rng);
+  for (const id of variables) {
     const previo = s?.naturaleza?.[id];
     perfil[id] = ["humano", "impostor"].includes(previo)
       ? previo
-      : rng() < 0.2
+      : extra.includes(id)
         ? "impostor"
         : "humano";
   }
@@ -79,6 +83,8 @@ export function partida(raw, rng = Math.random) {
     ...extension(s),
     ...economia(s ?? {}),
     ...guardarPersecucion(s),
+    ...extra062(s),
+    ...extra063(s),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
@@ -115,7 +121,7 @@ export function partida(raw, rng = Math.random) {
       return this.dia > 3 && !this.vistos.boletin ? 3 : this.dia;
     },
     bloqueada() {
-      return this.dia === 3 && !this.vistos.boletin;
+      return (this.dia === 3 || this.capitulo063.boletinAplazado) && !this.vistos.boletin;
     },
     retirar(id, estado) {
       this.casa = this.casa.filter((x) => x !== id);
@@ -235,7 +241,12 @@ export function partida(raw, rng = Math.random) {
       if (this.noche) return;
       this.noche = true;
       this.tiempo = 0;
-      this.pendientes = noche06(this, calendario(this, rng), rng);
+      const lista=calendario(this, rng);
+      // Reponer primeras visitas aplazadas por un desmayo, sin duplicarlas.
+      const aplazadas=this.capitulo063.visitasAplazadas.filter(id =>
+        !this.casa.includes(id) && !['muerto','expulsado','rechazado'].includes(this.estados[id]));
+      this.pendientes = [...new Set([...aplazadas, ...noche06(this, lista, rng)])];
+      this.capitulo063.visitasAplazadas=[];
       this.siguiente = reglas.espera;
       this.atendida = !this.pendientes.length;
     },
@@ -292,14 +303,14 @@ export function partida(raw, rng = Math.random) {
       return true;
     },
     beber(i) {
-      if (!this.latas.includes(i)) return false;
+      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || !this.latas.includes(i)) return false;
       this.latas = this.latas.filter((n) => n !== i);
       this.energia = Math.max(0, this.energia - reglas.coste);
-
+      registrarCerveza063(this);
       return true;
     },
     dormir(rng = Math.random) {
-      if (this.final || this.persecucion.activa) return false;
+      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || this.bloqueada()) return false;
       if (
         !this.noche ||
         !this.atendida ||
@@ -308,8 +319,28 @@ export function partida(raw, rng = Math.random) {
         this.energia > reglas.umbral
       )
         return false;
+      this.amanecer063(rng);
+      return true;
+    },
+    despertarSuelo063(rng = Math.random) {
+      if (this.capitulo063.desmayo !== this.dia || this.final || this.persecucion.activa) return false;
+      const c=this.capitulo063;
+      c.desmayo = 0;
+      c.suelo = this.dia + 1;
+      if (this.dia===3 && !this.vistos.boletin) c.boletinAplazado=true;
+      const pendientes=this.noche?[this.visita,...this.pendientes]:[...c.visitasAplazadas,...calendario(this,rng)];
+      c.visitasAplazadas=[...new Set(pendientes.filter(id => id && !temporal(id) && id!=='monoco'))];
+      if (this.visita && this.estados[this.visita] === 'visitante') {
+        this.estados[this.visita] = 'no descubierto';
+        this.presentados = this.presentados.filter(id => id !== this.visita);
+      }
+      this.pendientes = [];
+      this.amanecer063(rng, true);
+      return true;
+    },
+    amanecer063(rng, suelo = false) {
       this.consecuencia();
-      this.riesgo(rng);
+      if (!suelo) this.riesgo(rng);
       this.noche = false;
       this.tiempo = 0;
       this.visita = null;
@@ -337,6 +368,7 @@ export function partida(raw, rng = Math.random) {
       this.actualizar();
       this.generarPremios(rng);
       amanecer(this, rng);
+      dia062(this);
       generarSocial(this, rng);
       return true;
     },
@@ -385,6 +417,7 @@ export function partida(raw, rng = Math.random) {
   game.rutinas();
   game.actualizar();
   amanecer(game, rng);
+  dia062(game);
   if (!game.noche) generarSocial(game, rng);
   return game;
 }

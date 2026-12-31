@@ -1,3 +1,5 @@
+import { muebles062, tele062, ecos062, hipotesis062, importantePablo } from "./historia062.js";
+import { misionesPendientes063, ofertaReforma063, iniciarReforma063 } from "./capitulo063.mjs";
 import { banco06 as b } from "./banco06.js";
 import { disponibles, nuevos, espontanea } from "./relatos.js";
 import {
@@ -125,11 +127,15 @@ export function esOpinion(id, r) {
     (habla !== id && habla !== "relato") ||
     [...text.matchAll(nombresResidentes)].some((m) => m[0].toLowerCase() !== id));
 }
-function mas(s, id, opinion) {
-  const etiqueta = opinion ? "Opiniones" : "¿Qué tal?";
-  const categoria = opinion ? "opiniones" : "quetal";
+function mas(s, id, opinion, lore = []) {
+  const clave = opinion === "lore";
+  const etiqueta = clave ? "Dime algo importante" : opinion ? "Opiniones" : "¿Qué tal?";
+  const categoria = clave ? "lore" : opinion ? "opiniones" : "quetal";
   const marca = `${categoria}061:${id}`;
-  const pendientes = personales(s,id).filter((r) => !s.vistos[r.k] && esOpinion(id,r) === opinion);
+  const historias = personales(s,id);
+  const pendientes = (clave ? [...lore,...historias.filter(importantePablo)] :
+    historias.filter(r => (id !== "pablo" || !importantePablo(r)) && esOpinion(id,r) === opinion))
+    .filter(r => !s.vistos[r.k]);
   const color = !pendientes.length
     ? "gris"
     : s.vistos[marca]
@@ -151,6 +157,18 @@ function mas(s, id, opinion) {
 function eventos(s, id, o) {
   const v = s.seis,
     h = v.hechos;
+  const n = s.novedades062;
+  if (n?.tele && tele062[id]) {
+    const repeticion = n.chistes[id] ?? 0;
+    const respuesta = id === "isma"
+      ? tele062.isma[n.bromas >= 4 ? 2 : n.bromas >= 2 || repeticion > 0 ? 1 : 0]
+      : tele062[id];
+    o.push(opt(id === "isma" ? "¿Qué pasó con la tele?" : "¿Qué sabes de lo de la tele?", respuesta, "tele062:"+id, {
+      fin: () => { n.chistes[id] = repeticion + 1; n.bromas++; },
+    }));
+  }
+  if (n?.eco && id === S)
+    o.push(opt("¿Notas algo desde el ritual?", ecos062.switchboy, "eco062:switchboy"));
   const evento = (key, label, lines, accion, meta = {}) => {
     if (!v.eventos.includes(key) || h[key]) return;
     o.unshift(
@@ -221,6 +239,7 @@ function eventos(s, id, o) {
   }
   if (id === "isma") {
     o.push(opt("¿Qué otras aficiones tienes?", lineas("17.1"), "aficionIsma"));
+    const siguiente = muebles062.findIndex((_, i) => !n?.movidos.includes(i));
     elegir(
       "reforma",
       "¿Qué cambiarías en la casa?",
@@ -229,11 +248,27 @@ function eventos(s, id, o) {
         salir(
           () => {
             v.reforma = si;
+            if (si && siguiente >= 0) s.aceptarMueble(siguiente);
           },
           (si ? "Aceptar" : "Rechazar") + " y finalizar conversación",
         ),
       ),
     );
+    if (n && !n.pedido && siguiente >= 0 && s.dia >= 7 && (h.reforma || s.dia >= 11)) {
+      const m = muebles062[siguiente];
+      o.unshift(opt(`Aceptar petición: ${m.nombre}`, texto(id,m.idea), `mueble062:${siguiente}`, {
+        importante: true, fin: () => s.aceptarMueble(siguiente), aviso: `Acércate y pulsa E junto a: ${m.nombre}.`,
+      }));
+    }
+    const obra = s.capitulo063;
+    if (obra && !obra.oferta && n?.movidos.length === 3 && !misionesPendientes063(s).length)
+      o.unshift(opt("¿Qué propones para la casa?", ofertaReforma063.map(text => ({id,text})), "reforma063", {
+        importante:true, fin:() => s.proponerReforma063(),
+      }));
+    if (obra?.numero === 1 && obra.entrega && obra.entrega <= s.dia)
+      o.unshift(opt("Ya han llegado las herramientas. Empieza la reforma.", iniciarReforma063.map(text => ({id,text})), "capitulo2", {
+        importante:true, salir:true, fin:() => s.iniciarCapitulo2(),
+      }));
     if (s.apto("gabri"))
       evento(
         "mueble",
@@ -404,6 +439,19 @@ export function plan06(s, id, fuera, p) {
     }
   }
   eventos(s, id, o);
-  o.unshift(mas(s, id, false), mas(s, id, true));
+  if (id === "pablo") {
+    const lore = hipotesis062.filter(x => s.vistos.boletin && s.dia >= x.dia);
+    if (s.novedades062?.eco) lore.push({ k:"eco062:pablo", lineas:ecos062.pablo });
+    for (let i=o.length-1;i>=0;i--) {
+      const [q,respuesta,k] = o[i];
+      if (typeof k !== "string" || /^(pista:|pago:|evento:|tele062:|examen|carta|oferta)/.test(k)) continue;
+      if (!/guerra|bosque|investigaci[oó]n|impostor|imitador|colmillo/i.test(q)) continue;
+      const lineas = respuesta();
+      if (!Array.isArray(lineas) || !lineas.every(l => l?.text)) continue;
+      lore.push({ k, lineas });
+      o.splice(i,1);
+    }
+    o.unshift(mas(s,id,false),mas(s,id,true),mas(s,id,"lore",lore));
+  } else o.unshift(mas(s, id, false), mas(s, id, true));
   return { ...p, opciones: o };
 }

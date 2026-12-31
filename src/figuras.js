@@ -13,10 +13,10 @@ const acechantes = {
   switchboy: ["switchboy", [[.334,.278],[.380,.286]]],
 };
 const texAcecho = new Map();
-export function figuraAcecho(id, caido = false) {
+export function figuraAcecho(id, caido = false, sinTerror = false) {
   const [nombre, ojos] = acechantes[id];
   let tex = textures[nombre];
-  if (!caido) {
+  if (!caido && !sinTerror) {
     if (!texAcecho.has(id)) {
       const c = document.createElement("canvas");
       c.width = 384;

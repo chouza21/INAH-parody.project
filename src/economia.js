@@ -62,6 +62,11 @@ export function economia(s = {}) {
       return true;
     },
     recibir() {
+      const obra = this.capitulo063;
+      if (obra?.herramientas && this.dia >= obra.herramientas) {
+        obra.entrega = this.dia;
+        obra.herramientas = 0;
+      }
       if (this.pedidoMunicion && this.dia >= this.pedidoMunicion) {
         this.municion += reglas061.pack;
         this.pedidoMunicion = 0;

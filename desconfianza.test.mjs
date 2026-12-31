@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import {partida} from './src/estado.mjs';
 const ids=['gabri','pablo','switchboy','isma'];
-for(let mask=0;mask<16;mask++){
- let i=0; const s=partida(null,()=>mask & 1<<i++ ? .199999 : .20);
- assert.equal(i,4);ids.forEach((id,j)=>assert.equal(s.naturaleza[id], mask & 1<<j?'impostor':'humano'));
+for(const dos of [false,true])for(const extra of [0,1,2,3]){
+ const tiradas=[dos?1/3-1e-8:1/3,(extra+.5)/ids.length,...(dos?[0]:[])];
+ const s=partida(null,()=>tiradas.shift() ?? .99);
+ const restantes=ids.filter((_,j)=>j!==extra);
+ assert.equal(tiradas.length,0);ids.forEach((id,j)=>assert.equal(s.naturaleza[id], extra===j||(dos&&id===restantes[0])?'impostor':'humano'));
  assert.equal(s.naturaleza.maxim,'humano');assert.equal(s.naturaleza.juan,'humano');assert.equal(s.naturaleza.astolfo,'impostor');
  let t=partida(JSON.stringify(s),()=>assert.fail('nuevo sorteo'));assert.deepEqual(t.naturaleza,s.naturaleza);
 }
-console.log('16 combinaciones independientes; umbral 20% y persistencia OK');
+console.log('Uno o dos impostores extra (2/3 y 1/3), elegibles y persistencia OK');
 const roster=['juan','astolfo',...ids,'maxim'];
 for(const target of roster){
  let s=partida(JSON.stringify({dia:7,casa:roster,noche:true,visita:'gojo',energia:0,pendientes:[],llegada:Object.fromEntries(roster.map(x=>[x,2]))}),()=>0);

@@ -1,3 +1,4 @@
+import { gagTV } from "./historia062.js";
 import { banco06 as b06 } from "./banco06.js";
 import {
   recuerdos,
@@ -352,6 +353,7 @@ const grupos = grupos06.map(([k, lineas]) => ({
 function candidatas(s) {
   const v = s.seis;
   return [
+    ...[gagTV(s)].filter(Boolean),
     ...compatibles(s),
     ...grupos.filter(({ k, participantes }) => {
       if (!participantes.every((id) => s.apto(id))) return false;
@@ -390,6 +392,7 @@ export function generarSocial(s, rng = Math.random) {
     v.cubiertos = [];
   }
   add(pool.find((r) => r.k === "18.1"));
+  add(pool.find((r) => r.k.startsWith("gagTV062:")));
   if (s.social?.dia === s.dia && !s.social.escuchada)
     add(pool.find((r) => r.k === s.social.k));
   const cubiertos = new Set([
@@ -406,7 +409,8 @@ export function generarSocial(s, rng = Math.random) {
     add(r);
     r.participantes.forEach((i) => cubiertos.add(i));
   }
-  agenda.sort((a, b) => Number(b.k === "18.1") - Number(a.k === "18.1"));
+  const prioridad = k => k === "18.1" ? 2 : k.startsWith("gagTV062:") ? 1 : 0;
+  agenda.sort((a, b) => prioridad(b.k) - prioridad(a.k));
   v.agenda = agenda;
   s.diaSocial = s.dia;
   s.social = agenda[0] ?? null;
@@ -425,6 +429,11 @@ export function completarSocial(s, k) {
   const r = v.agenda.find((r) => r.k === k);
   if (!r) return;
   if (k === "18.1") v.frolop = s.dia;
+  if (k.startsWith("gagTV062:")) {
+    const n=s.novedades062, quien=r.participantes[0];
+    n.chistes[quien]=(n.chistes[quien] ?? 0)+1;
+    n.bromas++;
+  }
   v.cubiertos = [...new Set([...(v.cubiertos || []), ...r.participantes])];
   v.agenda = v.agenda.filter((r) => r.k !== k);
   s.social = v.agenda[0] ?? null;

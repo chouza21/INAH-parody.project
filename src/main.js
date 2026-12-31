@@ -13,6 +13,10 @@ import { fridge } from "./nevera.js";
 import { Player } from "./jugador.js";
 import { AudioCasa } from "./sonido.js";
 import { acecho061 } from "./acecho061.js";
+import { capturaDia063, reintento063 } from "./capitulo063.mjs";
+import { hedor063 } from "./hedor063.js";
+import { casa062 } from "./casa062.js";
+import { esperaPeligro, muebles062 } from "./historia062.js";
 const $ = (id) => document.getElementById(id),
   renderer = new T.WebGLRenderer({ antialias: false }),
   cam = new T.PerspectiveCamera(69, 1, 0.038, 32),
@@ -35,7 +39,7 @@ function resize() {
 }
 resize();
 window.onresize = resize;
-const key = "lacasa.v02",
+const key = "lacasa.v02", diaKey = key + ".inicioDia",
   state = partida(
     localStorage.getItem(key) ?? localStorage.getItem("lacasa.v01"),
   );
@@ -45,23 +49,36 @@ let revision = 0,
 let active = false,
   fade = 0,
   timer = 0,
-  mode = state.escena ? "vigilia" : "wake";
-let sombra;
+  mode = state.capitulo063.suelo === state.dia && !state.noche ? "levantarse" : state.escena ? "vigilia" : "wake";
+let sombra, capituloMostrado = state.capitulo063.numero;
+function inicioDia() {
+  const snap = capturaDia063(state);
+  if (snap) localStorage.setItem(diaKey,JSON.stringify(snap));
+}
+function leerInicio() {
+  try { return JSON.parse(localStorage.getItem(diaKey)); } catch { return null; }
+}
 function acabar() {
   mode = "fin";
   active = false;
   if (document.pointerLockElement) document.exitPointerLock();
   $("hud").hidden = $("menu").hidden = true;
-  $("lastnight").textContent = "NOCHE " + state.dia;
-  $("endTitle").textContent = state.finPersecucion
+  $("lastnight").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
+  const alcohol = state.capitulo063.muerte === 'intoxicacion';
+  $("endTitle").textContent = alcohol ? "GAME OVER — INTOXICACIÓN" : state.finPersecucion
     ? "GAME OVER — EL IMPOSTOR TE ALCANZÓ"
     : "GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA";
-  $("endDetail").textContent = state.finPersecucion
+  $("endDetail").textContent = alcohol ? "El cuerpo no resistió dos días seguidos bebiendo hasta perder el conocimiento." : state.finPersecucion
     ? "El estruendo se detuvo. La casa volvió a quedarse en silencio."
     : "Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.";
   $("end").hidden = false;
 }
+$("retryDay").onclick = () => {
+  localStorage.setItem(key,JSON.stringify(reintento063(state,leerInicio())));
+  location.reload();
+};
 $("again").onclick = () => {
+  localStorage.removeItem(diaKey);
   localStorage.setItem(key, JSON.stringify(partida()));
   location.reload();
 };
@@ -72,19 +89,28 @@ function notice(text) {
 function refresh() {
   revision++;
   $("saldo").textContent = "$" + state.dinero;
-  tv.update(state.emision());
+  tv.update(state.emision(),!!state.novedades062.tele);
+  $("encargo062").textContent = state.novedades062.pedido && !state.persecucion.activa
+    ? 'Encargo de Isma · ' + muebles062[state.novedades062.pedido.i].nombre
+    : '';
   daylight(!state.noche);
   $("energy").style.width = (100 * state.energia) / reglas.max + "%";
   $("day").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
+  $("chapter063").textContent = state.capitulo063.numero === 2 ? "CAPÍTULO 2 · LA REFORMA" : "";
   $("reset").hidden = !localStorage.getItem(key);
 }
 function save() {
   door.sync();
   localStorage.setItem(key, JSON.stringify(state));
   refresh();
+  if (capituloMostrado !== state.capitulo063.numero) {
+    capituloMostrado = state.capitulo063.numero;
+    notice("Capítulo 2: La reforma. Isma se queda a vivir contigo.");
+  }
 }
 function sleep() {
   if (state.persecucion.activa) return;
+  if (state.bloqueada()) return notice("Antes de dormir tengo que ver el boletín de Canal 6.");
   if (!state.noche)
     return notice("Aún es de día. Pulsa N para esperar a la noche.");
   if (state.visita) return notice("Hay alguien esperando en la puerta.");
@@ -100,7 +126,7 @@ const tv = television();
 kitchen();
 const mirror = bath();
 for (let obj of bedrooms()) tag(obj,
-  () => state.persecucion.activa ? (!state.revolver ? "Recoger revólver debajo de la cama" : "") : "Dormir",
+  () => state.persecucion.activa ? (!state.revolver && state.persecucion.activa.id !== 'gabri' ? "Recoger revólver debajo de la cama" : "") : "Dormir",
   () => state.persecucion.activa ? acecho.recoger() : sleep());
 const models = residentes(
     state,
@@ -140,7 +166,7 @@ zona(
   0.045,
   () => (state.visita ? "Mirar por la mirilla" : ""),
   () =>
-    state.bloqueada()
+    state.persecucion.activa ? notice(esperaPeligro) : state.bloqueada()
       ? notice("Parece que hay algo importante en las noticias")
       : talk.visita(state.visita, true),
 );
@@ -151,13 +177,20 @@ zona(
   0.024,
   0.848,
   1.213,
-  () => "Ver las noticias",
+  () => state.novedades062.tele && state.vistos.boletin ? "Examinar la tele rota" : "Ver las noticias",
   talk.noticiasTV,
 );
 const door = fridge(state, save, (s) => sound.fx(s), notice),
   blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
   player = new Player(cam, blocked, sound);
-const acecho = acecho061(state, player, cam, models, blocked, sound, notice, save, acabar);
+function posicionSuelo() {
+  Object.assign(player,{x:0,z:2.55,yaw:-Math.PI/2,pitch:-.05});
+  player.sync();
+}
+if (mode === "levantarse") posicionSuelo();
+const acecho = acecho061(state, player, cam, models, blocked, sound, notice, save, acabar, talk.mensaje063);
+const humoBano = hedor063();
+const casaNueva = casa062(state, player, tv, notice, sound, save, () => { revision++; renderer.shadowMap.needsUpdate = true; });
 telefono(talk.telefono);
 const actualizarCuadro = cuadro06(state, save, notice);
 batch();
@@ -171,7 +204,7 @@ function aim() {
   ray.setFromCamera({ x: 0, y: 0 }, cam);
   let first = ray.intersectObjects(scene.children, true)[0];
   let action = actions.get(first?.object);
-  if (state.persecucion.activa && action?.label() !== "Recoger revólver debajo de la cama") return null;
+  if (state.persecucion.activa && !["Mirar por la mirilla", "Recoger revólver debajo de la cama"].includes(action?.label())) return null;
   return action?.label() ? action : null;
 }
 function capture() {
@@ -193,6 +226,7 @@ $("start").onclick = () =>
   });
 $("reset").onclick = () => {
   if (confirm("¿Borrar la partida y volver al primer día?")) {
+    localStorage.removeItem(diaKey);
     localStorage.setItem(key, JSON.stringify(partida()));
     location.reload();
   }
@@ -253,6 +287,13 @@ renderer.domElement.addEventListener("mousedown", e => {
   if (active && !mode && !talk.abierta && e.button === 0) acecho.click();
 });
 function step(dt) {
+  if (state.final === "fin") { if (mode !== "fin") acabar(); return; }
+  if (state.capitulo063.desmayo === state.dia && mode !== "desmayo") {
+    mode="desmayo";
+    fade=0;
+    player.keys.clear();
+    player.sync();
+  }
   if (talk.abierta) {
     talk.tick(dt);
     return;
@@ -311,18 +352,26 @@ function step(dt) {
   }
   if (mode) {
     fade += dt;
-    if (mode === "sleep" && fade >= 2.12) {
-      if (!state.dormir()) throw Error("Descanso pendiente");
+    if (mode === "desmayo") {
+      cam.position.y = Math.max(.22, 1.64 - fade * 1.65);
+      cam.updateMatrixWorld();
+      $("black").style.opacity = Math.min(1,fade/.65);
+    }
+    if ((mode === "sleep" || mode === "desmayo") && fade >= 2.12) {
+      const suelo = mode === "desmayo";
+      if (!(suelo ? state.despertarSuelo063() : state.dormir())) throw Error("Descanso pendiente");
       door.sync();
       models.place();
       repicar = 0;
       player.reset();
+      if (suelo) posicionSuelo();
+      inicioDia();
       save();
       dispatchEvent(new Event("amanecer"));
-      mode = state.escena ? "vigilia" : "wake";
+      mode = suelo ? "levantarse" : state.escena ? "vigilia" : "wake";
       fade = 0;
       notice(
-        "Día " +
+        (suelo ? "Has despertado en el suelo. Día " : "Día ") +
           state.dia +
           (state.recibido === state.dia
             ? " · Pedido recibido: +6 cervezas"
@@ -331,6 +380,19 @@ function step(dt) {
             ? " · Alguien vació la nevera."
             : ""),
       );
+    }
+    if (mode === "desmayo") return;
+    if (mode === "levantarse") {
+      cam.position.y = .22 + 1.42 * Math.min(1,fade/1.5);
+      cam.updateMatrixWorld();
+      $("black").style.opacity = Math.max(0,1-fade/.75);
+      if (fade >= 1.5) {
+        state.capitulo063.suelo=0;
+        mode=state.escena?"vigilia":"";
+        fade=0;
+        save();
+      }
+      return;
     }
     if (mode === "vigilia") {
       $("hud").hidden = true;
@@ -403,7 +465,9 @@ function step(dt) {
       }
     }
   } else cerca = 0;
-  player.update(dt);
+  casaNueva.paso(dt);
+  player.terminalRoll = state.mareado063() ? Math.sin(state.tiempo*3.1)*.047 : 0;
+  if (!casaNueva.cambiando) player.update(dt);
   door.update(dt, player.x, player.z);
   let antes = state.noche,
     v = state.visita;
@@ -450,7 +514,7 @@ function frame(t) {
           ? talk.voz === "maxim" && state.vino
             ? "calvo"
             : talk.voz
-          : state.persecucion.activa?.visto
+          : state.persecucion.activa?.visto && state.persecucion.activa.id !== 'gabri'
             ? "persecucion"
           : state.noche
             ? state.visita === "monoco"
@@ -458,6 +522,7 @@ function frame(t) {
               : "noche"
             : "dia";
   sound.tema?.(track);
+  renderer.domElement.classList.toggle("mareo063", state.mareado063() && mode !== "desmayo");
   if (active) {
     while (dt > 0) {
       let sub = Math.min(dt, 1 / 90);
@@ -481,7 +546,9 @@ function frame(t) {
     innerWidth +
     "," +
     innerHeight;
-  if (last !== pose || (active && (acecho.actual() || acecho.cayendo))) {
+  const hedor = state.banoAtascado();
+  humoBano(t/1000,hedor);
+  if (last !== pose || (active && (acecho.actual() || acecho.cayendo || hedor))) {
     mirror.visible = player.x > 1 && player.z > -2.1 && player.z < 1.1;
     if (
       talk.abierta &&
@@ -513,6 +580,7 @@ if (location.search === "?qa")
     state,
     sound,
     acecho,
+    casaNueva,
     models,
     talk,
     aim,
@@ -525,5 +593,8 @@ if (location.search === "?qa")
     },
   };
 if (state.final === "fin") acabar();
-else save();
+else {
+  if (leerInicio()?.dia !== state.dia) inicioDia();
+  save();
+}
 frame(0);

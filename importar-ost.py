@@ -37,7 +37,8 @@ def main():
         staging = Path(tmp)
         for id, origen in pistas.items():
             destino = staging / f'{id}.mp3'
-            subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(origen),'-map','0:a:0',
+            corte = ['-ss','96','-t','42'] if id == 'persecucion' else []
+            subprocess.run(['ffmpeg','-nostdin','-v','error','-i',str(origen),*corte,'-map','0:a:0',
                             '-map_metadata','-1','-map_chapters','-1','-c:a','libmp3lame','-q:a','2',str(destino)], check=True)
             if not destino.stat().st_size:
                 raise ValueError(f'Audio vacío: {origen.name}')

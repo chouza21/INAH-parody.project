@@ -13,11 +13,12 @@ export class Player {
     this.yaw = 1.003;
     this.pitch = -0.276;
     this.step = 0;
+    this.terminalRoll = 0;
     this.sync();
   }
   sync() {
     this.cam.position.set(this.x, 1.64, this.z);
-    this.cam.rotation.set(this.pitch, this.yaw, 0, "YXZ");
+    this.cam.rotation.set(this.pitch, this.yaw, this.terminalRoll ?? 0, "YXZ");
     this.cam.updateMatrixWorld();
   }
   look(x, y) {

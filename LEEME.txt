@@ -1,21 +1,21 @@
-LA CASA    /    0.6.1 — MORÍ, PERO SOBREVIVÍ
+LA CASA    /    0.6.3 — MORÍ, PERO SOBREVIVÍ
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: iniciar una interacción. Esc: pausa.
-Si oyes que algo se arrastra por la noche, vigila a los huéspedes. Durante la persecución, mira la cama principal y pulsa E para recoger el revólver. Pulsa R para cargar (tarda de 6 a 12 segundos). Si se caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el impostor visible. Empiezas con 2 balas y puedes pedir otras 2 por $12 en el teléfono: llegan al día siguiente.
-N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N. La cerveza solo modifica la energía.
+A partir de la noche 4, vigila a los huéspedes si oyes que algo se arrastra. Estar por debajo del 60 % de energía aumenta el riesgo. Durante la persecución, mira la cama principal y pulsa E para recoger el revólver. Pulsa R para cargar (tarda de 6 a 12 segundos). Si se caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el impostor visible. Empiezas con 2 balas y puedes pedir otras 2 por $12 en el teléfono: llegan al día siguiente.
+N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N.
 E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo.
 
 Sal del dormitorio y gira a la derecha. El salón está a tu derecha, la cocina a tu izquierda y la entrada al fondo. Apunta a la pantalla de la tele para ver las noticias. Cuando llamen, apunta a la puerta y pulsa E. Los huéspedes admitidos pueden conversar a partir de la mañana siguiente.
 
-Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «¿Qué tal?», «Opiniones» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
+Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. Ver el boletín entero es obligatorio para dormir ese día. A partir de la tercera noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «¿Qué tal?», «Opiniones» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 
-Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio nocturno tarda hasta 35 segundos. Cada cerveza resta 35 puntos; empiezas con seis. Deja un paso de espacio para abrir la nevera. Para cerrar apunta al borde o la puerta. Solo se puede dormir en la cama grande.
+Para dormir, espera a la noche y a tener 30 de energía o menos. El cansancio nocturno tarda hasta 35 segundos. Cada cerveza resta 35 puntos; empiezas con seis. Día y noche cuentan como una sola jornada: tres cervezas causan mareo, seis hacen que pierdas el conocimiento y despiertes en el suelo. Repetirlo dos jornadas consecutivas causa un game over por intoxicación. No se puede beber durante una persecución. Deja un paso de espacio para abrir la nevera. Para cerrar apunta al borde o la puerta. Solo se puede dormir en la cama grande.
 
-Guardado automático por navegador, perfil y ruta. La primera vez se intenta importar la partida 0.1 de la misma ubicación. Se reanuda junto a la cama, conservando día, fase, visita, huéspedes, energía y latas. Esc > Nueva partida para reiniciar.
+Guardado automático por navegador, perfil y ruta. La primera vez se intenta importar la partida 0.1 de la misma ubicación. Se conservan día, fase, visita, huéspedes, energía y latas. Ante un game over, elige Reintentar el día o Empezar de nuevo. Esc > Nueva partida también permite reiniciar.
 
 
 Teléfono e inventario
@@ -24,6 +24,6 @@ Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cu
 
 Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
 
-Esc abre los ajustes de voces y música. Isma tiene voz propia en todos sus diálogos. Parte del doblaje de otros personajes es provisional.
+Esc abre los ajustes de voces y música. Isma tiene voz propia. Pablo tiene un tercer grupo de diálogo: «Dime algo importante». Para cumplir una petición de Isma, acéptala, acércate al mueble indicado y pulsa E. Cuando cierres los tres encargos y las otras misiones del capítulo, Isma te ofrecerá reformar la casa: las herramientas cuestan $100 y llegan al día siguiente.
 
 Desarrollo: Node 22.15+, npm ci, npm run build, npm test (Chromium o Edge). La partida se guarda en el navegador; conserva la ruta de index.html y el perfil si actualizas.

@@ -11,6 +11,7 @@ import {
   red,
   furniture as F,
 } from "./taller.js";
+import { movible, mueblesMovibles } from "./taller.js";
 import { pendant, windowAt } from "./luces.js";
 function wall(x, z, w, d) {
   solid(x, z, w, d);
@@ -113,12 +114,14 @@ function entrance() {
       brass,
     ).rotation.z = i % 2 ? 1.57 : 0;
   box(0, 0.017, 5.22, 1.18, 0.034, 0.69, "#996e47", "tela");
+  mueblesMovibles.mesita = movible(() => {
   F(0.9, 4.86, 0.34, 0.82, 1.1);
   box(0.89, 0.844, 4.86, 0.42, 0.055, 1.19, dark, "madera");
   for (let z of [4.73, 4.85]) {
     cyl(0.86, 0.884, z, 0.039, 0.014, brass);
     box(0.8, 0.884, z, 0.12, 0.015, 0.022, brass);
   }
+  });
   solid(-0.94, 5.17, 0.33, 1.13);
   box(-1, 1.87, 5.17, 0.14, 0.13, 1.13, dark);
   for (let [z, c] of [

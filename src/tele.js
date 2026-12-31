@@ -1,5 +1,5 @@
 import * as T from "three";
-import { scene } from "./taller.js";
+import { scene, mueblesMovibles } from "./taller.js";
 import { noticias } from "./dialogos.js";
 import { point } from "./luces.js";
 export function television() {
@@ -15,14 +15,28 @@ export function television() {
   );
   mesh.rotation.y = -Math.PI / 2;
   mesh.position.set(-2.151, 0.984, 1.775);
-  scene.add(mesh);
-  point(-2.34, 1, 1.78, 0x78cfff, 0.62, 1.88);
+  (mueblesMovibles.televisor?.grupo ?? scene).add(mesh);
+  const luz = point(-2.34, 1, 1.78, 0x78cfff, 0.62, 1.88);
   return {
     mesh,
     dia: null,
-    update(day) {
-      if (this.dia === day) return;
+    update(day, rota = false) {
+      if (this.dia === day && this.rota === rota) return;
       this.dia = day;
+      this.rota = rota;
+      luz.intensity = rota ? 0 : .62;
+      if (rota) {
+        g.fillStyle="#141719"; g.fillRect(0,0,640,480);
+        g.strokeStyle="#adb3b0";
+        for (let i=0;i<18;i++) {
+          const ang=i*6.283/18, x=400+Math.cos(ang)*600, y=182+Math.sin(ang)*480;
+          g.lineWidth=i%3===0?2:1;
+          g.beginPath(); g.moveTo(400,182); g.lineTo((x+1200)/4,(y+546)/4);
+          g.lineTo((x+400)/2,(y+182)/2-12*Math.sin(i)); g.lineTo(x,y); g.stroke();
+        }
+        texture.needsUpdate = true;
+        return;
+      }
       const [titulo] = noticias[Math.min(day - 1, noticias.length - 1)];
       let grad = g.createLinearGradient(0, 0, 0, 390);
       grad.addColorStop(0, "#1c4155");

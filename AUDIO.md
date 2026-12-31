@@ -1,8 +1,12 @@
-# Audio · La Casa 0.6.1
+# Audio · La Casa 0.6.3
 
-El tema de persecución proviene de `INAH-project/OSTs/persecución.mp4` y se incluye en el paquete sin conexión. Solo entra al mirar directamente al atacante y se detiene al caer este. El arrastre, la caída de balas y el disparo son efectos Web Audio. La frase del protagonista se grabó con la voz estándar de ElevenLabs Adam; no usa la voz de un huésped.
+El tema de persecución proviene de `INAH-project/OSTs/persecución.mp4` y se incluye en el paquete sin conexión. Solo entra al mirar directamente al atacante y se detiene al caer este. La versión 0.6.2 usa los segundos 96–138 del archivo autorizado para que el tema entre sin la introducción larga. El arrastre, la rotura de la tele, el eco del ritual, la caída de balas y el disparo son efectos Web Audio. La frase del protagonista se grabó con la voz estándar de ElevenLabs Adam; no usa la voz de un huésped.
 
 Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los once archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
+
+## Auditoría 0.6.3
+
+`node auditar062.mjs --verificar` revisa los diálogos de los seis residentes con voz asignada y del protagonista. La 0.6.2 incorporó 62 clips faltantes o nuevos en `local-media/voz062.js`. La 0.6.3 añade 30 locuciones en `local-media/voz063.js`: 28 de Isma y 2 de Gabri. La persecución de Gabri no activa el tema de terror. El presentador del boletín no tiene voz asignada.
 
 ## Diálogos de la versión 0.6
 

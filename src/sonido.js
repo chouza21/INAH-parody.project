@@ -60,9 +60,10 @@ export class AudioCasa {
     const local = key && window.temasCasa?.includes(key);
     cambiar(this, local ? null : key);
     if (!local) return;
-    this.pista = new Audio(
+    this.pista = (key === "persecucion" && this.pistaAcecho) || new Audio(
       window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`,
     );
+    if (key === "persecucion" && this.pistaAcecho) this.pista.currentTime = 0;
     this.pista.loop = true;
     this.aplicar();
     this.sincronizar();
@@ -76,6 +77,10 @@ export class AudioCasa {
     if (this.ctx) {
       this.ctx.resume();
       return;
+    }
+    if (window.temasCasa?.includes("persecucion")) {
+      this.pistaAcecho = new Audio(window.audioOST?.persecucion ?? "local-media/musica/persecucion.mp3");
+      this.pistaAcecho.preload = "auto";
     }
     let c = (this.ctx = new AudioContext()),
       buf = (this.buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)),
@@ -176,7 +181,11 @@ export class AudioCasa {
   fx(key) {
     if (!this.ctx) return;
     let a = this.source.bind(this);
-    if (key === "arrastre") {
+    if (key === "teleRota") {
+      a(62,.13,0,0,.15,36); a(0,.35,500,.16,.34); a(0,.26,4100,.25,.28);
+    } else if (key === "ecoRitual") {
+      a(0,.15,170,0,.17); a(0,.29,230,.39,.2);
+    } else if (key === "arrastre") {
       for (let i=0;i<5;i++) {
         const t=i*.18;
         a(0,.27,140+58*i,t,.33);

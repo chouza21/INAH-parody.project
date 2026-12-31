@@ -141,6 +141,22 @@ export function block(x, z) {
     ([a, b, w, d]) => Math.abs(a - x) < w && Math.abs(z - b) < d,
   );
 }
+export const mueblesMovibles = {};
+// Conserva las piezas y colisiones por mueble antes de fusionar el decorado.
+export function movible(dibujar) {
+  const i = fixed.children.length, j = solids.length;
+  dibujar();
+  const grupo = new T.Group();
+  const piezas = fixed.children.slice(i);
+  grupo.add(...piezas);
+  scene.add(grupo);
+  const volumenes = solids.slice(j), origenes = volumenes.map(([x,z])=>[x,z]);
+  return { grupo, piezas, volumenes, origenes, mover(dx,dz) {
+    grupo.position.set(dx,0,dz);
+    volumenes.forEach((v,k) => { v[0] = origenes[k][0]+dx; v[1] = origenes[k][1]+dz; });
+    grupo.updateMatrixWorld(true);
+  } };
+}
 export function furniture(x, z, w, h, d, c = wood, t = "madera", r = 0.015) {
   solid(x, z, w, d);
   return box(x, h / 2, z, w, h, d, c, t, r);

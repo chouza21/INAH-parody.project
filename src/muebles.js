@@ -12,6 +12,8 @@ import {
   red,
   green,
   furniture as F,
+  movible,
+  mueblesMovibles,
   solid,
   rnd,
   mat,
@@ -139,15 +141,19 @@ export function living() {
   lamp(-5.39, 0.0, 0.35, 1.47);
   art(-5.86, 1.8, 2.41, 1.72, Math.PI / 2);
   rug(-3.85, 2.54, 2.91, 3.54);
+  mueblesMovibles.mesa = movible(() => {
   table(-3.69, 2.43, 0.88, 0.48, 1.72);
   box(-3.66, 0.51, 2.74, 0.44, 0.058, 0.32, red, "tela").rotation.y = 0.21;
   cyl(-3.56, 0.566, 2.14, 0.073, 0.17, cream);
   cyl(-3.56, 0.654, 2.14, 0.064, 0.006, dark);
+  });
   F(-1.72, 1.68, 0.74, 0.55, 1.44);
+  mueblesMovibles.televisor = movible(() => {
   box(-1.77, 0.976, 1.68, 0.63, 0.85, 1.21, "#342c28", null, 0.066);
   box(-2.079, 0.984, 1.775, 0.139, 0.69, 0.88, "#202829", null, 0.069);
   for (let i = 0; i < 2; i++)
     cyl(-2.11, 1.05 + i * 0.156, 1.193, 0.057, 0.058, brass).rotation.z = 1.57;
+  });
   F(-4.2, -0.796, 2.69, 2.21, 0.31, dark);
   for (let i = 0; i < 5; i++) {
     let y = 0.112 + i * 0.413;
@@ -233,8 +239,7 @@ export function kitchen() {
   box(5.024, 0.42, 5.066, 0.02, 0.375, 0.622, "#16191c");
   box(5.01, 0.677, 5.066, 0.046, 0.048, 0.67, cream);
   table(2.6, 4.654, 1.46, 0.81, 0.76);
-  respaldo = chair(2.53, 5.392, 1);
-  scene.add(respaldo); // Pieza móvil: no fusionar con la geometría estática.
+  mueblesMovibles.silla = movible(() => { respaldo = chair(2.53, 5.392, 1); });
   chair(2.336, 3.976, -1);
   for (let x of [2.28, 2.87]) {
     cyl(x, 0.828, 4.66, 0.157, 0.028, white, 0.179);
