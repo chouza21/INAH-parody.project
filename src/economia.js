@@ -1,7 +1,8 @@
+import { completarSocial } from "./relatos.js";
 const importes = {
   juan: 2,
   gabri: 3,
-  pablo: 5,
+  pablo: 12,
   switchboy: 4,
   isma: 5,
   maxim: 4,
@@ -9,8 +10,8 @@ const importes = {
 };
 export const objetos = {
   carta: [
-    "▤",
-    "Carta extraña",
+    "❧",
+    "Carta extraña · Leafeon EX",
     "Una carta coleccionable encontrada por Pablo en las inmediaciones del bosque. Su valor y procedencia son desconocidos.",
     "switchboy",
   ],
@@ -55,6 +56,7 @@ export function economia(s = {}) {
       if (this.pedido || this.dinero < 2) return false;
       this.dinero -= 2;
       this.pedido = this.dia + 1;
+      this.seis.pedidos++;
       return true;
     },
     recibir() {
@@ -100,6 +102,7 @@ export function economia(s = {}) {
         this.objetos.carta = "yo";
       if (k.startsWith("pago:")) this.cobrar(k.split(":")[1]);
       this.vistos[k] = true;
+      completarSocial(this, k);
     },
     entregar(k) {
       const id = objetos[k]?.[3];
@@ -115,6 +118,7 @@ export function economia(s = {}) {
       if (
         this.objetos.switch !== "switchboy" ||
         !this.apto("switchboy") ||
+        this.debeSalir() ||
         this.dinero < this.precio
       )
         return false;

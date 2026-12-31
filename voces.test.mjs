@@ -13,10 +13,11 @@ await import("./local-media/voces.js");
 const v = window.locuciones;
 const faltan = new Set();
 const isma = new Set(Object.keys(v).filter((k) => k.startsWith("isma|")));
+await import('./local-media/voz06.js');
 function check({ id, text }) {
   if (text === "..." || text === "…") return; // Pausa sin locución.
   const k = id + "|" + text;
-  if (id === "isma") isma.add(k);
+  // El manifiesto de Isma pertenece al banco original; banco06 verifica el nuevo.
   if (!v[k] && !v[text]) faltan.add(k);
 }
 for (const bank of [banco, guion, escenas, sociales])

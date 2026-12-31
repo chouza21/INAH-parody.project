@@ -60,7 +60,9 @@ export class AudioCasa {
     const local = key && window.temasCasa?.includes(key);
     cambiar(this, local ? null : key);
     if (!local) return;
-    this.pista = new Audio(window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`);
+    this.pista = new Audio(
+      window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`,
+    );
     this.pista.loop = true;
     this.aplicar();
     this.sincronizar();
@@ -134,7 +136,17 @@ export class AudioCasa {
     this.stopVoice();
     const voces = window.locuciones ?? {};
     const propia = id + "|" + text;
-    const key = id === "pablo" || voces[propia] ? propia : text;
+    const soloPropia = [
+      "yorick",
+      "vendedor",
+      "repartidor",
+      "inspector",
+      "persona",
+      "jugador",
+      "relato",
+      "pablo",
+    ].includes(id);
+    const key = soloPropia || voces[propia] ? propia : text;
     const encoded = voces[key];
     if (!encoded || !this.ctx) return;
     let token = (this.speaking = { text, id, key });

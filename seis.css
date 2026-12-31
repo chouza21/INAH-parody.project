@@ -1,0 +1,63 @@
+/* El texto largo se desplaza sin ocultar la opción de salida. */
+#talk article {
+  display: flex;
+  flex-direction: column;
+}
+#talk #line {
+  min-height: 1.42em;
+  overflow-y: auto;
+  scrollbar-color: #b78a54 #292421;
+}
+#talk #options {
+  flex-shrink: 0;
+}
+@media (max-width: 620px) {
+  #talk.porche #options {
+    max-height: 23vh;
+  }
+}
+#talk #options[data-menu]::before {
+  content: "↑ ↓  Elegir   ·   Enter  Confirmar";
+  display: block;
+  color: #aec8c7;
+  font-size: 0.94em;
+  margin-bottom: 0.35em;
+}
+#talk #options div {
+  padding: 0.16em 0.6em;
+  border-left: 3px solid transparent;
+}
+#talk #options .naranja {
+  color: #ffa05c;
+}
+#talk #options .amarillo {
+  color: #f7d95a;
+}
+#talk #options .gris {
+  color: #adb1b5;
+}
+#talk #options .mas {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  letter-spacing: 0.13em;
+  font-weight: 700;
+  padding: 0.42em 0.6em;
+  background: #1e1c19;
+  border-bottom: 1px solid #aa855c;
+  margin-bottom: 0.42em;
+}
+#talk #options:has(.mas) {
+  scroll-padding-top: 3em;
+}
+#talk #options .sel {
+  border-left-color: currentColor;
+  background: #39342f;
+}
+#avisoCharla:not(:empty) {
+  margin-top: 0.7em;
+  color: #bbccc7;
+  font:
+    italic clamp(13px, 1vw, 17px)/1.35 Georgia,
+    serif;
+}

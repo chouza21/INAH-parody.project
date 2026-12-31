@@ -3,6 +3,7 @@ import { television } from "./tele.js";
 import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
 import * as T from "three";
+import { cuadro06 } from "./cuadro06.js";
 import { scene, batch, actions, tag, block } from "./taller.js";
 import { house } from "./arquitectura.js";
 import { living, bedrooms, kitchen, bath } from "./muebles.js";
@@ -71,6 +72,7 @@ function refresh() {
   $("reset").hidden = !localStorage.getItem(key);
 }
 function save() {
+  door.sync();
   localStorage.setItem(key, JSON.stringify(state));
   refresh();
 }
@@ -145,6 +147,7 @@ const door = fridge(state, save, (s) => sound.fx(s), notice),
   blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
   player = new Player(cam, blocked, sound);
 telefono(talk.telefono);
+const actualizarCuadro = cuadro06(state, save, notice);
 batch();
 contacts();
 refresh();
@@ -197,6 +200,7 @@ window.onkeydown = (e) => {
   if (e.code === "Escape") return document.exitPointerLock();
   if (mode || e.repeat) return;
   if (talk.abierta) {
+    if (e.code === "KeyE") return;
     talk.key(e.code);
     revision++;
     if (!talk.abierta) {
@@ -347,7 +351,18 @@ function step(dt) {
     if (mode === "wake" && fade >= 0.88) mode = "";
     return;
   }
+  if (state.debeSalir()) {
+    talk.visita("switchboy");
+    player.keys.clear();
+    revision++;
+    return;
+  }
   const social = state.social;
+  if (!state.noche && social?.k === "18.1" && talk.escuchar()) {
+    player.keys.clear();
+    revision++;
+    return;
+  }
   if (
     !state.noche &&
     social &&
@@ -459,6 +474,7 @@ function frame(t) {
         innerHeight,
       );
     else if (cam.view?.enabled) cam.clearViewOffset();
+    actualizarCuadro();
     renderer.render(scene, cam);
     last = pose;
     frames++;

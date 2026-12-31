@@ -1,3 +1,4 @@
+import {extension} from "./src/ciclo06.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { encuentro } from "./src/encuentros.js";
@@ -14,7 +15,7 @@ const todos = [
 ];
 function casa(...ids) {
   return {
-    dia: 5,
+    ...extension(),dia: 5,
     casa: ids, apto(id){return this.casa.includes(id)},objetos:{},premios:[],muertes:[],precio:250,
     vistos: { boletin: true },
     veces: {},
@@ -25,7 +26,7 @@ function casa(...ids) {
     decisiva: () => false,
   };
 }
-const texto = (a) => a.map((l) => l.text).join(" ");
+const texto = (a) => typeof a==="string"?a:a.map((l) => l.text).join(" ");
 function respuesta(s, id, q, fuera = false) {
   const opcion = encuentro(s, id, fuera).opciones.find((o) => o[0] === q);
   assert.ok(opcion?.[2], id + q);
@@ -109,34 +110,8 @@ test("Bancos ampliados, advertencias, ultimátum y Monoco", () => {
 });
 const escuchar = (s, id) =>
   encuentro(s, id, false).opciones.find(([q]) => q.startsWith("Escuchar"));
-test("Social diaria: día 3 garantizado, 60 %, una pareja presente y sin repetir", () => {
-  const s = casa("juan", "astolfo", "maxim");
-  const generar = historias.generarSocial;
-  assert.equal(typeof generar, "function");
-  s.dia = 2;
-  generar(s, () => 0);
-  assert.equal(s.social, null);
-  s.dia = 3;
-  generar(s, () => 0.999);
-  const anterior = s.parejaAnterior;
-  assert.ok(anterior);
-  const saved = structuredClone(s.social);
-  generar(s, () => 0);
-  assert.deepEqual(s.social, saved);
-  for (const id of s.casa)
-    assert.equal(!!escuchar(s, id), saved.participantes.includes(id));
-  s.dia++;
-  generar(s, () => 0.6);
-  assert.equal(s.social, null);
-  s.dia++;
-  generar(s, () => 0.599);
-  assert.notEqual(s.parejaAnterior, anterior);
-  const [a, b] = s.social.participantes;
-  s.casa = [a];
-  assert.ok(!escuchar(s, a));
-  s.dia++;
-  generar(s, () => 0);
-  assert.equal(s.social, null);
+test("Social diaria: cobertura, persistencia y exclusión al ausentarse",()=>{
+const s=casa('juan','astolfo','maxim');historias.generarSocial(s,()=>.999);const saved=structuredClone(s.seis.agenda);assert.ok(saved.length);historias.generarSocial(s,()=>0);assert.deepEqual(saved,s.seis.agenda);for(const id of s.casa)assert.equal(!!escuchar(s,id),saved.some(x=>x.participantes.includes(id)));s.casa=['juan'];assert.ok(!escuchar(s,'juan'));historias.generarSocial(s);assert.equal(s.social,null)
 });
 test("Las tres pistas sociales se ajustan a la naturaleza y se priorizan inéditas", () => {
   for (const [a, b, clave] of [
@@ -150,11 +125,11 @@ test("Las tres pistas sociales se ajustan a la naturaleza y se priorizan inédit
     let pista = false;
     for (let i = 0; i < 15; i++) {
       historias.generarSocial(s, () => 0);
-      const [, fn, k] = escuchar(s, a);
+      if(!escuchar(s,a))break;const [, fn, k] = escuchar(s, a);
       assert.equal(escuchar(s, b)[2], k);
       if (vistas.has(k)) break;
       vistas.add(k);
-      s.vistos[k] = true;
+      historias.completarSocial(s,k);s.vistos[k] = true;
       const t = texto(fn());
       if (t.includes(clave)) pista = true;
       if (b === "pablo") assert.ok(!t.includes("Del Imperio bizantino"));

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { partida } from "./src/estado.mjs";
-const reload = (s) => partida(JSON.stringify(s));
+// Este recorrido comprueba el catálogo base en sus posturas habituales,
+// sin que un evento de aura u obra cambie el pasillo o el baño al recargar.
+const reload = (s) => partida(JSON.stringify(s), () => 0.99);
 for (const final of ["astolfo","rechazar"]) {
   let s = partida(null,()=>.9);
   let bolsa;

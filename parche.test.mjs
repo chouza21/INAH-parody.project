@@ -37,10 +37,12 @@ try {
   await p.click("#start");
   await p.waitForFunction(() => !qa.mode && document.pointerLockElement);
   const key = (k) => p.keyboard.press(k),
-    close = () => key("e");
+    close = async () => {
+      if (await ev("qa.talk.abierta")) await opcion("Irse");
+    };
   async function avanzar() {
     for (let i = 0; i < 45 && (await ev("qa.talk.pendiente")); i++)
-      await close();
+      await key("Enter");
     assert(!(await ev("qa.talk.pendiente")));
   }
   async function opcion(label) {
@@ -94,7 +96,10 @@ try {
   assert.equal(await ev("qa.state.latas.length"), 12);
   await hablar("pablo");
   await p.waitForFunction(
-    () => qa.sound.escena === "pablo" && qa.sound.pista?.loop && qa.sound.pista.currentTime > 0,
+    () =>
+      qa.sound.escena === "pablo" &&
+      qa.sound.pista?.loop &&
+      qa.sound.pista.currentTime > 0,
   );
   assert(await ev(`qa.state.objetos.carta==='yo'`));
   await opcion("Enseñarle el colmillo");
@@ -113,6 +118,12 @@ try {
   await ev(
     `qa.state.dia=8;qa.state.dinero=150;qa.state.actualizar();qa.models.place()`,
   );
+  await hablar("switchboy");
+  await close();
+  assert(await ev("!qa.state.apto('switchboy')"));
+  await ev("qa.state.visita='switchboy';qa.talk.visita('switchboy',true)");
+  await avanzar();
+  await opcion("entrar");
   await hablar("switchboy");
   await opcion("Comprar Nintendo Switch");
   await close();

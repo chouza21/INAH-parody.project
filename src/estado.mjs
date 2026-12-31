@@ -1,3 +1,11 @@
+import {
+  extension,
+  amanecer,
+  noche06,
+  volver,
+  temporal,
+  pose06,
+} from "./ciclo06.js";
 import { economia } from "./economia.js";
 import { generarSocial } from "./relatos.js";
 export const reglas = {
@@ -66,7 +74,8 @@ export function partida(raw, rng = Math.random) {
         : "humano";
   }
   const game = {
-    version: 5,
+    version: 6,
+    ...extension(s),
     ...economia(s ?? {}),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
@@ -109,6 +118,7 @@ export function partida(raw, rng = Math.random) {
     retirar(id, estado) {
       this.casa = this.casa.filter((x) => x !== id);
       this.estados[id] = estado;
+      generarSocial(this);
     },
     salir() {
       if (this.dia >= 4 && !this.salida && this.casa.includes("juan")) {
@@ -161,8 +171,10 @@ export function partida(raw, rng = Math.random) {
           juan: "suelo",
           gabri: "bano",
           pablo: "pasillo",
-          switchboy: "extremo",
+          switchboy: "tumbado",
         }[id];
+      const nueva = pose06(this, id);
+      if (nueva) return nueva;
       switch (id) {
         case "maxim":
           return !this.vino
@@ -221,7 +233,7 @@ export function partida(raw, rng = Math.random) {
       if (this.noche) return;
       this.noche = true;
       this.tiempo = 0;
-      this.pendientes = calendario(this, rng);
+      this.pendientes = noche06(this, calendario(this, rng), rng);
       this.siguiente = reglas.espera;
       this.atendida = !this.pendientes.length;
     },
@@ -253,9 +265,13 @@ export function partida(raw, rng = Math.random) {
     resolver(si) {
       let id = this.visita;
       if (!id || this.bloqueada() || this.decisiva()) return false;
-      if (id === "gojo" || id === "monoco") {
+      if (id === "gojo" || id === "monoco" || temporal(id)) {
+        if (temporal(id)) this.seis.hechos[id] = true;
         this.estados[id] = "ausente";
         if (id === "gojo") this.vistos["aviso" + this.dia] = true;
+      } else if (volver(this, id)) {
+        this.estados[id] = "alojado";
+        if (!this.casa.includes(id)) this.casa.push(id);
       } else if (!si) this.estados[id] = "rechazado";
       else if (!this.casa.includes(id)) {
         this.estados[id] = "alojado";
@@ -268,6 +284,7 @@ export function partida(raw, rng = Math.random) {
         this.llegada[id] = this.dia;
       }
       this.visita = null;
+      generarSocial(this);
       this.atendida = this.pendientes.length === 0;
       this.siguiente = this.tiempo + reglas.intervalo;
       return true;
@@ -317,6 +334,7 @@ export function partida(raw, rng = Math.random) {
       this.rutinas();
       this.actualizar();
       this.generarPremios(rng);
+      amanecer(this, rng);
       generarSocial(this, rng);
       return true;
     },
@@ -364,5 +382,7 @@ export function partida(raw, rng = Math.random) {
   }
   game.rutinas();
   game.actualizar();
+  amanecer(game, rng);
+  if (!game.noche) generarSocial(game, rng);
   return game;
 }

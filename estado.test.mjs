@@ -68,7 +68,7 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
     if (q.casa.includes("switchboy"))
       assert.equal(
         q.postura("switchboy"),
-        ["sofa","compartido"].includes(q.postura("juan")) || q.postura("isma")==="tercero" || q.postura("maxim")==="calvo" ? "extremo" : "centro",
+        q.dia%6===0?"tumbado":q.dia%4===0?"aura":["sofa","compartido"].includes(q.postura("juan")) || q.postura("isma")==="tercero" || q.postura("maxim")==="calvo" ? "extremo" : "centro",
       );
   }
   assert.equal(new Set(order).size, 3);

@@ -100,7 +100,8 @@ export function encuentro(s, id, fuera) {
   } else if (p.casa) {
     inicio = pos === "suelo" ? "No estoy muerto." : elegir(p.saludo);
     for (let [q, a] of Object.entries(p.casa)) opciones.push([q, () => a]);
-    const [q, a] = p.posturas[pos === "compartido" ? "sofa" : pos];
+    const [q, a] =
+      p.posturas[pos === "compartido" ? "sofa" : pos] ?? p.posturas.sofa;
     opciones.push([q, () => elegir(a)]);
     if (s.dia === s.llegada[id] + 1)
       opciones.push([p.primero[0], () => p.primero[1]]);
@@ -141,7 +142,7 @@ export function encuentro(s, id, fuera) {
   }
   const [otro, k] = chistes[id] ?? [];
   if (otro && tiene(otro)) agregar("¿Quién destaca en la cabaña?", k);
-  const relato = ampliar(s, id, opciones);
+  ampliar(s, id, opciones);
   const ofrecer = (q, k, t = textos[k]) =>
     opciones.unshift([q, () => habla(id, t), k]);
   if (s.premios.includes(id))
@@ -196,6 +197,7 @@ export function encuentro(s, id, fuera) {
       evento: especial,
       inicio: pendiente ? [...pendiente.inicio, ...lineas] : lineas,
       previo: pendiente?.evento,
+      longitudPrevia: pendiente?.inicio.length,
       opciones,
     };
   }
@@ -215,7 +217,5 @@ export function encuentro(s, id, fuera) {
   if (pendiente) return { ...pendiente, opciones };
   if (evento && !s.vistos[evento])
     return { inicio: g[evento], evento, opciones };
-  if (relato && !s.vistos[relato.k] && pos !== "despensa")
-    return { inicio: relato.lineas, evento: relato.k, opciones };
   return { inicio, opciones };
 }

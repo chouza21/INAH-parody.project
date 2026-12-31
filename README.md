@@ -1,8 +1,8 @@
-# La Casa · 0.5.3 — La desconfianza
+# La Casa · 0.6 — Morí, pero sobreviví
 
-Extrae el ZIP completo y abre `index.html` desde la carpeta extraída. No abras el HTML desde la vista previa del ZIP ni lo muevas separado de `juego.js` y `local-media/`. [Guía y controles](LEEME.txt).
+Si tienes `La Casa 0.6.html`, ábrelo directamente. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. [Guía y controles](LEEME.txt).
 
-El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. Pulsa **E** para avanzar frase a frase. Cuando aparezcan las opciones usa números o flechas e Intro. **N** adelanta la noche.
+El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. Cuéntame más: naranja si es nuevo, amarillo si quedan historias, gris si se han agotado. **N** adelanta la noche.
 
 Juan llega la primera noche. La segunda llamará Astolfo y, unos segundos después de tu decisión, Monoco. Consulta el boletín completo del tercer día, incluso si ya ha anochecido. A partir de esa noche, Gojo visitará la cabaña para advertirte de lo que sucede en el bosque. No se aloja en la casa. Usa ↑ y ↓ para recorrer todas las preguntas e Intro para elegir. Para descubrir más conversaciones, prueba «Cuéntame algo más» y «Escuchar a…». Atiende todas las visitas antes de dormir. Para vivir el calendario completo desde el principio, elige Esc → Nueva partida (sustituye el guardado actual).
 

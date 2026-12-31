@@ -23,11 +23,28 @@ try {
       },
     }),
   });
-  for (const name of ["sprites", "nuevos"]) {
+  for (const name of ["sprites", "nuevos", "seis"]) {
     const url = new URL(`local-media/${name}.js`, import.meta.url);
     if (existsSync(url)) await page.addScriptTag({ url: url.href });
   }
-  const keys = ["maxim", "muro", "calvo", "isma", "cocina", "tabique"];
+  const keys = [
+    "maxim",
+    "muro",
+    "calvo",
+    "isma",
+    "cocina",
+    "tabique",
+    "cascos",
+    "switchSuelo",
+    "switchAura",
+    "responsable",
+    "obrero",
+    "yorick",
+    "repartidor",
+    "inspector",
+    "vendedor",
+    "persona",
+  ];
   const coverage = await page.evaluate(
     async (keys) =>
       Promise.all(
@@ -134,6 +151,15 @@ try {
       }
     }
     const { actions, batch } = await import("./src/taller.js");
+    const { cuadro06 } = await import("./src/cuadro06.js");
+    let saves = 0,
+      calls = 0;
+    state.invocar = () => ++calls === 1;
+    const update = cuadro06(
+      state,
+      () => saves++,
+      (text) => (msg = text),
+    );
     const { telefono } = await import("./src/telefono.js");
     const { fridge } = await import("./src/nevera.js");
     let msg = "";
@@ -165,6 +191,73 @@ try {
     };
     if (apuntar(0, 4.6, 1.05, 1.43, 5.19) !== "Usar teléfono")
       faults.push("ray teléfono");
+    const cuadro = () => apuntar(-4.65, -2.61, -5.24, 1.3, -1.8);
+    state.noche = true;
+    update();
+    if (cuadro()) faults.push("cuadro prematuro");
+    state.estados.astolfo = "muerto";
+    state.noche = false;
+    update();
+    if (cuadro()) faults.push("cuadro de día");
+    state.noche = true;
+    update();
+    if (cuadro() !== "Examinar cuadro") faults.push("cuadro de noche");
+    act("Examinar cuadro");
+    if (msg !== "Parece que has llamado a una presencia" || saves !== 1)
+      faults.push("invocar");
+    act("Examinar cuadro");
+    if (saves !== 1) faults.push("invocación repetida");
+    state.noche = false;
+    update();
+    for (const id of [
+      "yorick",
+      "inspector",
+      "vendedor",
+      "repartidor",
+      "persona",
+      "doble",
+    ]) {
+      r.puerta(id);
+      exterior()(null, id);
+      r.salida();
+    }
+    state.casa = [
+      "switchboy",
+      "juan",
+      "gabri",
+      "pablo",
+      "maxim",
+      "isma",
+      "gojo",
+    ];
+    for (const [switchboy, juan, gabri, pablo, maxim] of [
+      ["tumbado", "fregadero", "obra", "mesa", "calvo"],
+      ["aura", "responsable", "movil", "aura", "aura"],
+      ["secundario", "suelo", "mesa", "movil", "muro"],
+    ]) {
+      Object.assign(poses, {
+        switchboy,
+        juan,
+        gabri,
+        pablo,
+        maxim,
+        isma: "tercero",
+        gojo: "bodega",
+      });
+      r.place();
+      const bounds = [];
+      for (const id of state.casa) {
+        const m = r.models[id],
+          box = new Box3().setFromObject(m.root, true);
+        if (m.estado !== "reposo" || m.ubicacion !== poses[id])
+          faults.push("postura " + id);
+        if (bounds.some((b) => b.intersectsBox(box)))
+          faults.push("solapamiento " + id + " " + poses[id]);
+        bounds.push(box);
+        const { x, z } = m.root.position;
+        if (!block(x, z) && !r.hits(x, z)) faults.push("sin colisión " + id);
+      }
+    }
     state.casa = ["maxim", "isma", "switchboy"];
     Object.assign(poses, {
       maxim: "calvo",
@@ -242,6 +335,10 @@ try {
       if (msg !== "Está muerto") faults.push("muerto " + id);
       msg = "";
     }
+    state.seis = { entregados: state.muertes.map((m) => m.id) };
+    check.place();
+    if (scene.children.some((o) => o.userData.difunto))
+      faults.push("entregados a Yorick");
     return faults;
   });
   assert.deepEqual(issues, []);

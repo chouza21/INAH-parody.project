@@ -5,103 +5,77 @@ import { habla } from "./investigacion.js";
 import { banco } from "./archivo.js";
 import { encuentro } from "./encuentros.js";
 import { frases } from "./frases.mjs";
-import { personas, elegir, noticias } from "./dialogos.js";
+import { personas, noticias } from "./dialogos.js";
 import { exterior } from "./figuras.js";
+import { plan06 } from "./seis.js";
 const $ = (id) => document.getElementById(id);
 export function charla(s, renderer, guardar, modelos, sound) {
+  const mirilla = exterior();
+  const aviso = document.createElement("div");
+  aviso.id = "avisoCharla";
+  aviso.setAttribute("role", "status");
+  $("options").before(aviso);
   let opciones = [],
     voz = null,
-    fin = 0,
     fuera = false,
     indice = 0,
-    mirilla = exterior();
-  let cola = [],
+    cola = [],
     paso = 0,
     titulo = "",
-    tv = false;
-  let previo = null,
-    evento = null,
-    terminar = null;
-  function desenlace(lineas, accion) {
-    terminar = accion;
-    opciones = [["Continuar", cerrar]];
-    secuencia(lineas);
-  }
+    tv = false,
+    alTerminar = null;
+  const irse = ["Irse", cerrar];
   function retrato(key) {
     if (voz === "gojo" && s.dia >= 6) key = "serio";
     if (voz === "juan" && s.salida) key = "juanHerido";
     modelos.puerta(voz, key);
     $("portrait").src = mirilla(renderer, voz, key);
   }
+  function completar(k) {
+    if (!k) return;
+    s.completar(k);
+    const grupo = k.match(/^([A-Z]+)\d+$/)?.[1];
+    if (grupo) s.veces[grupo] = (s.veces[grupo] || 0) + 1;
+    if (k === "carta")
+      $("channel").textContent = "▤  Leafeon EX recibida  ·  I para ver";
+    if (k.startsWith("pago:"))
+      $("channel").textContent = "Aportación recibida  ·  $" + s.dinero;
+  }
   function mostrar() {
-    if (evento && paso === cola.length - 1) {
-      if (previo) {
-        s.completar(previo);
-        previo = null;
-      }
-      const k = evento;
-      s.completar(k);
-      if (k === s.social?.k) s.social.escuchada = true;
-      if (k === "carta")
-        $("channel").textContent = "▤  Carta extraña recibida  ·  I para ver";
-      if (k.startsWith("pago:")) {
-        $("channel").textContent = "Aportación recibida  ·  $" + s.dinero;
-        opciones = [["Terminar", cerrar]];
-      }
-      if (k === "oferta" || k === "examen") {
-        const obj = k === "oferta" ? "carta" : "colmillo";
-        const nombre = obj === "carta" ? "la carta" : "el colmillo";
-        opciones = [
-          [
-            "Entregar " + nombre,
-            () => {
-              if (s.entregar(obj)) {
-                guardar();
-                $("channel").textContent =
-                  obj === "carta"
-                    ? "Carta entregada  ·  Switch $200"
-                    : "Colmillo entregado  ·  En investigación";
-                desenlace(
-                  habla(voz, obj === "carta" ? textos.canje : textos.estudio),
-                  () => {},
-                );
-              }
-            },
-          ],
-          ["Conservar " + nombre, cerrar],
-        ];
-      }
-      if (k === "regreso") {
-        $("channel").textContent = "◥  Colmillo extraño recibido";
-        s.resolver(true);
-        s.vistos.ataque = true;
-        modelos.place();
-      }
-
-      const grupo = evento.match(/^([A-Z]+)\d+$/)?.[1];
-      if (grupo) s.veces[grupo] = (s.veces[grupo] || 0) + 1;
-      evento = null;
-      guardar();
-    }
-    let f = cola[paso];
+    const f = cola[paso];
     $("who").textContent = tv ? titulo : personas[f.id].nombre;
     $("line").textContent = f.text;
-    indice = 0;
-    sound.speak(f.text, tv ? "presentador" : f.id);
-    if (!tv) {
-      if (!fuera && f.id === voz) modelos.habla(voz, true, f.expresion);
-    }
+    $("line").scrollTop = 0;
+    sound.speak(f.text, tv ? "presentador" : f.id === 'doble' ? 'juan' : f.id);
+    if (!tv && !fuera && f.id === voz) modelos.habla(voz, true, f.expresion);
     listar();
   }
-  function secuencia(t) {
-    cola = frases(voz, t).map((l) => ({
+  // La última frase también debe confirmarse. Un menú nunca comparte la
+  // pulsación que termina la secuencia ni se activa por un temporizador.
+  function avanzar() {
+    if (paso < cola.length) return mostrar();
+    const resolver = alTerminar;
+    alTerminar = null;
+    cola = [];
+    paso = 0;
+    sound.stopVoice();
+    resolver();
+    if (!$("talk").hidden) listar();
+  }
+  function secuencia(t, resolver) {
+    aviso.textContent = "";
+    indice = 0;
+    alTerminar = resolver;
+    cola = frases(voz, t ?? []).map((l) => ({
       ...l,
-      text: l.text.startsWith("Inicialmente")
-        ? l.text
-        : l.text.replace(/250(?= dólares)/g, String(s.precio)),
+      text:
+        l.literal === true || l.text.startsWith("Inicialmente")
+          ? l.text
+          : l.text.replace(/250(?= dólares)/g, String(s.precio)),
     }));
     if (s.objetos.switch === "yo")
       cola = cola.map((l) =>
+        l.literal !== true &&
         l.id === "switchboy" &&
         /vender|interesa una Switch|comprarme|te interesa la Switch|te puedo guardar/i.test(
           l.text,
@@ -110,24 +84,16 @@ export function charla(s, renderer, guardar, modelos, sound) {
           : l,
       );
     paso = 0;
-    mostrar();
+    avanzar();
   }
   function cerrar() {
-    cola = [];
-    paso = 0;
     $("portrait").removeAttribute("src");
     modelos.salida();
     sound.stopVoice();
     if (voz && !fuera) modelos.habla(voz, false);
-    if (terminar) {
-      terminar();
-      terminar = null;
-      modelos.place();
-    }
-    evento = null;
     voz = null;
-    fuera = false;
-    fin = 0;
+    fuera = tv = false;
+    opciones = [];
     $("talk").hidden = true;
     $("hud").hidden = false;
     guardar();
@@ -139,37 +105,36 @@ export function charla(s, renderer, guardar, modelos, sound) {
     $("channel").textContent = canal;
     $("who").textContent = nombre;
     $("line").textContent = texto;
+    $("line").scrollTop = 0;
     opciones = [];
     indice = 0;
-    listar();
+    aviso.textContent = "";
   }
   function listar() {
-    $("options").replaceChildren();
-    $("options").removeAttribute("data-largo");
-    if (fin) return;
-    if (paso + 1 < cola.length) {
-      $("options").textContent =
-        `${paso + 1} / ${cola.length}    ·    E   Continuar`;
+    const lista = $("options");
+    lista.replaceChildren();
+    lista.toggleAttribute("data-menu", !alTerminar);
+    if (alTerminar) {
+      lista.textContent = `${paso + 1} / ${cola.length}    ·    Enter   Continuar`;
+      lista.parentElement.scrollTop = 0;
       return;
     }
-    $("options").toggleAttribute("data-largo", opciones.length > 7);
-    opciones.forEach(([q], i) => {
-      let o = document.createElement("div");
-      o.className = indice === i ? "sel" : "";
-      o.textContent =
-        (!(fuera && s.decisiva()) && i === opciones.length - 1
-          ? "E"
-          : i < 9
-            ? i + 1
-            : "·") +
-        "　" +
-        q;
-      $("options").append(o);
+    let n = 0;
+    opciones.forEach(([q, , color, mas], i) => {
+      const o = document.createElement("div");
+      if (mas) o.classList.add("mas");
+      if (color) o.classList.add(color);
+      if (i === indice) o.classList.add("sel");
+      o.textContent = mas ? "CUÉNTAME MÁS" : `${++n <= 9 ? n : "·"}　${q}`;
+      lista.append(o);
     });
-    const lista = $("options"),
-      actual = lista.children[indice];
-    if (!indice) lista.scrollTop = 0;
-    else actual?.scrollIntoView({ block: "nearest" });
+    if (!indice) {
+      lista.scrollTop = 0;
+      lista.parentElement.scrollTop = 0;
+    } else lista.children[indice]?.scrollIntoView({ block: "nearest" });
+  }
+  function finalizar() {
+    opciones = [irse];
   }
   function noticiasTV() {
     let [titular, texto] =
@@ -184,57 +149,163 @@ export function charla(s, renderer, guardar, modelos, sound) {
     );
     tv = true;
     titulo = $("who").textContent;
-    opciones = [["Dejar de mirar", cerrar]];
-    evento = s.emision() === 3 ? "boletin" : null;
-    secuencia(s.emision() === 3 ? banco.boletin : texto);
-    listar();
+    const boletin = s.emision() === 3;
+    secuencia(boletin ? banco.boletin : texto, () => {
+      if (boletin) {
+        completar("boletin");
+        guardar();
+      }
+      finalizar();
+    });
+  }
+  function preparar(id, porche, refrescar = false) {
+    // encuentro cuenta visitas. Consultar solo las opciones no es otra visita.
+    const vista = refrescar
+      ? Object.assign(Object.create(s), { veces: { ...s.veces } })
+      : s;
+    return (
+      plan06(s, id, porche, null) ??
+      plan06(s, id, porche, encuentro(vista, id, porche))
+    );
   }
   function visita(id, porche = false) {
     if (!porche && !s.apto(id)) return;
+    iniciar(preparar(id, porche), id, porche);
+  }
+  function iniciar(plan, id = voz, porche = fuera) {
+    id = plan.id ?? id;
+    porche = plan.porche ?? porche;
+    if (voz && !fuera && (porche || voz !== id)) modelos.habla(voz, false);
+    if (fuera && !porche) {
+      modelos.salida();
+      $("portrait").removeAttribute("src");
+    }
     tv = false;
     voz = id;
     fuera = porche;
-    const p = personas[id],
-      plan = encuentro(s, id, porche);
-    previo = plan.previo;
-    evento = plan.evento ?? null;
     if (porche) retrato();
     else modelos.habla(id, true);
     montar(
       porche ? "porche" : "casa",
       porche ? "Mirilla   /   Noche " + s.dia : "En casa   /   Día " + s.dia,
-      p.nombre,
+      personas[id].nombre,
       "",
     );
     if (!porche && id === "switchboy" && s.objetos.switch !== "yo")
       $("channel").textContent += `   ·   $${s.dinero} / $${s.precio}`;
-    if (p.breve) {
-      fin = 0.5;
-      secuencia(plan.inicio);
+    secuencia(plan.inicio, () => {
+      completar(plan.previo);
+      completar(plan.evento);
+      if (plan.onInicio) {
+        plan.onInicio();
+        modelos.place();
+      }
+      const cambio = plan.previo || plan.evento || plan.onInicio;
+      if (cambio) guardar();
+      if (!plan.exclusivo && intercambio(plan.evento)) return;
+      menu(cambio && !plan.exclusivo ? preparar(voz, fuera, true) : plan);
+    });
+  }
+  function intercambio(k) {
+    if (k !== "oferta" && k !== "examen") return false;
+    const carta = k === "oferta",
+      obj = carta ? "carta" : "colmillo",
+      nombre = carta ? "la carta" : "el colmillo";
+    opciones = [
+      [
+        "Entregar " + nombre,
+        () => {
+          secuencia(habla(voz, carta ? textos.canje : textos.estudio), () => {
+            if (s.entregar(obj)) {
+              guardar();
+              $("channel").textContent = carta
+                ? "Carta entregada  ·  Switch $" + s.precio
+                : "Colmillo entregado  ·  En investigación";
+            }
+            menu(preparar(voz, fuera, true));
+          });
+        },
+      ],
+      ["Conservar " + nombre, () => menu(preparar(voz, fuera, true))],
+      irse,
+    ];
+    return true;
+  }
+  function responder(plan, answer, k, meta) {
+    if (fuera && !plan.exclusivo)
+      retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined);
+    secuencia(answer(), () => {
+      if (!plan.exclusivo && k === "comprar" && s.comprar())
+        $("channel").textContent = "Nintendo Switch recibida  ·  $" + s.dinero;
+      completar(k);
+      if (meta.fin) {
+        meta.fin();
+        modelos.place();
+      }
+      guardar();
+      if (meta.seguir) return iniciar(meta.seguir());
+      if (meta.salir) return cerrar();
+      if (!plan.exclusivo) {
+        if (k === "partir") {
+          opciones = [
+            [
+              "Irse",
+              () => {
+                s.salir();
+                modelos.place();
+                cerrar();
+              },
+            ],
+          ];
+          return;
+        }
+        if (intercambio(k)) return;
+      }
+      menu(preparar(voz, fuera, true));
+      if (meta.aviso) aviso.textContent = meta.aviso;
+    });
+  }
+  function menu(plan) {
+    const id = voz,
+      porche = fuera;
+    opciones = [];
+    indice = 0;
+    aviso.textContent = plan.aviso || "";
+    for (const [q, answer, key, meta = {}] of plan.opciones) {
+      const mas = meta.mas ?? /^Cuéntame (algo )?más/i.test(q);
+      const k =
+        (typeof key === "function" ? key() : key) ??
+        (meta.salir ? null : `tema:${id}:${porche ? "puerta" : "casa"}:${q}`);
+      if (
+        !plan.exclusivo &&
+        id === "switchboy" &&
+        !mas &&
+        /^S\d+$/.test(k) &&
+        s.vistos[k]
+      )
+        continue;
+      const color =
+        meta.color ?? (meta.salir ? null : s.vistos[k] ? "gris" : "naranja");
+      if (mas && color === "gris" && meta.aviso && !plan.aviso)
+        aviso.textContent = meta.aviso;
+      const item = [q, () => responder(plan, answer, k, meta), color, mas];
+      if (mas) opciones.unshift(item);
+      else opciones.push(item);
+    }
+    if (plan.exclusivo) return;
+    if (personas[id].breve) {
+      opciones = [
+        [
+          "Irse",
+          () => {
+            s.resolver(false);
+            modelos.place();
+            cerrar();
+          },
+        ],
+      ];
       return;
     }
-    for (let [q, answer, k] of plan.opciones)
-      opciones.push([
-        q,
-        () => {
-          if (porche)
-            retrato(
-              k === "pena" ? "pena" : k === "precio" ? "venta" : undefined,
-            );
-          if (k === "comprar") {
-            if (s.comprar()) {
-              guardar();
-              $("channel").textContent =
-                "Nintendo Switch recibida  ·  $" + s.dinero;
-              desenlace(answer(), () => {});
-            }
-            return;
-          }
-          if (k === "partir") return desenlace(answer(), () => s.salir());
-          evento = typeof k === "function" ? k() : k;
-          secuencia(answer());
-        },
-      ]);
     if (porche && id === "gojo") {
       if (s.decisiva()) {
         opciones = [];
@@ -248,7 +319,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
               modelos.place();
               $("talk").className = "sentencia";
               $("channel").textContent = "Noche " + s.dia;
-              desenlace(
+              secuencia(
                 [
                   { id: "relato", text: "Cierras la puerta y apagas la luz." },
                   {
@@ -260,16 +331,22 @@ export function charla(s, renderer, guardar, modelos, sound) {
                     text: "Ya está hecho. Ahora te toca vivir con ello.",
                   },
                 ],
-                () => {},
+                finalizar,
               );
             },
           ]);
         }
       } else {
-        terminar = () => s.resolver(false);
-        opciones.push(["Despedirse de Gojo", cerrar]);
+        opciones.push([
+          "Irse",
+          () => {
+            s.resolver(false);
+            modelos.place();
+            cerrar();
+          },
+        ]);
       }
-      secuencia(plan.inicio);
+
       return;
     }
     if (porche)
@@ -279,8 +356,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
           () => {
             if (id === "juan" && s.salida && aceptar) {
               $("talk").className = "tv";
-              evento = "regreso";
-              return desenlace(
+
+              return secuencia(
                 [
                   {
                     id: "relato",
@@ -294,6 +371,12 @@ export function charla(s, renderer, guardar, modelos, sound) {
                   ...habla("juan", textos.colmillo),
                 ],
                 () => {
+                  completar("regreso");
+                  s.resolver(true);
+                  s.vistos.ataque = true;
+                  $("channel").textContent = "◥  Colmillo extraño recibido";
+                  guardar();
+                  finalizar();
                   modelos.place();
                 },
               );
@@ -303,11 +386,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
             cerrar();
           },
         ]);
-    opciones.push([
-      porche ? "Cerrar la mirilla sin decidir" : "Terminar",
-      cerrar,
-    ]);
-    secuencia(plan.inicio);
+    opciones.push(irse);
   }
   function telefono() {
     tv = false;
@@ -326,7 +405,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
           telefono();
         },
       ]);
-    opciones.push(["Colgar", cerrar]);
+    opciones.push(irse);
     listar();
   }
   function inventario() {
@@ -351,7 +430,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
           ? "\nCarta entregada · Switch $" + s.precio
           : ""),
     );
-    opciones = [["Cerrar", cerrar]];
+    finalizar();
     listar();
   }
   return {
@@ -362,16 +441,17 @@ export function charla(s, renderer, guardar, modelos, sound) {
       if (!escena) return false;
       tv = false;
       fuera = false;
-      voz = escena.lineas[0].id;
-      evento = escena.k;
-      previo = null;
+      voz = escena.participantes[0];
       montar("casa", "En casa   /   Conversación cercana", "", "");
-      opciones = [["Continuar", cerrar]];
-      secuencia(escena.lineas);
+      secuencia(escena.lineas, () => {
+        completar(escena.k);
+        guardar();
+        finalizar();
+      });
       return true;
     },
     get pendiente() {
-      return paso + 1 < cola.length;
+      return !!alTerminar;
     },
     get voz() {
       return voz;
@@ -381,45 +461,35 @@ export function charla(s, renderer, guardar, modelos, sound) {
     get abierta() {
       return !$("talk").hidden;
     },
-    tick(dt) {
-      if (fin > 0 && !sound.speaking && (fin -= dt) <= 0) {
-        if (paso + 1 < cola.length) {
-          paso++;
-          fin = 0.6;
-          mostrar();
-          return;
-        }
-        s.resolver(false);
-        cerrar();
-      }
-    },
+    tick() {},
     key(k) {
-      if (fin) return;
-      if (k === "KeyI" && !voz && !tv) return cerrar();
-      if (paso + 1 < cola.length) {
-        if (["KeyE", "Space", "Enter"].includes(k)) {
+      if (k === "PageDown" || k === "PageUp") {
+        const line = $("line");
+        line.scrollTop += (k === "PageDown" ? 1 : -1) * line.clientHeight * 0.8;
+        return;
+      }
+      const enter = k === "Enter" || k === "NumpadEnter";
+      if (alTerminar) {
+        if (enter) {
           paso++;
-          mostrar();
+          avanzar();
         }
         return;
       }
-      if (fuera && s.decisiva() && ["Space", "KeyE"].includes(k)) return;
-      if (k === "Space") return cerrar();
-      if (k === "KeyE") return cerrar();
+      if (enter) return opciones[indice]?.[1]();
+      if (!opciones.length) return;
       if (k === "ArrowDown" || k === "ArrowUp") {
         indice =
           (indice + (k === "ArrowDown" ? 1 : -1) + opciones.length) %
           opciones.length;
-        listar();
-        return;
-      }
-      let i =
-        k === "Enter" ? indice : Number(k.replace(/^(Digit|Numpad)/, "")) - 1;
-      if (opciones[i]) {
+      } else {
+        const numero = k.match(/^(?:Digit|Numpad)([1-9])$/);
+        if (!numero) return;
+        const i = Number(numero[1]) - 1 + Number(!!opciones[0][3]);
+        if (!opciones[i]) return;
         indice = i;
-        listar();
-        opciones[i][1]();
       }
+      listar();
     },
   };
 }

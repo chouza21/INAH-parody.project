@@ -1,5 +1,13 @@
 export const elegir = (a) => a[Math.floor(Math.random() * a.length)];
 export const personas = {
+  doble: { nombre: "Juan" },
+  yorick: { nombre: "Yorick" },
+  inspector: { nombre: "Inspector" },
+  repartidor: { nombre: "Repartidor" },
+  vendedor: { nombre: "Vendedor" },
+  persona: { nombre: "Desconocido" },
+  impostor: { nombre: "Desconocido" },
+  jugador: { nombre: "Tú" },
   relato: { nombre: "La cabaña" },
   gabri: { nombre: "Gabri" },
   pablo: { nombre: "Pablo" },

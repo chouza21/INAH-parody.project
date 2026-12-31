@@ -15,7 +15,7 @@ import {
 export function art(x, y, z, w, a = 0, family = false) {
   let h = w * 0.74;
   box(x, y, z, w, h, 0.055, dark, "madera").rotation.y = a;
-  decal(
+  return decal(
     x + 0.032 * Math.sin(a),
     y,
     z + 0.032 * Math.cos(a),
@@ -87,7 +87,7 @@ export function chair(x, z, s) {
   table(x, z, 0.49, 0.48, 0.48);
   for (let i of [-1, 0, 1])
     box(x + i * 0.18, 0.7, z + s * 0.195, 0.045, 0.58, 0.04, dark);
-  box(x, 0.98, z + s * 0.195, 0.48, 0.13, 0.06, wood, "madera");
+  return box(x, 0.98, z + s * 0.195, 0.48, 0.13, 0.06, wood, "madera");
 }
 export function bottle(x, y, z, c = green) {
   cyl(x, y + 0.105, z, 0.048, 0.21, c);

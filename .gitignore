@@ -3,6 +3,9 @@ node_modules
 .env.*
 *.log
 /local-media/*
+/.art06/
+!/local-media/seis.js
+!/local-media/voz06.js
 !/local-media/sprites.js
 !/local-media/voces.js
 !/local-media/nuevos.js

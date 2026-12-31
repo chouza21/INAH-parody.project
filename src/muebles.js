@@ -101,7 +101,7 @@ export function bedrooms() {
       "tela",
       0.04,
     ).rotation.y = 0.11 * i;
-  art(-5.24, 1.21, -1.52, 0.62, Math.PI, true);
+
   art(-5.85, 1.8, -4.21, 1.26, Math.PI / 2);
   rug(-2.7, -3.96, 1.42, 2.13);
   bed(4.62, -4.83, -1, false);
@@ -185,6 +185,10 @@ export function living() {
   box(-1.45, 2, 1.719, 0.016, 0.205, 0.016, iron);
   box(-1.45, 1.92, 1.658, 0.016, 0.018, 0.137, iron);
 }
+let respaldo;
+export function reparacion(torcido) {
+  if (respaldo) respaldo.rotation.z = torcido ? 0.14 : 0;
+}
 const llenas = new T.Group(),
   vacias = new T.Group();
 export function despensa(vino) {
@@ -207,6 +211,18 @@ export function kitchen() {
   box(5.48, 0.976, 3.79, 0.415, 0.012, 0.674, "#798787");
   cyl(5.8, 1.112, 3.79, 0.03, 0.34, iron);
   box(5.68, 1.267, 3.79, 0.28, 0.05, 0.05, iron);
+  for (let i = 0; i < 3; i++) {
+    cyl(5.42, 0.997 + i * 0.024, 3.98, 0.125, 0.024, cream, 0.145);
+  }
+  for (let i = 0; i < 6; i++)
+    cyl(
+      5.42 + Math.sin(i * 3) * 0.08,
+      1.059,
+      3.98 + Math.cos(i * 2) * 0.07,
+      0.017,
+      0.006,
+      wood,
+    );
   box(5.538, 0.961, 5.064, 0.649, 0.03, 0.827, iron);
   for (let x of [5.36, 5.71])
     for (let z of [4.886, 5.25]) {
@@ -217,7 +233,8 @@ export function kitchen() {
   box(5.024, 0.42, 5.066, 0.02, 0.375, 0.622, "#16191c");
   box(5.01, 0.677, 5.066, 0.046, 0.048, 0.67, cream);
   table(2.6, 4.654, 1.46, 0.81, 0.76);
-  chair(2.53, 5.392, 1);
+  respaldo = chair(2.53, 5.392, 1);
+  scene.add(respaldo); // Pieza móvil: no fusionar con la geometría estática.
   chair(2.336, 3.976, -1);
   for (let x of [2.28, 2.87]) {
     cyl(x, 0.828, 4.66, 0.157, 0.028, white, 0.179);

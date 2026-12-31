@@ -1,6 +1,10 @@
-# Audio · La Casa 0.5.3
+# Audio · La Casa 0.6
 
 Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los diez archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
+
+## Diálogos de la versión 0.6
+
+El banco `src/banco06.js` reúne 287 secuencias y 903 líneas, incluidas las acotaciones. Para los seis personajes con voz asignada hay 817 intervenciones: 754 clips nuevos en `local-media/voz06.js` y 25 clips únicos recuperados del banco anterior. El doble utiliza la voz de Juan. Las líneas de personajes sin voz asignada pueden aparecer solo como texto. Comprueba el guion y la cobertura con `node banco06.test.mjs --voces`.
 
 ## Sustituir doblaje provisional
 

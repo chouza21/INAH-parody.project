@@ -1,4 +1,4 @@
-import { despensa } from "./muebles.js";
+import { despensa, reparacion } from "./muebles.js";
 import * as T from "three";
 import { scene, tag } from "./taller.js";
 import { personas } from "./dialogos.js";
@@ -28,6 +28,13 @@ export const fichas = {
     offset: 122,
     top: 54,
     poses: {
+      aura: {
+        map: "maximAura",
+        base: [4.87, 0.015, 5.08],
+        width: 0.625,
+        yaw: -Math.PI / 2,
+        cabeza: 0.39,
+      },
       muro: {
         map: "muro",
         base: [4.94, 0.015, 5.01],
@@ -80,6 +87,20 @@ export const fichas = {
     puerta: "juan",
     ancho: 915,
     poses: {
+      fregadero: {
+        map: "inventario",
+        base: [4.78, 0.015, 3.98],
+        width: 0.85,
+        yaw: -1.3,
+        cabeza: 0.39,
+      },
+      responsable: {
+        map: "responsable",
+        base: [-4.29, 0.015, 4.52],
+        width: 0.79,
+        yaw: 1.75,
+        cabeza: 0.37,
+      },
       despensa: {
         map: "inventario",
         base: [5.3, 0.025, 2.025],
@@ -131,6 +152,20 @@ export const fichas = {
     ancho: 824,
     top: 21,
     poses: {
+      obra: {
+        map: "obrero",
+        base: [3.8, 0.015, 5.51],
+        width: 1.65,
+        yaw: Math.PI,
+        cabeza: 0.42,
+      },
+      mesa: {
+        map: "gabriMesa",
+        base: [2.336, 0.485, 4.036],
+        width: 0.775,
+        yaw: 0.26,
+        cabeza: 0.23,
+      },
       movil: {
         map: "movil",
         base: [2.53, 0.03, 5.32],
@@ -152,6 +187,20 @@ export const fichas = {
     ancho: 720,
     top: -70,
     poses: {
+      movil: {
+        map: "pabloMovil",
+        base: [2.53, 0.485, 5.32],
+        width: 0.78,
+        yaw: 2.86,
+        cabeza: 0.34,
+      },
+      aura: {
+        map: "pasillo",
+        base: [-0.79, 0.01, -5.27],
+        width: 0.788,
+        yaw: 0.53,
+        cabeza: 0.42,
+      },
       pasillo: {
         map: "pasillo",
         base: [-0.79, 0.01, -5.27],
@@ -171,6 +220,29 @@ export const fichas = {
     ancho: 727,
     top: 46,
     poses: {
+      tumbado: {
+        map: "switchSuelo",
+        base: [-2.27, 0.05, 4.68],
+        width: 1.76,
+        yaw: Math.PI / 2,
+        tilt: -Math.PI / 2,
+        centro: true,
+        cabeza: 0,
+      },
+      aura: {
+        map: "switchAura",
+        base: [-5.56, 0.014, 5.45],
+        width: 0.655,
+        yaw: 2.35,
+        cabeza: 0.38,
+      },
+      secundario: {
+        map: "cascos",
+        base: [-2.28, 0.522, -0.28],
+        width: 0.62,
+        yaw: -Math.PI / 2,
+        cabeza: 0.32,
+      },
       extremo: {
         map: "cascos",
         base: [-5.01, 0.522, 3.12],
@@ -192,11 +264,25 @@ export const fichas = {
     top: 37,
     poses: {
       aseo: { map: "gojo", base: [4.33, 0.02, -1.47], width: 0.66, yaw: -0.58 },
-      bodega: { map: "gojo", base: [4.84, 0.03, 3.19], width: 0.63, yaw: -0.5 },
+      bodega: { map: "gojo", base: [4.01, 0.03, 3.23], width: 0.63, yaw: -0.5 },
     },
   },
+  yorick: { puerta: "yorick", ancho: 895, offset: 108, top: 2, poses: {} },
+  inspector: {
+    puerta: "inspector",
+    ancho: 740,
+    offset: -136,
+    top: -36,
+    poses: {},
+  },
+  vendedor: { puerta: "vendedor", ancho: 898, top: 25, poses: {} },
+  repartidor: { puerta: "repartidor", ancho: 795, top: 20, poses: {} },
+  persona: { puerta: "persona", ancho: 600, top: 10, poses: {} },
+  doble: { puerta: "juan", ancho: 915, poses: {} },
   monoco: { puerta: "monoco", ancho: 860, offset: 12, top: -34, poses: {} },
 };
+// La mirilla comparte el retrato elegido en puerta() hasta cerrar la visita.
+let retratoActual;
 export function residentes(state, hablar, notice) {
   let models = {};
   for (let [id, ficha] of Object.entries(fichas)) {
@@ -249,6 +335,7 @@ export function residentes(state, hablar, notice) {
       }
     };
   }
+  const limites = new Map();
   function set(id, talking, expression, muerte) {
     let model = models[id],
       { root, head, ficha } = model,
@@ -256,6 +343,23 @@ export function residentes(state, hablar, notice) {
       cfg = ficha.poses[pos];
     const caido = muerte || state.estados[id] === "inconsciente";
     if (caido) talking = false;
+    if (caido && id === "switchboy") {
+      pos = "tumbado";
+      cfg = ficha.poses[pos];
+    }
+    if (id === "maxim" && state.vino && (pos === "muro" || pos === "aura"))
+      cfg = { ...ficha.poses.muro, map: "calvo" };
+    if (id === "maxim" && !state.vino && pos === "calvo")
+      cfg = { ...cfg, map: "muro" };
+    if (id === "pablo" && pos === "mesa" && !caido && state.dia % 4 === 3)
+      cfg = { ...cfg, map: "pabloFormal", width: 0.505, cabeza: 0.24 };
+    if (id === "gojo" && state.seis?.eventos?.includes("aura") && !caido)
+      cfg = {
+        ...cfg,
+        map: "goyoAura",
+        width: 0.62,
+        base: [cfg.base[0], 0.78, cfg.base[2]],
+      };
     let key =
       cfg.expresiones?.[expression] ?? ((talking && cfg.habla) || cfg.map);
     if (
@@ -284,13 +388,13 @@ export function residentes(state, hablar, notice) {
       muerte ? 0x746061 : caido ? 0x8797bc : state.noche ? 0xc2bbb7 : 0xfff9f0,
     );
     root.position.set(...cfg.base);
-    const slump = caido && id === "switchboy";
+
     if (caido && id === "pablo") {
       root.position.x += 0.13;
       h *= 0.8;
     }
     root.rotation.set(
-      slump ? 0.88 : cfg.tilt || 0,
+      cfg.tilt || 0,
       cfg.yaw,
       caido && id === "pablo" ? 0.16 : 0,
       "YXZ",
@@ -307,7 +411,7 @@ export function residentes(state, hablar, notice) {
       if (pos === "mesa") z = 0.018 * Math.sin(vertical * Math.PI);
       if (pos === "movil") z = 0.14 * Math.max(0, 1 - vertical * 2.7);
       if (pos === "butaca") z = -0.19 * Math.min(1, vertical * 4);
-      if (slump) z = 0.35 * Math.max(0, vertical - 0.55);
+      if (key === "cascos") z = 0.21 * Math.max(0, 1 - vertical * 3.1);
       if (caido && cfg.centro) z = 0.075 * Math.sin(Math.PI * vertical);
       points.setZ(i, z);
     }
@@ -315,11 +419,14 @@ export function residentes(state, hablar, notice) {
     points.needsUpdate = true;
     root.geometry.computeBoundingSphere();
     head.position.set(
-      pos === "suelo" ? 0.28 : 0,
+      pos === "suelo" ? 0.28 : pos === "tumbado" ? -0.36 : 0,
       cfg.cabeza ?? (id === "juan" ? 0.055 : 0.193),
       talking ? 0.025 : 0,
     );
     root.updateMatrixWorld(true);
+    // La colisión sigue el recorte, incluso en poses inclinadas o sobre el suelo.
+    const caja = new T.Box3().setFromObject(root, true).expandByScalar(0.2);
+    limites.set(id, caja);
   }
   const bolsa = new T.Group();
   bolsa.name = "Bolsa";
@@ -354,6 +461,11 @@ export function residentes(state, hablar, notice) {
         0.253 * sign,
       ).rotation.x = Math.PI / 2;
   const sitios = {
+    obra: [3.8, 5.49, 0],
+    fregadero: [4.64, 4, Math.PI / 2],
+    responsable: [-4.29, 4.52, 0],
+    secundario: [-2.64, 0.65, 0],
+    tumbado: [-2.27, 4.68, Math.PI / 2],
     cama: [4.19, -3.76, 0],
     butaca: [-2.64, 0.65, 0],
     silla: [3.48, -3.26, 0],
@@ -383,7 +495,8 @@ export function residentes(state, hablar, notice) {
     for (const obj of bolsas.values()) obj.removeFromParent();
     for (const muerte of lista) {
       const { id, pos, causa } = muerte;
-      if (causa === "alcohol") {
+      if (state.seis?.entregados?.includes(id)) continue;
+      if (causa === "alcohol" || id === "switchboy") {
         // Se conserva la pose del accidente, incluso tras volver a cargar.
         const cuerpo = bolsas.get(id) ?? new T.Group();
         cuerpo.userData.difunto = id;
@@ -405,7 +518,12 @@ export function residentes(state, hablar, notice) {
             () => notice("Está muerto"),
           );
       }
-      const [x, z, r] = sitios[pos];
+      const aura = {
+        maxim: sitios.muro,
+        pablo: sitios.pasillo,
+        switchboy: sitios.tumbado,
+      };
+      const [x, z, r] = (pos === "aura" ? aura[id] : sitios[pos]) ?? sitios.suelo;
       obj.position.set(x, 0.025, z);
       obj.rotation.y = r;
       obj.scale.x = x === -4.43 ? 0.515 : 1;
@@ -442,6 +560,11 @@ export function residentes(state, hablar, notice) {
       return sombra;
     },
     puerta(id, key = fichas[id].puerta) {
+      if (key === "switchboy" && state.seis?.viaje && !state.seis.ritual)
+        key = "switchVuelta";
+      if (key === "gabri" && state.seis?.trabajo && !state.seis.despido)
+        key = "obrero";
+      retratoActual = { id, key };
       Object.assign(models[id], {
         ubicacion: "puerta",
         estado: "visita",
@@ -449,6 +572,7 @@ export function residentes(state, hablar, notice) {
       });
     },
     salida() {
+      retratoActual = null;
       for (let m of Object.values(models))
         if (m.estado === "visita")
           Object.assign(m, {
@@ -458,6 +582,7 @@ export function residentes(state, hablar, notice) {
           });
     },
     place() {
+      limites.clear();
       for (const [id, m] of Object.entries(models))
         if (m.root && !state.casa.includes(id)) {
           m.root.removeFromParent();
@@ -468,6 +593,7 @@ export function residentes(state, hablar, notice) {
           });
         }
       despensa(state.vino);
+      reparacion(!!state.seis?.torcido && state.seis.torcido === state.dia);
       cuerpos();
       for (let id of state.casa) {
         scene.add(models[id].root);
@@ -476,19 +602,12 @@ export function residentes(state, hablar, notice) {
     },
     habla: set,
     hits(x, z) {
-      if (
-        state.casa.includes("maxim") &&
-        state.postura("maxim") === "vino" &&
-        Math.abs(x - 4.93) < 0.38 &&
-        Math.abs(z - 2.02) < 0.79
-      )
-        return true;
-      return (
-        state.casa.includes("juan") &&
-        state.postura("juan") === "suelo" &&
-        Math.abs(z - 4.49) < 0.51 &&
-        Math.abs(x + 4.25) < 1.17
-      );
+      for (const [id, b] of limites) {
+        if (!models[id].root.parent) continue;
+        if (x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z)
+          return true;
+      }
+      return false;
     },
   };
 }
@@ -496,7 +615,11 @@ export function exterior() {
   const c = document.createElement("canvas");
   c.width = c.height = 720;
   let g = c.getContext("2d");
-  return (_, id, key = fichas[id].puerta) => {
+  return (
+    _,
+    id,
+    key = retratoActual?.id === id ? retratoActual.key : fichas[id].puerta,
+  ) => {
     let sky = g.createLinearGradient(0, 0, 0, 720);
     sky.addColorStop(0, "#435565");
     sky.addColorStop(1, "#0e1114");
@@ -513,11 +636,25 @@ export function exterior() {
       g.fill();
     }
     let img = images[key],
-      w = key === "serio" ? 790 : key === "juanHerido" ? 418 : fichas[id].ancho;
+      w =
+        key === "obrero"
+          ? 1610
+          : key === "switchVuelta"
+            ? 590
+            : key === "serio"
+              ? 790
+              : key === "juanHerido"
+                ? 418
+                : fichas[id].ancho;
     g.filter = "brightness(.83) sepia(.24) contrast(1.09)";
     g.drawImage(
       img,
-      (720 - w) / 2 + (key === "serio" ? 0 : fichas[id].offset || 0),
+      (720 - w) / 2 +
+        (key === "switchVuelta"
+          ? 90
+          : key === "serio"
+            ? 0
+            : fichas[id].offset || 0),
       key === "juanHerido"
         ? 37
         : key === "pena"

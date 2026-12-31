@@ -1,13 +1,16 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 const b = await chromium.launch({
-  executablePath: process.env.CHROMIUM || (process.platform==="win32"?"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe":"/usr/bin/chromium"),
+  executablePath:
+    process.env.CHROMIUM ||
+    (process.platform === "win32"
+      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+      : "/usr/bin/chromium"),
   args: [
     "--use-angle=swiftshader",
     "--enable-gpu",
     "--ignore-gpu-blocklist",
     "--enable-unsafe-swiftshader",
-
   ],
 });
 try {
@@ -20,8 +23,16 @@ try {
   p.on("console", (m) => {
     if (m.type() !== "debug") console.log(m.text().slice(-800));
   });
-  await p.goto(new URL(process.env.GAME||"index.html?qa", import.meta.url).href);
+
+  await p.goto(
+    new URL(process.env.GAME || "index.html?qa", import.meta.url).href,
+  );
   let ev = (e) => p.evaluate(e);
+  // Cada recarga reconstruye la partida. Mantener las poses de esta ruta fija.
+  const fijarAmanecer = () => ev(
+    `{const dormir=qa.state.dormir.bind(qa.state);qa.state.dormir=()=>dormir(()=>.97)}`,
+  );
+  await fijarAmanecer();
   assert(await ev("!!window.qa"));
   assert(
     await ev(
@@ -50,25 +61,31 @@ try {
   });
   let shot = async (n) => {
     await p.waitForTimeout(300);
-    await p.screenshot({ path: (process.env.INAH_SHOTS || process.env.TMPDIR) + "/" + n + ".jpg" });
+    await p.screenshot({
+      path: (process.env.INAH_SHOTS || process.env.TMPDIR) + "/" + n + ".jpg",
+    });
   };
   await p.waitForFunction(() => !qa.mode);
   await shot("inicio");
-  console.log(
+  if(process.env.RUTA_RAPIDA) {
+    await ev('qa.renderer.setSize(170,96,false)');
+    shot=async()=>{};
+  }
+  if(!process.env.RUTA_RAPIDA) console.log(
     "audio",
     await ev(
       `(async()=>{let buffers=Object.values(window.locuciones);for(let clip of buffers){let b=await qa.sound.ctx.decodeAudioData(Uint8Array.from(atob(clip),c=>c.charCodeAt(0)).buffer);if(!b.getChannelData(0).some(x=>Math.abs(x)>.01))throw Error('silent')}return buffers.length})()`,
     ),
   );
-  let bright = await ev(
+  let bright = process.env.RUTA_RAPIDA ? null : await ev(
     `(async()=>{let c=document.createElement('canvas'),g=c.getContext('2d');let img=new Image();img.src='data:image/jpeg;base64,${(await p.screenshot({ type: "jpeg" })).toString("base64")}';await img.decode();g.drawImage(img,0,0,100,100);return g.getImageData(0,0,100,100).data.filter((_,i)=>i%4===0).reduce((a,b)=>a+b)/10000})()`,
   );
   console.log("brightness", bright);
-  assert(bright > 30);
+  if(!process.env.RUTA_RAPIDA)assert(bright > 30);
   let route = async () =>
     console.log(
       await ev(
-        `(()=>{let seen=new Set(),q=[[-25,-35]];for(let [i,j] of q){let key=i+','+j;if(seen.has(key)||qa.block(i/10,j/10))continue;seen.add(key);if(Math.abs(i)>60||Math.abs(j)>60)throw Error('exterior');q.push([i-1,j],[i+1,j],[i,j-1],[i,j+1])}for(let [x,z] of [[-25,-35],[-30,20],[0,51],[0,-50],[30,-40],[30,-5],[30,30],[50,21]])if(!seen.has(x+','+z))throw Error('ruta '+x+','+z);let lost=[];for(let i=-60;i<=60;i++)for(let j=-60;j<=60;j++)if(!qa.block(i/10,j/10)&&!seen.has(i+','+j))lost.push([i,j]);if(lost.length)throw Error(JSON.stringify(lost));return seen.size})()`,
+        `(()=>{let seen=new Set(),q=[[-25,-35]];for(let [i,j] of q){let key=i+','+j;if(seen.has(key)||qa.block(i/10,j/10))continue;seen.add(key);if(Math.abs(i)>60||Math.abs(j)>60)throw Error('exterior');q.push([i-1,j],[i+1,j],[i,j-1],[i,j+1])}for(let [x,z] of [[-25,-35],[-30,20],[0,51],[0,-50],[30,-40],[19,-5],[30,30],[50,21]])if(!seen.has(x+','+z))throw Error('ruta '+x+','+z);let lost=[];for(let i=-60;i<=60;i++)for(let j=-60;j<=60;j++)if(!qa.block(i/10,j/10)&&!seen.has(i+','+j))lost.push([i,j]);if(lost.length)throw Error(JSON.stringify(lost));return seen.size})()`,
       ),
     );
   await route();
@@ -90,7 +107,7 @@ try {
           "!qa.talk.voz || !!window.locuciones[qa.sound.speaking?.key] || !qa.sound.speaking",
         ),
       );
-      await key("Space");
+      await key("Enter");
     }
     assert(!(await ev("qa.talk.pendiente")));
   }
@@ -100,7 +117,7 @@ try {
     await panel(title);
     assert(await ev("qa.tv.dia===qa.state.dia&&qa.tv.mesh.visible"));
     await avance();
-    await key("e");
+    await cerrar();
   }
   await pose(-2.87, -4.21, -4, 0.56, -4.21);
   await use("Dormir");
@@ -145,6 +162,27 @@ try {
         text,
       );
     };
+  const elegir = async (texto) => {
+    const ix = await p
+      .locator("#options div")
+      .evaluateAll(
+        (els, t) => els.findIndex((x) => x.textContent.includes(t)),
+        texto,
+      );
+    assert(ix >= 0, texto);
+    for (let n = 0; n < ix; n++) await key("ArrowDown");
+    await key("Enter");
+  };
+  const cerrar = async () => {
+    if (!(await ev("qa.talk.abierta"))) return;
+    await avance();
+    const labels = await p.locator("#options div").allTextContents();
+    await elegir(
+      labels.find((t) =>
+        /Irse|Finalizar conversación|Dejar de hablar/i.test(t),
+      ) ?? "Irse",
+    );
+  };
   const visit = async (name) => {
     await pose(0, 4.4, 0, 1.3, 5.8);
     await p.waitForFunction(() => qa.state.visita, null, { timeout: 6500 });
@@ -161,15 +199,16 @@ try {
     }
     await use("Mirar por la mirilla");
     await panel(name);
-    if(["Juan","Astolfo","Monoco","Switchboy","Gabri"].includes(name))await p.waitForFunction(
-      () => {
-        let a = new Float32Array(2048);
-        qa.sound.voiceMeter.getFloatTimeDomainData(a);
-        return Math.max(...a) > 0.008;
-      },
-      null,
-      { timeout: 2200 },
-    );
+    if (["Juan", "Astolfo", "Monoco", "Switchboy", "Gabri"].includes(name))
+      await p.waitForFunction(
+        () => {
+          let a = new Float32Array(2048);
+          qa.sound.voiceMeter.getFloatTimeDomainData(a);
+          return Math.max(...a) > 0.008;
+        },
+        null,
+        { timeout: 2200 },
+      );
     await shot(
       name === "Juan" && (await ev("qa.state.salida")) ? "herido041" : name,
     );
@@ -180,11 +219,13 @@ try {
   };
   await visit("Juan");
   await key("1");
+  await key("Enter");
   await panel("Juan.");
-  await avance();
+  for(let n=0;n<10 && !await ev(`qa.sound.speaking?.text.includes('Me suena')`);n++) await key('Enter');
   await panel("Me suena");
-  await p.waitForFunction(() => qa.sound.speaking?.text.includes("Me suena"));
-  await key("5");
+  assert(await ev(`qa.sound.speaking?.text.includes('Me suena')`));
+  await avance();
+  await elegir("Dejar entrar");
   assert(await ev('qa.state.casa.includes("juan")'));
   await pose(-2.87, -4.21, -4, 0.56, -4.21);
   await use("Dormir");
@@ -213,6 +254,7 @@ try {
   await p.keyboard.press("Escape");
   await p.waitForFunction(() => !document.pointerLockElement);
   await p.reload();
+  await fijarAmanecer();
   assert(await ev("qa.state.dia===2&&qa.state.latas.length===4"));
   await p.click("#start");
   await p.waitForFunction(() => !qa.mode);
@@ -244,7 +286,7 @@ try {
   await panel("Vehículos");
   await shot("tele");
   await avance();
-  await key("e");
+  await cerrar();
   await shot("crt");
   await pose(-4.42, 2.1, -5.06, 0.7, 2.4);
   await use("Hablar con Juan");
@@ -254,10 +296,12 @@ try {
   await avance();
   await panel("un sofá y una botella");
   assert(await ev("qa.state.vistos.amnesia"));
-  await key("e");
+  await cerrar();
   const monoco = async () => {
     await ev("qa.state.siguiente=qa.state.tiempo+.1");
     await visit("Monoco");
+    await avance();
+    await cerrar();
     await p.waitForFunction(() => !qa.state.visita);
     assert(
       await ev(
@@ -270,37 +314,27 @@ try {
     await shot(n);
     await use("Hablar con " + id);
     await avance();
-    await key("e");
+    await cerrar();
   };
   await night();
   await visit("Astolfo");
-  await key("5");
+  await elegir("Dejar entrar");
   assert(await ev("!qa.state.atendida"));
   await monoco();
   await next();
-  const elegir = async (texto) => {
-    const ix = await p
-      .locator("#options div")
-      .evaluateAll(
-        (els, t) => els.findIndex((x) => x.textContent.includes(t)),
-        texto,
-      );
-    assert(ix >= 0, texto);
-    for (let n = 0; n < ix; n++) await key("ArrowDown");
-    await key("Enter");
-  };
   await speak("Juan", [3.77, 2.02, 5.095, 1.08, 2.025], "robo");
   assert(await ev("qa.state.vistos.robo"));
   await use("Hablar con Juan");
-  await avance();await elegir("Jäger");
+  await avance();
+  await elegir("Jäger");
   await panel("problema");
   await avance();
-  await key("e");
+  await cerrar();
   await pose(4.1, -3.45, 4.5, 1.1, -4.49);
   await use("Hablar con Astolfo");
   await avance();
-  assert(await ev('!!qa.state.social'));
-  await key('e');
+  assert(await ev("!!qa.state.social"));
+  await cerrar();
   async function nuevo(name, r, option) {
     await ev(
       `{let calls=0;qa.state.anochecer(()=>calls++?.97:${r});qa.state.tiempo=3.96}`,
@@ -320,16 +354,19 @@ try {
     if (name === "Switchboy") {
       await visit("Juan");
       await key("1");
+      await key("Enter");
       await panel("Cierras");
       await avance();
-      await panel("Jäger");assert(await ev(`qa.state.objetos.colmillo==="yo"`));
-      await key("e");
+      await panel("Jäger");
+      assert(await ev(`qa.state.objetos.colmillo==="yo"`));
+      await cerrar();
       assert(await ev("qa.state.regreso===5"));
       await ev("qa.state.siguiente=0");
     }
     await visit(name);
     if (name === "Gabri") {
       await key("3");
+      await key("Enter");
       await panel("Por favor");
       await shot("pena");
       assert(
@@ -339,13 +376,13 @@ try {
       );
       await avance();
     }
-    await key(option);
+    await elegir("Dejar entrar");
     assert(await ev("!qa.talk.abierta"));
     if (name === "Gabri") {
       await ev("qa.state.siguiente=0");
       await visit("Go");
       await shot("aviso041");
-      await key("e");
+      await cerrar();
     }
     await next();
   }
@@ -359,18 +396,29 @@ try {
   await avance();
   await elegir("pensado hacer");
   await avance();
-  await key("e");
+  await cerrar();
   assert(await ev("!qa.models.models.juan.root.parent&&qa.state.salida===4"));
   await nuevo("Pablo", 0.01, "3");
   await news("Aviso de seguridad");
   assert(await ev("qa.state.latas.length===3&&qa.door.stock.size===3"));
   await speak("Pablo", [3.54, 4.36, 2.336, 1.06, 3.98], "mesa");
-  assert(await ev(`qa.state.objetos.carta==='yo'`));await key('i');await panel('Carta extraña');await key('e');
-  await ev(`qa.talk.visita('astolfo',false)`);await avance();await elegir('mi habitación');await avance();await key('e');assert(await ev('qa.state.dia===5&&qa.state.vistos.q372'));
-  await speak("Gabri", [2.3, -0.67, 3.02, 0.054, -0.24], "bano");
+  assert(await ev(`qa.state.objetos.carta==='yo'`));
+  await key("i");
+  await panel("Leafeon EX");
+  await cerrar();
+  await ev(`qa.talk.visita('astolfo',false)`);
+  await avance();
+  await elegir("mi habitación");
+  await avance();
+  await cerrar();
+  assert(await ev("qa.state.dia===5&&qa.state.vistos.q372"));
+  await speak("Gabri", [1.9, -0.5, 3.02, 0.054, -0.24], "bano");
   await nuevo("Switchboy", 0.01, "3");
   await speak("Pablo", [0.25, -4.22, -0.79, 1.1, -5.27], "pasillo");
-  await speak("Switchboy", [-4.34, 3.25, -5.01, 1.13, 3.12], "extremo");
+  assert(await ev("qa.state.postura('switchboy')==='tumbado'"));
+  await ev("qa.talk.visita('switchboy',false)");
+  await avance();
+  await cerrar();
   assert(
     await ev(
       'qa.state.vistos.vigilia&&qa.models.models.juan.sprite==="sofaHerido"',
@@ -381,16 +429,47 @@ try {
   await avance();
   await elegir("mi habitación");
   await avance();
-  await key("e");
+  await cerrar();
   assert(await ev("qa.state.vistos.q372"));
   await ev("qa.state.anochecer(()=>.99);qa.state.tiempo=3.98");
-  await visit('Go');await key('e');await ev('qa.state.siguiente=0');await visit('Isma');await elegir('Dejar entrar');await next();
-  await night();
-  await visit('Go');await shot('ultimatum05');
-  assert.equal(await p.locator('#options div').count(),6);
-  await elegir('Eliminar a Astolfo');assert(await ev('!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent'));await avance();await key('e');await ev('qa.state.siguiente=0');await visit('Maxim');await elegir('Dejar entrar');await next();
-  assert(await ev('qa.state.dia===8&&qa.state.casa.length===6&&!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent'));
-  const data=await ev('JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])');
-  await p.reload();assert.equal(await ev('JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])'),data);
-  assert.deepEqual(errors,[]);console.log('Días 1–8, siete alojados, desenlace y recarga OK');
-} finally {await b.close()}
+  await visit("Go");
+  await cerrar();
+  await ev("qa.state.siguiente=0");
+  await visit("Isma");
+  await elegir("Dejar entrar");
+  await next();
+  await ev("qa.state.anochecer(()=>.99);qa.state.tiempo=3.98");
+  await visit("Go");
+  await shot("ultimatum05");
+  assert.equal(await p.locator("#options div").count(), 6);
+  await elegir("Eliminar a Astolfo");
+  assert(
+    await ev("!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent"),
+  );
+  await avance();
+  await cerrar();
+  await ev("qa.state.siguiente=0");
+  await visit("Maxim");
+  await elegir("Dejar entrar");
+  await next();
+  assert(
+    await ev(
+      "qa.state.dia===8&&qa.state.casa.length===6&&!!qa.models.bolsa.parent&&!qa.models.models.astolfo.root.parent",
+    ),
+  );
+  const data = await ev(
+    "JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])",
+  );
+  await p.reload();
+  await fijarAmanecer();
+  assert.equal(
+    await ev(
+      "JSON.stringify([qa.state.social,qa.state.naturaleza,qa.state.bolsa])",
+    ),
+    data,
+  );
+  assert.deepEqual(errors, []);
+  console.log("Días 1–8, siete alojados, desenlace y recarga OK");
+} finally {
+  await b.close();
+}

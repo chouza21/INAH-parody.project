@@ -1,3 +1,4 @@
+import { banco06 as b06 } from "./banco06.js";
 import {
   recuerdos,
   visitas,
@@ -175,7 +176,7 @@ export function investigar(s, id, opciones, fuera = false) {
     } else if (banco[id + i]) opciones.push([q, () => banco[id + i], id + i]);
   });
 }
-function nuevos(s, id) {
+export function nuevos(s, id) {
   const pref = {
     isma: "I",
     maxim: s.vino ? "MC" : "M",
@@ -194,7 +195,7 @@ function nuevos(s, id) {
   return Object.entries(data)
     .filter(([k, t]) => {
       if (
-        Object.keys(personas).some(
+        Object.keys(s.naturaleza).some(
           (i) =>
             i !== id &&
             i !== "gojo" &&
@@ -249,7 +250,7 @@ function nuevos(s, id) {
       lineas: habla(id, t),
     }));
 }
-function individual(s, id) {
+export function individual(s, id) {
   const anteriores = disponibles(s, temas[id]);
   const recientes = nuevos(s, id);
   const a = anteriores.find((r) => !s.vistos[r.k]);
@@ -315,49 +316,129 @@ function compatibles(s) {
     },
   );
 }
-const clavePareja = (r) => [...r.participantes].sort().join(":");
-export function generarSocial(s, rng = Math.random, probabilidad = 0.6) {
-  if (s.social?.dia === s.dia || s.diaSocial === s.dia) return;
+const grupos06 = Object.entries(b06).filter(([k]) =>
+  /^(MX09[4-9]|MX100|MF\d+|1[67]\.[345]|18\.1|20\.3|23\.3)$/.test(k),
+);
+for (const [i, start, end] of [
+  [1, 0, 4],
+  [2, 4, 9],
+  [3, 9, 15],
+  [4, 15, 20],
+  [5, 20, 24],
+])
+  grupos06.push(["got" + i, b06["14.4"].slice(start, end)]);
+const grupos = grupos06.map(([k, lineas]) => ({
+  k,
+  lineas:
+    k === "20.3"
+      ? [
+          {
+            id: "relato",
+            text: "Pablo acusa a Gabri de robarle una cerveza. Gabri le pide pruebas.",
+          },
+          {
+            id: "relato",
+            text: "Tras discutir sobre horarios, huellas y el color de la lata, Pablo mira su papelera.",
+          },
+          {
+            id: "relato",
+            text: "Allí está la lata. Ahora recuerda habérsela bebido él mismo.",
+          },
+          ...lineas,
+        ]
+      : lineas,
+  participantes: [...new Set(lineas.map((l) => l.id))],
+}));
+function candidatas(s) {
+  const v = s.seis;
+  return [
+    ...compatibles(s),
+    ...grupos.filter(({ k, participantes }) => {
+      if (!participantes.every((id) => s.apto(id))) return false;
+      if (k === "18.1") return !v.frolop;
+      if (k.startsWith("MF") && (!v.frolop || v.frolop >= s.dia)) return false;
+      if (["MF05", "MX096", "MX097"].includes(k) && !s.vino) return false;
+      if (k === "MF08" && s.precio !== 150) return false;
+      if (k.startsWith("got") && !v.gotica) return false;
+      if (
+        k === "23.3" &&
+        (s.postura("juan") !== "fregadero" ||
+          !["movil", "obra"].includes(s.postura("gabri")))
+      )
+        return false;
+      if (
+        ["MX098", "MX099", "MF08", "got5"].includes(k) &&
+        s.objetos.switch === "yo"
+      )
+        return false;
+      return true;
+    }),
+  ].filter((r) => !s.vistos[r.k]);
+}
+export function generarSocial(s, rng = Math.random) {
+  const v = s.seis;
+  const pool = candidatas(s);
+  const agenda = v.agenda.filter(
+    (r) => r.dia === s.dia && pool.some((x) => x.k === r.k),
+  );
+  const add = (r) => {
+    if (r && !agenda.some((i) => i.k === r.k))
+      agenda.push({ k: r.k, dia: s.dia, participantes: [...r.participantes] });
+  };
+  if (v.agendaDia !== s.dia) {
+    v.agendaDia = s.dia;
+    v.cubiertos = [];
+  }
+  add(pool.find((r) => r.k === "18.1"));
+  if (s.social?.dia === s.dia && !s.social.escuchada)
+    add(pool.find((r) => r.k === s.social.k));
+  const cubiertos = new Set([
+    ...v.cubiertos,
+    ...agenda.flatMap((r) => r.participantes),
+  ]);
+  for (const id of s.casa) {
+    if (cubiertos.has(id)) continue;
+    const a = pool.filter((r) => r.participantes.includes(id));
+    if (!a.length) continue;
+    const recientes = a.filter((r) => grupos.some((g) => g.k === r.k));
+    const elecciones = recientes.length && rng() < 0.66 ? recientes : a;
+    const r = elecciones[Math.floor(rng() * elecciones.length)];
+    add(r);
+    r.participantes.forEach((i) => cubiertos.add(i));
+  }
+  agenda.sort((a, b) => Number(b.k === "18.1") - Number(a.k === "18.1"));
+  v.agenda = agenda;
   s.diaSocial = s.dia;
-  s.social = null;
-  if (s.dia < 3 || (s.dia > 3 && rng() >= probabilidad)) return;
-  const disponiblesHoy = compatibles(s);
-  if (!disponiblesHoy.length) return;
-  const otras = disponiblesHoy.filter(
-    (r) => clavePareja(r) !== s.parejaAnterior,
-  );
-  const opciones = otras.length ? otras : disponiblesHoy;
-  const ineditas = opciones.filter((r) => !s.vistos[r.k]);
-  const elegir = (a) => a[Math.floor(rng() * a.length)];
-  const candidatas = ineditas.length ? ineditas : opciones;
-  // Sortear la pareja primero evita que las 50 escenas de Juan y Astolfo dominen.
-  const pareja = elegir([...new Set(candidatas.map(clavePareja))]);
-  const { k, participantes } = elegir(
-    candidatas.filter((r) => clavePareja(r) === pareja),
-  );
-  s.social = { dia: s.dia, k, participantes: [...participantes] };
-  s.parejaAnterior = pareja;
+  s.social = agenda[0] ?? null;
+}
+export function socialesHoy(s) {
+  const pool = candidatas(s);
+  return s.seis.agenda
+    .map((a) => pool.find((r) => r.k === a.k))
+    .filter(Boolean);
 }
 export function espontanea(s) {
-  if (s.social?.dia === s.dia && !s.social.escuchada)
-    return compatibles(s).find((r) => r.k === s.social.k);
+  return socialesHoy(s)[0];
+}
+export function completarSocial(s, k) {
+  let v = s.seis;
+  const r = v.agenda.find((r) => r.k === k);
+  if (!r) return;
+  if (k === "18.1") v.frolop = s.dia;
+  v.cubiertos = [...new Set([...(v.cubiertos || []), ...r.participantes])];
+  v.agenda = v.agenda.filter((r) => r.k !== k);
+  s.social = v.agenda[0] ?? null;
 }
 export function ampliar(s, id, opciones) {
   const add = (q, k) => opciones.push([q, () => banco[k], k]);
-  if (
-    s.social?.dia === s.dia &&
-    !s.social.escuchada &&
-    s.social.participantes.includes(id)
-  ) {
-    const escena = compatibles(s).find((r) => r.k === s.social.k);
-    if (escena)
+  for (const escena of socialesHoy(s))
+    if (escena.participantes.includes(id))
       opciones.push([
         "Escuchar a " +
           escena.participantes.map((i) => personas[i].nombre).join(" y "),
         () => escena.lineas,
         escena.k,
       ]);
-  }
   if (id === "juan" && s.dia >= 4 && !s.salida)
     add("¿Qué tienes pensado hacer?", "partir");
   if (id === "astolfo" && s.vistos.vigilia)

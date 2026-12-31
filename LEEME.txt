@@ -1,12 +1,12 @@
-LA CASA    /    0.5.3 — LA DESCONFIANZA
+LA CASA    /    0.6 — MORÍ, PERO SOBREVIVÍ
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
-WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: interactuar o cerrar. Esc: pausa.
+WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: iniciar una interacción. Esc: pausa.
 N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N. La cerveza solo modifica la energía.
-Diálogos: E, Espacio o Intro avanzan durante una secuencia. Al aparecer las opciones, pulsa el número de la opción o usa las flechas arriba/abajo e Intro. E permite salir salvo durante el ultimátum.
+E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. Cuéntame más: naranja si es nuevo, amarillo si quedan historias, gris si se han agotado.
 
 Sal del dormitorio y gira a la derecha. El salón está a tu derecha, la cocina a tu izquierda y la entrada al fondo. Apunta a la pantalla de la tele para ver las noticias. Cuando llamen, apunta a la puerta y pulsa E. Los huéspedes admitidos pueden conversar a partir de la mañana siguiente.
 
