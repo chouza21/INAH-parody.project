@@ -1,6 +1,6 @@
-LA CASA    /    0.5.2 — LA DESCONFIANZA
+LA CASA    /    0.5.3 — LA DESCONFIANZA
 
-Descomprime el ZIP completo y abre index.html en un navegador de escritorio con WebGL 2, por ejemplo Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
+Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
@@ -23,6 +23,6 @@ Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cu
 
 Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
 
-Esc abre los ajustes de voces y música. Los temas son originales y se generan localmente. Parte del doblaje es provisional.
+Esc abre los ajustes de voces y música. Isma tiene voz propia en todos sus diálogos. Parte del doblaje de otros personajes es provisional.
 
 Desarrollo: Node 22.15+, npm ci, npm run build, npm test (Chromium o Edge). La partida se guarda en el navegador; conserva la ruta de index.html y el perfil si actualizas.

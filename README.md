@@ -1,6 +1,6 @@
-# La Casa · 0.5.2 — La desconfianza
+# La Casa · 0.5.3 — La desconfianza
 
-Extrae la carpeta completa y abre `index.html`. [Guía y controles](LEEME.txt).
+Extrae el ZIP completo y abre `index.html` desde la carpeta extraída. No abras el HTML desde la vista previa del ZIP ni lo muevas separado de `juego.js` y `local-media/`. [Guía y controles](LEEME.txt).
 
 El televisor muestra el titular diario. La nevera indica el número de latas y beber no cambia la hora. Pulsa **E** para avanzar frase a frase. Cuando aparezcan las opciones usa números o flechas e Intro. **N** adelanta la noche.
 
@@ -15,6 +15,6 @@ Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cu
 
 Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
 
-Esc abre los ajustes de voces y música. Los temas son originales y se generan localmente. Parte del doblaje es provisional.
+Esc abre los ajustes de voces y música. La voz de Isma está incluida para todos sus diálogos, sin conexión. Parte del doblaje de otros personajes es provisional.
 
 Desarrollo: Node 22.15+, npm ci, npm run build, npm test (Chromium o Edge). La partida se guarda en el navegador; conserva la ruta de index.html y el perfil si actualizas.

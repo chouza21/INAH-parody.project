@@ -93,7 +93,9 @@ try {
   });
   assert.equal(await ev("qa.state.latas.length"), 12);
   await hablar("pablo");
-  await p.waitForFunction(() => qa.sound.loop && qa.sound.escena === "pablo");
+  await p.waitForFunction(
+    () => qa.sound.escena === "pablo" && qa.sound.pista?.loop && qa.sound.pista.currentTime > 0,
+  );
   assert(await ev(`qa.state.objetos.carta==='yo'`));
   await opcion("Enseñarle el colmillo");
   await opcion("Entregar");

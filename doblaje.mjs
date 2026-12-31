@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 const base = "local-media/";
 const lista = JSON.parse(
   readFileSync(base + "voces-provisionales.json", "utf8"),
-);
+).filter(({ id }) => id !== "isma"); // Isma usa doblaje-isma.py y se aplica en un único lote.
 const [id, n, ...rest] = process.argv.slice(2);
 const limite = Number(n ?? 0);
 if (

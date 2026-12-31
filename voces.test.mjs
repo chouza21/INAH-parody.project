@@ -1,21 +1,25 @@
 import { banco } from "./src/archivo.js";
+import { sociales } from "./src/sociales.js";
 import { guion } from "./src/guion.js";
 import { escenas, extras, textos } from "./src/extra.js";
 import { habla } from "./src/investigacion.js";
 import { noticias, personas } from "./src/dialogos.js";
 import { frases } from "./src/frases.mjs";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 globalThis.window = {};
 await import("./local-media/voces.js");
 const v = window.locuciones;
 const faltan = new Set();
+const isma = new Set(Object.keys(v).filter((k) => k.startsWith("isma|")));
 function check({ id, text }) {
   if (text === "..." || text === "…") return; // Pausa sin locución.
   const k = id + "|" + text;
+  if (id === "isma") isma.add(k);
   if (!v[k] && !v[text]) faltan.add(k);
 }
-for (const bank of [banco, guion, escenas])
+for (const bank of [banco, guion, escenas, sociales])
   for (const line of Object.values(bank).flat())
     check(line.id === "presentador" ? { ...line, id: "presentador" } : line);
 for (const [k, t] of Object.entries(extras))
@@ -107,3 +111,26 @@ console.log(
   [...faltan].slice(0, 20),
 );
 assert.equal(faltan.size, 0);
+
+let doblajeIsma;
+try {
+  doblajeIsma = JSON.parse(readFileSync("local-media/voces-isma.json"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const vozIsma = "Aco2zHt3sz52xlzIZYPt";
+const pendientesIsma = rev.filter(({ id }) => id === "isma");
+if (pendientesIsma.length) {
+  assert(!process.argv.includes("--isma-completo"), "Falta la voz de ElevenLabs de Isma");
+  assert(pendientesIsma.every(({ voice }) => voice === vozIsma));
+  assert.deepEqual(new Set(pendientesIsma.map(({ text }) => "isma|" + text)), isma);
+} else {
+  assert.equal(doblajeIsma?.voice, vozIsma, "Falta la voz de ElevenLabs de Isma");
+  for (const k of isma) {
+    const clip = Buffer.from(v[k] ?? "", "base64");
+    assert.equal(clip.subarray(0, 4).toString(), "OggS", k);
+    assert.equal(createHash("sha256").update(clip).digest("hex"), doblajeIsma.clips[k], k);
+  }
+  assert.equal(Object.keys(doblajeIsma.clips).length, isma.size);
+  console.log(`Isma: ${isma.size} locuciones de ElevenLabs verificadas`);
+}
