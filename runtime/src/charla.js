@@ -1,0 +1,555 @@
+import { espontanea } from "./relatos.js";
+import { objetos } from "./economia.js";
+import { textos } from "./extra.js";
+import { habla } from "./investigacion.js";
+import { banco } from "./archivo.js";
+import { encuentro } from "./encuentros.js";
+import { frases } from "./frases.mjs";
+import { personas, noticias } from "./dialogos.js";
+import { exterior } from "./figuras.js";
+import { plan06 } from "./seis.js";
+import { alertaPablo, noticias062 } from "./historia062.js";
+import { entradaIsma063, puyasIsma063, egoIsma063, rimaIsma, misionesPendientes063 } from "./capitulo063.mjs";
+const $ = (id) => document.getElementById(id);
+export function charla(s, renderer, guardar, modelos, sound) {
+  const mirilla = exterior();
+  const aviso = document.createElement("div");
+  aviso.id = "avisoCharla";
+  aviso.setAttribute("role", "status");
+  $("options").before(aviso);
+  let opciones = [],
+    voz = null,
+    fuera = false,
+    indice = 0,
+    cola = [],
+    paso = 0,
+    titulo = "",
+    tv = false,
+    alTerminar = null;
+  const irse = ["Irse", cerrar];
+  function nombreUI(id) {
+    $("who").replaceChildren(personas[id]?.nombre ?? id);
+    if (id === "pablo") {
+      const nota=document.createElement("small");
+      nota.className = "yapping062";
+      nota.textContent = " " + alertaPablo;
+      $("who").append(nota);
+    }
+  }
+  function retrato(key, replica = false) {
+    if (voz === "gojo" && s.dia >= 6) key = "serio";
+    if (voz === "juan" && s.salida) key = "juanHerido";
+    modelos.puerta(voz, key, replica);
+    $("portrait").src = mirilla(renderer, voz);
+  }
+  function completar(k) {
+    if (!k) return;
+    s.completar(k);
+    const grupo = k.match(/^([A-Z]+)\d+$/)?.[1];
+    if (grupo) s.veces[grupo] = (s.veces[grupo] || 0) + 1;
+    if (k === "carta")
+      $("channel").textContent = "▤  Leafeon EX recibida  ·  I para ver";
+    if (k.startsWith("pago:"))
+      $("channel").textContent = "Aportación recibida  ·  $" + s.dinero;
+  }
+  function mostrar() {
+    const f = cola[paso];
+    if (tv && f.id !== "protagonista") $("who").textContent = titulo;
+    else nombreUI(f.id);
+    $("line").textContent = f.text;
+    $("line").scrollTop = 0;
+    sound.speak(f.text, f.id === 'doble' ? 'juan' : f.id);
+    if (!tv && !fuera && f.id === voz) modelos.habla(voz, true, f.expresion);
+    listar();
+  }
+  // La última frase también debe confirmarse. Un menú nunca comparte la
+  // pulsación que termina la secuencia ni se activa por un temporizador.
+  function avanzar() {
+    if (paso < cola.length) return mostrar();
+    const resolver = alTerminar;
+    alTerminar = null;
+    cola = [];
+    paso = 0;
+    sound.stopVoice();
+    resolver();
+    if (!$("talk").hidden) listar();
+  }
+  function secuencia(t, resolver) {
+    aviso.textContent = "";
+    indice = 0;
+    alTerminar = resolver;
+    cola = frases(voz, t ?? []).map((l) => ({
+      ...l,
+      text:
+        l.literal === true || l.text.startsWith("Inicialmente")
+          ? l.text
+          : l.text.replace(/250(?= dólares)/g, String(s.precio)),
+    }));
+    if (s.objetos.switch === "yo")
+      cola = cola.map((l) =>
+        l.literal !== true &&
+        l.id === "switchboy" &&
+        /vender|interesa una Switch|comprarme|te interesa la Switch|te puedo guardar/i.test(
+          l.text,
+        )
+          ? { id: l.id, text: textos.vendida[1] }
+          : l,
+      );
+    paso = 0;
+    avanzar();
+  }
+  function cerrar() {
+    $("portrait").removeAttribute("src");
+    modelos.salida();
+    sound.stopVoice();
+    if (voz && !fuera) modelos.habla(voz, false);
+    voz = null;
+    fuera = tv = false;
+    opciones = [];
+    $("talk").hidden = true;
+    $("hud").hidden = false;
+    guardar();
+  }
+  function montar(tipo, canal, nombre, texto) {
+    $("hud").hidden = true;
+    $("talk").hidden = false;
+    $("talk").className = tipo;
+    $("channel").textContent = canal;
+    $("who").textContent = nombre;
+    $("line").textContent = texto;
+    $("line").scrollTop = 0;
+    opciones = [];
+    indice = 0;
+    aviso.textContent = "";
+  }
+  function listar() {
+    const lista = $("options");
+    lista.replaceChildren();
+    lista.toggleAttribute("data-menu", !alTerminar);
+    if (alTerminar) {
+      lista.textContent = `${paso + 1} / ${cola.length}    ·    Enter   Continuar`;
+      lista.parentElement.scrollTop = 0;
+      return;
+    }
+    let n = 0;
+    opciones.forEach(([q, , color, mas, importante], i) => {
+      const o = document.createElement("div");
+      if (mas) o.classList.add("mas");
+      if (color) o.classList.add(color);
+      if (importante) o.classList.add("importante");
+      if (i === indice) o.classList.add("sel");
+      o.textContent = mas ? q.toLocaleUpperCase("es") : `${++n <= 9 ? n : "·"}　${q}`;
+      lista.append(o);
+    });
+    if (!indice) {
+      lista.scrollTop = 0;
+      lista.parentElement.scrollTop = 0;
+    } else lista.children[indice]?.scrollIntoView({ block: "nearest" });
+  }
+  function finalizar() {
+    opciones = [irse];
+  }
+  function noticiasTV() {
+    if (s.novedades062?.tele && s.vistos.boletin) {
+      montar("tv", "CANAL 6 / SIN SEÑAL", "La tele está rota", "Una grieta atraviesa el cristal. El mando no responde.");
+      finalizar();
+      listar();
+      return;
+    }
+    let [titular, texto] =
+      noticias[Math.min(s.emision() - 1, noticias.length - 1)];
+    montar(
+      "tv",
+      s.emision() !== s.dia
+        ? "● CANAL 6   /   ARCHIVO   ·   DÍA 3"
+        : `● CANAL 6   /   LOCAL   ·   DÍA ${s.dia}`,
+      titular,
+      texto,
+    );
+    tv = true;
+    titulo = $("who").textContent;
+    const boletin = s.emision() === 3;
+    secuencia(boletin ? [...banco.boletin, ...noticias062] : frases("presentador",texto), () => {
+      if (boletin) {
+        completar("boletin");
+        guardar();
+      }
+      finalizar();
+    });
+  }
+  function preparar(id, porche, refrescar = false) {
+    // encuentro cuenta visitas. Consultar solo las opciones no es otra visita.
+    const vista = refrescar
+      ? Object.assign(Object.create(s), { veces: { ...s.veces } })
+      : s;
+    return (
+      plan06(s, id, porche, null) ??
+      plan06(s, id, porche, encuentro(vista, id, porche))
+    );
+  }
+  function visita(id, porche = false) {
+    if (!porche && !s.apto(id)) return;
+    iniciar(preparar(id, porche), id, porche);
+  }
+  function iniciar(plan, id = voz, porche = fuera) {
+    id = plan.id ?? id;
+    porche = plan.porche ?? porche;
+    if (voz && !fuera && (porche || voz !== id)) modelos.habla(voz, false);
+    if (fuera && !porche) {
+      modelos.salida();
+      $("portrait").removeAttribute("src");
+    }
+    tv = false;
+    voz = id;
+    fuera = porche;
+    if (porche) retrato();
+    else modelos.habla(id, true);
+    montar(
+      porche ? "porche" : "casa",
+      porche ? "Mirilla   /   Noche " + s.dia : "En casa   /   Día " + s.dia,
+      personas[id].nombre,
+      "",
+    );
+    if (!porche && id === "switchboy" && s.objetos.switch !== "yo")
+      $("channel").textContent += `   ·   $${s.dinero} / $${s.precio}`;
+    const saludoIsma = id === 'isma' && porche && !s.vistos.perfilIsma063;
+    const inicio = saludoIsma ? [{id:'isma',text:entradaIsma063},...frases(id,plan.inicio)] : plan.inicio;
+    secuencia(inicio, () => {
+      if (saludoIsma) s.vistos.perfilIsma063 = true;
+      completar(plan.previo);
+      completar(plan.evento);
+      if (plan.onInicio) {
+        plan.onInicio();
+        modelos.place();
+      }
+      const cambio = plan.previo || plan.evento || plan.onInicio;
+      if (cambio || saludoIsma) guardar();
+      if (!plan.exclusivo && intercambio(plan.evento)) return;
+      menu(cambio && !plan.exclusivo ? preparar(voz, fuera, true) : plan);
+    });
+  }
+  function intercambio(k) {
+    if (k !== "oferta" && k !== "examen") return false;
+    const carta = k === "oferta",
+      obj = carta ? "carta" : "colmillo",
+      nombre = carta ? "la carta" : "el colmillo";
+    opciones = [
+      [
+        "Entregar " + nombre,
+        () => {
+          secuencia(habla(voz, carta ? textos.canje : textos.estudio), () => {
+            if (s.entregar(obj)) {
+              guardar();
+              $("channel").textContent = carta
+                ? "Carta entregada  ·  Switch $" + s.precio
+                : "Colmillo entregado  ·  En investigación";
+            }
+            menu(preparar(voz, fuera, true));
+          });
+        },
+      ],
+      ["Conservar " + nombre, () => menu(preparar(voz, fuera, true))],
+      irse,
+    ];
+    return true;
+  }
+  function responder(plan, answer, k, meta, pregunta) {
+    if (fuera && !plan.exclusivo)
+      retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined, true);
+    const respuesta = answer();
+    const rep = s.veces.puyas063 ?? 0;
+    const replica = voz === 'isma' && pregunta && !["reforma063","capitulo2"].includes(k) && (!meta.mas || respuesta?.length);
+    const palabras = !replica ? respuesta : [
+      {id:'isma',text:rimaIsma(pregunta)},
+      ...(rep % 2 === 0 ? [{id:'isma',text:puyasIsma063[(rep/2)%puyasIsma063.length]}] : []),
+      ...frases('isma',respuesta),
+      ...(rep % 3 === 0 ? [{id:'isma',text:egoIsma063[(rep/3)%egoIsma063.length]}] : []),
+    ];
+    secuencia(palabras, () => {
+      if (replica) s.veces.puyas063 = rep + 1;
+      if (!plan.exclusivo && k === "comprar" && s.comprar())
+        $("channel").textContent = "Nintendo Switch recibida  ·  $" + s.dinero;
+      completar(k);
+      if (meta.fin) {
+        meta.fin();
+        modelos.place();
+      }
+      guardar();
+      if (meta.seguir) return iniciar(meta.seguir());
+      if (meta.salir) return cerrar();
+      if (!plan.exclusivo) {
+        if (k === "partir") {
+          opciones = [
+            [
+              "Irse",
+              () => {
+                s.salir();
+                modelos.place();
+                cerrar();
+              },
+            ],
+          ];
+          return;
+        }
+        if (intercambio(k)) return;
+      }
+      menu(preparar(voz, fuera, true));
+      if (meta.aviso) aviso.textContent = meta.aviso;
+    });
+  }
+  function menu(plan) {
+    const id = voz,
+      porche = fuera;
+    opciones = [];
+    indice = 0;
+    aviso.textContent = plan.aviso || "";
+    const temas = [], importantes = [];
+    for (const [q, answer, key, meta = {}] of plan.opciones) {
+      const mas = meta.mas ?? /^Cuéntame (algo )?más/i.test(q);
+      const k =
+        (typeof key === "function" ? key() : key) ??
+        (meta.salir ? null : `tema:${id}:${porche ? "puerta" : "casa"}:${q}`);
+      if (
+        !plan.exclusivo &&
+        id === "switchboy" &&
+        !mas &&
+        /^S\d+$/.test(k) &&
+        s.vistos[k]
+      )
+        continue;
+      const aportacion = k?.startsWith("pago:");
+      const importante = meta.importante ?? ["partir", "comprar", "oferta", "examen", "origenDoble", "bosqueDoble", "colmilloDoble"].includes(k);
+      const color = aportacion ? "verde" : importante ? "amarillo" :
+        meta.color ?? (meta.salir ? null : s.vistos[k] ? "gris" : "naranja");
+      const item = [q, () => responder(plan, answer, k, meta, q), color, mas, importante];
+      if (mas) temas.push(item);
+      else if (importante) importantes.push(item);
+      else opciones.push(item);
+    }
+    if (temas.length && temas.every(o => o[2] === "gris") && !plan.aviso)
+      aviso.textContent = "Has escuchado todas las conversaciones nuevas disponibles.";
+    opciones.unshift(...temas, ...importantes);
+    if (plan.exclusivo) return;
+    if (personas[id].breve) {
+      opciones = [
+        [
+          "Irse",
+          () => {
+            s.resolver(false);
+            modelos.place();
+            cerrar();
+          },
+        ],
+      ];
+      return;
+    }
+    if (porche && id === "gojo") {
+      if (s.decisiva()) {
+        opciones = [];
+        for (const target of s.casa) {
+          const name = personas[target].nombre;
+          opciones.push([
+            "Eliminar a " + name,
+            () => {
+              if (!s.decidir(target)) return;
+              guardar();
+              modelos.place();
+              $("talk").className = "sentencia";
+              $("channel").textContent = "Noche " + s.dia;
+              secuencia(
+                [
+                  { id: "relato", text: "Cierras la puerta y apagas la luz." },
+                  {
+                    id: "relato",
+                    text: `Cuando vuelve la luz, ${name} ya no respira.`,
+                  },
+                  {
+                    id: "gojo",
+                    text: "Ya está hecho. Ahora te toca vivir con ello.",
+                  },
+                ],
+                finalizar,
+              );
+            },
+          ]);
+        }
+      } else {
+        opciones.push([
+          "Irse",
+          () => {
+            s.resolver(false);
+            modelos.place();
+            cerrar();
+          },
+        ]);
+      }
+
+      return;
+    }
+    if (porche)
+      for (let aceptar of [true, false])
+        opciones.push([
+          aceptar ? "Dejar entrar" : "Negar la entrada",
+          () => {
+            if (id === "juan" && s.salida && aceptar) {
+              $("talk").className = "tv";
+
+              return secuencia(
+                [
+                  {
+                    id: "relato",
+                    text: "Cierras con llave y le ayudas a sentarse. La manga está empapada.",
+                  },
+                  {
+                    id: "relato",
+                    text: "Le limpias el brazo y lo vendas. Por fin deja de temblar.",
+                  },
+                  ...banco.ataque,
+                  ...habla("juan", textos.colmillo),
+                ],
+                () => {
+                  completar("regreso");
+                  s.resolver(true);
+                  s.vistos.ataque = true;
+                  $("channel").textContent = "◥  Colmillo extraño recibido";
+                  guardar();
+                  finalizar();
+                  modelos.place();
+                },
+              );
+            }
+            s.resolver(aceptar);
+            modelos.place();
+            cerrar();
+          },
+        ]);
+    opciones.push(irse);
+  }
+  function telefono() {
+    tv = false;
+    voz = null;
+    montar(
+      "tv",
+      "TELÉFONO   /   TIENDA COMARCAL",
+      "Reparto a domicilio",
+      `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas    ·    Munición: ${s.municion}\n\n6 cervezas · $2    /    2 balas · $12\nEntrega al despertar.${s.pedido ? " Cerveza en camino." : ""}${s.pedidoMunicion ? " Munición en camino." : ""}${s.capitulo063?.herramientas ? " Herramientas en camino." : ""}`,
+    );
+    if (!s.pedido && s.dinero >= 2)
+      opciones.push([
+        "Pedir 6 cervezas por $2",
+        () => {
+          if (s.pedir()) guardar();
+          telefono();
+        },
+      ]);
+    if (!s.pedidoMunicion && s.dinero >= 12)
+      opciones.push(["Pedir 2 balas por $12", () => {
+        if (s.pedirMunicion()) guardar();
+        telefono();
+      }]);
+    const obra = s.capitulo063;
+    if (obra?.oferta && !obra.entrega && !obra.herramientas && s.dinero >= 100)
+      opciones.push(["Pedir las herramientas de Isma por $100", () => {
+        if (s.pedirHerramientas063()) guardar();
+        telefono();
+      }]);
+    opciones.push(irse);
+    listar();
+  }
+  function inventario() {
+    tv = false;
+    voz = null;
+    const fichas = Object.entries(objetos)
+      .filter(([k]) => s.objetos[k] === "yo")
+      .map(
+        ([k, [icon, nombre, desc, dest]]) =>
+          `${icon}  ${nombre}\n${desc}${dest && k !== "carta" ? "  → " + personas[dest].nombre : ""}`,
+      );
+    montar(
+      "tv",
+      "INVENTARIO    /    $" + s.dinero,
+      "Objetos personales",
+      (fichas.join("\n\n") || "No llevas objetos.") +
+        `\n\nMunición: ${s.municion}${s.revolver ? " · Revólver" : ""}${s.pedidoMunicion ? " · Pedido en camino" : ""}` +
+        (s.capitulo063?.numero === 2 ? "\n\nCapítulo 2: La reforma. Isma se queda a vivir aquí." :
+         s.capitulo063 && s.novedades062?.movidos.length === 3 && !s.capitulo063.oferta ? (() => {
+           const siguen=misionesPendientes063(s);
+           return siguen.length ? "\n\nAntes de la reforma:\n"+siguen.join("\n") : "\n\nHabla con Isma sobre la reforma.";
+         })() : "") +
+        (s.pedido ? "\n\nPedido en camino · 6 cervezas" : "") +
+        (s.objetos.colmillo === "pablo"
+          ? "\nPablo está examinando el colmillo."
+          : "") +
+        (s.descuento && s.objetos.switch !== "yo"
+          ? "\nCarta entregada · Switch $" + s.precio
+          : ""),
+    );
+    finalizar();
+    listar();
+  }
+  return {
+    telefono,
+    inventario,
+    escuchar() {
+      const escena = espontanea(s);
+      if (!escena) return false;
+      tv = false;
+      fuera = false;
+      voz = escena.participantes[0];
+      montar("casa", "En casa   /   Conversación cercana", "", "");
+      secuencia(escena.lineas, () => {
+        completar(escena.k);
+        guardar();
+        finalizar();
+      });
+      return true;
+    },
+    get pendiente() {
+      return !!alTerminar;
+    },
+    get voz() {
+      return voz;
+    },
+    mensaje063(id, texto) {
+      tv = fuera = false;
+      voz = id;
+      montar("casa", "En casa / Noche " + s.dia, personas[id].nombre, "");
+      secuencia([{id,text:texto}], finalizar);
+    },
+    noticiasTV,
+    visita,
+    get abierta() {
+      return !$("talk").hidden;
+    },
+    tick() {},
+    key(k) {
+      if (k === "PageDown" || k === "PageUp") {
+        const line = $("line");
+        line.scrollTop += (k === "PageDown" ? 1 : -1) * line.clientHeight * 0.8;
+        return;
+      }
+      const enter = k === "Enter" || k === "NumpadEnter";
+      if (alTerminar) {
+        if (enter) {
+          paso++;
+          avanzar();
+        }
+        return;
+      }
+      if (enter) return opciones[indice]?.[1]();
+      if (!opciones.length) return;
+      if (k === "ArrowDown" || k === "ArrowUp") {
+        indice =
+          (indice + (k === "ArrowDown" ? 1 : -1) + opciones.length) %
+          opciones.length;
+      } else {
+        const numero = k.match(/^(?:Digit|Numpad)([1-9])$/);
+        if (!numero) return;
+        const i = opciones.findIndex((op,i) => !op[3] && opciones.slice(0,i+1).filter(o=>!o[3]).length === Number(numero[1]));
+        if (!opciones[i]) return;
+        indice = i;
+      }
+      listar();
+    },
+  };
+}

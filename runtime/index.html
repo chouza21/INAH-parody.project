@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>La casa · 0.7.0-alpha.1</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #090909;
+      color: #f5e9cf;
+      font:
+        15px Georgia,
+        serif;
+      overflow: hidden;
+    }
+    canvas,
+    #shade,
+    #black,
+    #menu,
+    #hud {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    canvas {
+      z-index: -1;
+    }
+    #shade {
+      background: radial-gradient(
+        ellipse at center,
+        transparent 36%,
+        #130c0b38 76%,
+        #09060591
+      );
+      pointer-events: none;
+    }
+    #hud {
+      text-shadow: 0 2px 6px black;
+    }
+    #dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 100%;
+      width: 4px;
+      height: 4px;
+      background: ivory;
+      box-shadow: 0 0 3px #000;
+    }
+    #caption,
+    #notice {
+      position: absolute;
+      top: 56%;
+      text-align: center;
+      width: 100%;
+      font-size: 18px;
+    }
+    #notice {
+      top: 73%;
+      font-style: italic;
+    }
+    #vitals {
+      position: absolute;
+      bottom: 5%;
+      left: 4%;
+      font: 11px monospace;
+      letter-spacing: 2px;
+    }
+    #bar {
+      height: 3px;
+      background: #ffffff30;
+      margin-top: 8px;
+      width: 144px;
+    }
+    #energy {
+      height: 100%;
+      background: #dfbf84;
+    }
+    #black {
+      background: black;
+      pointer-events: none;
+    }
+    #menu {
+      background: linear-gradient(
+        90deg,
+        #090b0bf5,
+        #0b0c0dc9 32%,
+        #0d0a0626 80%
+      );
+      padding: 8vh 8vw;
+      overflow: auto;
+      align-content: center;
+    }
+    h1 {
+      font-size: clamp(48px, 8vw, 130px);
+      letter-spacing: -0.05em;
+      font-weight: 400;
+      margin: 12px 0 5vh;
+    }
+    small,
+    button {
+      font: 12px monospace;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: #dcbb84;
+    }
+    button {
+      cursor: pointer;
+      background: #130f0a66;
+      border: 1px solid #d5ab7299;
+      padding: 16px 27px;
+      color: ivory;
+    }
+    button:hover,
+    button:focus {
+      background: #dabb8b;
+      color: #221e17;
+    }
+    p {
+      line-height: 2;
+      color: #d4cbba;
+    }
+    #reset:not([hidden]) {
+      border: none;
+      background: none;
+      display: block;
+      padding: 18px 0;
+      color: #ccad81;
+      font-size: 10px;
+    }
+    #reset:hover {
+      color: white;
+    }
+    #talk:not([hidden]) {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      background: linear-gradient(transparent 25%, #070709aa);
+      padding: 4vh 5vw;
+      gap: 5vw;
+      overflow: auto;
+    }
+    #talk article {
+      background: #121313ef;
+      border-top: 2px solid #b78a54;
+      padding: clamp(12px, 2.4vw, 36px);
+      width: min(590px, 90vw);
+      box-shadow: 0 12px 64px #0009;
+      max-height: 91vh;
+      overflow: auto;
+    }
+    #talk h2 {
+      font: normal clamp(22px, 3vw, 39px) Georgia;
+      margin: 0.26em 0;
+    }
+    #line {
+      white-space: pre-line;
+      font-size: clamp(15px, 1.42vw, 22px);
+      line-height: 1.42;
+    }
+    #options {
+      max-height: 34vh;
+      overflow: auto;
+      scrollbar-color: #b78a54 #292421;
+      margin-top: 1em;
+      font: clamp(12px, 1vw, 17px)/1.8 monospace;
+      color: #e3c597;
+    }
+    #options[data-largo]::before {
+      content: "↑ ↓  Elegir   ·   Intro  Confirmar   ·   E  Salir";
+      display: block;
+      color: #9eb8b7;
+    }
+    #options b {
+      color: #92c9ae;
+      font-weight: 400;
+    }
+    #options div {
+      border-top: 1px solid #ffffff14;
+    }
+    #lens {
+      display: none;
+    }
+    .porche#talk {
+      background: radial-gradient(ellipse at left, #282424, #090a0b 68%);
+      align-items: center;
+    }
+    .porche #lens {
+      display: block;
+      position: relative;
+      width: min(36vw, 69vh);
+      aspect-ratio: 1;
+      border: 5px solid #513f2a;
+      border-radius: 100%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    #portrait {
+      width: 100%;
+      height: 100%;
+    }
+    #lens:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      box-shadow: inset 0 0 6vw 1.5vw #030404;
+      border-radius: 50%;
+    }
+    #talk.tv {
+      align-items: center;
+      background: #050609bd;
+    }
+    #talk.tv article {
+      background: repeating-linear-gradient(#14353d 0 2px, #183942 2px 4px);
+      border: 9px solid #242220;
+      border-radius: 31px;
+      color: #e6f4f3;
+      box-shadow: 0 0 85px #4baaba3d;
+    }
+    #talk.tv h2 {
+      border-bottom: 1px solid #91aba7;
+      padding-bottom: 0.3em;
+    }
+    #talk.tv #line {
+      font-family: system-ui;
+    }
+    #talk.tv small {
+      color: #acf1da;
+    }
+    #options .sel {
+      color: white;
+      background: #9c806438;
+    }
+    @media (max-width: 620px) {
+      .porche#talk {
+        flex-direction: column;
+        gap: 1vh;
+      }
+      .porche#talk article {
+        max-height: 64vh;
+      }
+      .porche #lens {
+        width: min(26vh, 42vw);
+      }
+    }
+    @media (min-width: 621px) {
+      #talk.casa {
+        justify-content: flex-end;
+        align-items: center;
+        padding: 3vw;
+        background: linear-gradient(90deg, transparent 25%, #07070999);
+      }
+      #talk.casa article {
+        width: min(48vw, 620px);
+      }
+    }
+    #talk.sentencia{background:#040405;animation:decision 1.2s ease-out}
+    @keyframes decision{from{color:black;filter:brightness(0)}to{filter:brightness(1)}}
+    #end:not([hidden]){position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:8vw;z-index:20;background:radial-gradient(ellipse at 50% 120%,#321e19,#090908 58%,#030302);overflow:auto}
+    #end h2{font:normal clamp(22px,3vw,48px) Georgia;max-width:24em;letter-spacing:.04em;color:#dbc7ab;line-height:1.35}
+    #end small{color:#c48a70;letter-spacing:.35em}
+    #end p{max-width:34em;margin:0 auto 2.5rem;color:#bea997;font-style:italic;line-height:1.6}
+    #again{justify-self:center}
+  </style>
+  <link rel="stylesheet" href="seis.css">
+  <div id="shade"></div>
+  <div id="hud" hidden>
+    <div
+      id="stock"
+      hidden
+      style="
+        position: absolute;
+        bottom: 5%;
+        right: 4%;
+        font: 13px monospace;
+        letter-spacing: 2px;
+        background: #151713ce;
+        padding: 10px;
+      "
+    ></div>
+    <div id="dot"></div>
+    <div id="caption"></div>
+    <div id="notice"></div>
+    <div id="encargo062"></div>
+    <div id="revolver061" hidden><svg viewBox="0 0 210 90" aria-hidden="true"><path fill="#4a494b" stroke="#aaa39a" stroke-width="2" d="M9 35H113L131 21H176L190 31L195 55L203 72L181 86L150 71L151 51L132 52L111 45H9Z"/><rect x="113" y="23" width="47" height="33" rx="8" fill="#29282a" stroke="#99918d" stroke-width="2"/><path fill="none" stroke="#5d5958" stroke-width="4" d="M137 52Q137 72 157 65"/></svg><span></span><progress max="1" value="0" hidden></progress></div>
+    <div id="vitals">
+      <span id="saldo" style="color:#e4bf87"></span> · I INVENTARIO<br/><br/><span id="day"></span> · ENERGÍA
+      <div id="chapter063"></div>
+      <div id="bar"><div id="energy"></div></div>
+    </div>
+  </div>
+  <section id="talk" hidden>
+    <div id="lens"><img id="portrait" alt="Mirilla" /></div>
+    <article>
+      <small id="channel"></small>
+      <h2 id="who"></h2>
+      <div id="line"></div>
+      <div id="options"></div>
+    </article>
+  </section>
+  <div id="black" style="opacity: 0"></div>
+  <div id="menu">
+    <small id="version">0.7.0-alpha.1　 /　 Previa de sprites</small>
+    <h1>La casa</h1>
+    <p>Vine al bosque para vivir solo. Hasta hace poco, funcionaba.</p>
+    <button id="start">Despertar</button>
+    <p>
+      W A S D　 Caminar　　 Ratón　 Mirar<br />E　 Interactuar　　 Mayús　 Paso
+      rápido<br />I　 Inventario<br/>N　 Esperar a la noche　　 Esc　 Pausa<br />↑ ↓　 Elegir　　 Enter　 Continuar / confirmar<br>Para salir, elige Irse y pulsa Enter
+    </p>
+    <button id="reset" hidden>Nueva partida</button>
+  </div>
+  <section id="end" hidden>
+    <small id="lastnight"></small>
+    <h2 id="endTitle">GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA</h2>
+    <p id="endDetail">Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.</p>
+    <button id="retryDay">Reintentar el día</button>
+    <button id="again">Empezar de nuevo</button>
+  </section>
+  <script src="local-media/sprites.js"></script>
+  <script src="local-media/voces.js"></script>
+  <script src="local-media/nuevos.js"></script>
+  <script src="local-media/pablo.js"></script>
+  <script src="local-media/ost.js"></script>
+  <script src="local-media/local.js"></script>
+  <script src="local-media/seis.js"></script>
+  <script src="local-media/sprites07.js"></script>
+  <script src="local-media/voz06.js"></script>
+  <script src="local-media/voz061.js"></script>
+  <script src="local-media/voz062.js"></script>
+  <script src="local-media/voz063.js"></script>
+  <script src="juego.js"></script>
+</html>

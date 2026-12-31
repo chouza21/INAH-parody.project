@@ -1,0 +1,68 @@
+TAP version 13
+# Subtest: original markup is normalized and dynamic DOM is projected in order
+ok 1 - original markup is normalized and dynamic DOM is projected in order
+  ---
+  duration_ms: 3.321636
+  type: 'test'
+  ...
+# Subtest: native canvases remain readable through Three textures and images
+ok 2 - native canvases remain readable through Three textures and images
+  ---
+  duration_ms: 1.815952
+  type: 'test'
+  ...
+# Subtest: dialogue PageDown-style scrolling publishes a virtual line offset
+ok 3 - dialogue PageDown-style scrolling publishes a virtual line offset
+  ---
+  duration_ms: 0.571018
+  type: 'test'
+  ...
+# Subtest: frame clock, renderer output and pointer lock follow platform events
+ok 4 - frame clock, renderer output and pointer lock follow platform events
+  ---
+  duration_ms: 0.745896
+  type: 'test'
+  ...
+# Subtest: storage is persisted and reload is delegated rather than mutating the document
+ok 5 - storage is persisted and reload is delegated rather than mutating the document
+  ---
+  duration_ms: 0.766027
+  type: 'test'
+  ...
+# Subtest: original worker opens the menu, walks with W, enters night with N and reloads a disk save
+ok 6 - original worker opens the menu, walks with W, enters night with N and reloads a disk save
+  ---
+  duration_ms: 4066.802745
+  type: 'test'
+  ...
+# {"menuBytes":16902680,"menuMeshes":277,"menuTextures":18,"menuLights":25,"from":[-2.51,-2.62],"to":[-2.646580272633763,-2.707119625385368],"night":true,"nightTrack":"noche","persistedNight":true,"resumedNight":true,"resetNight":false}
+# Subtest: real mouse input aims at the bedroom and E invokes the stock action
+ok 7 - real mouse input aims at the bedroom and E invokes the stock action
+  ---
+  duration_ms: 1404.418527
+  type: 'test'
+  ...
+# {"aimPose":[-2.833999999999996,-4.239999999999982],"caption":"[E] Dormir","onInteract":"Aún es de día. Pulsa N para esperar a la noche."}
+# Subtest: a legacy save migrates and the door raycast produces original portrait and voice data
+ok 8 - a legacy save migrates and the door raycast produces original portrait and voice data
+  ---
+  duration_ms: 1631.058552
+  type: 'test'
+  ...
+# {"porchPose":[-0.008000000000000191,4.32999999999999],"caption":"[E] Mirar por la mirilla","portraitBytes":438331,"voiceBytes":18347,"scrollTop":136.8,"mutedOriginalVoice":true}
+# Subtest: ending buttons retry the saved dawn or start a fresh first day
+ok 9 - ending buttons retry the saved dawn or start a fresh first day
+  ---
+  duration_ms: 5356.273166
+  type: 'test'
+  ...
+# {"endingDay":4,"retryDay":4,"retryEnergy":71,"againDay":1}
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12490.79006

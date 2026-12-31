@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import { partida } from './src/estado.mjs';
+import { tocar, disparar, iniciarCarga } from './src/persecucion061.mjs';
+import { avisoGabri, rimaIsma, misionesPendientes063, capturaDia063, reintento063 } from './src/capitulo063.mjs';
+const load=(raw,rng=()=>.9)=>partida(JSON.stringify(raw),rng);
+const roles=s=>Object.entries(s.naturaleza).filter(([k,v])=>v==='impostor'&&k!=='astolfo').map(([k])=>k);
+for (const [roll,total] of [[0,2],[1/3-1e-8,2],[1/3,1],[.999,1]]) {
+  const seq=[roll,0,.4]; const s=partida(null,()=>seq.shift()??.91);
+  assert.equal(roles(s).length,total); assert.equal(s.naturaleza.astolfo,'impostor');
+  assert.equal(s.naturaleza.juan,'humano'); assert.equal(s.naturaleza.maxim,'humano');
+  assert.deepEqual(roles(load(s)),roles(s));
+}
+let s=load({dia:7,latas:[0,1,2,3,4,5],casa:['gabri'],revolver:true,energia:100});
+s.persecucion.activa={id:'gabri',lista:true};
+assert(!s.beber(0)); assert(!disparar(s,'gabri')); assert(!iniciarCarga(s));
+assert(!tocar(s,.1)); assert.equal(avisoGabri(s,.1,true),true); assert(!s.final);
+assert.equal(s.capitulo063.atasco,8); assert(!s.banoAtascado());
+s.noche=true; s.atendida=true; s.energia=10; assert(s.dormir(()=>.99)); assert(s.banoAtascado());
+assert(load(s).banoAtascado());
+s=load({dia:7,latas:[0,1,2,3,4,5,6],dinero:105});
+const snap=capturaDia063(s);
+for(let i=0;i<3;i++)assert(s.beber(i)); assert(s.mareado063());
+s=load(s); s.noche=true;
+for(let i=3;i<6;i++)assert(s.beber(i)); assert.equal(s.dia,7); assert.equal(s.capitulo063.desmayo,7); assert(!s.beber(6));
+assert(s.despertarSuelo063(()=>.99)); assert.equal(s.dia,8);assert.equal(s.capitulo063.suelo,8); assert(!s.mareado063());
+s.latas=[0,1,2,3,4,5]; const dia8=capturaDia063(s);
+for(let i=0;i<6;i++)assert(s.beber(i)); assert.equal(s.final,'fin'); assert.equal(s.capitulo063.muerte,'intoxicacion');
+let limpio=load(reintento063(s,dia8)); assert.equal(limpio.dia,8);assert.equal(limpio.final,null);assert.equal(limpio.latas.length,6);assert.equal(limpio.capitulo063.ultimoDesmayo,7);
+assert.equal(reintento063(s,snap).dia,8); // Una copia de otro día no se restaura.
+let primero=load({dia:1});
+for(let i=0;i<6;i++)assert(primero.beber(i));
+assert(primero.despertarSuelo063(()=>.99));
+primero=load(primero); primero.anochecer(()=>.99);
+assert.deepEqual(primero.pendientes,['juan','astolfo','monoco']);
+let boletin=load({dia:3});
+for(let i=0;i<6;i++)assert(boletin.beber(i));
+assert(boletin.despertarSuelo063(()=>.99));
+boletin=load(boletin); assert(boletin.bloqueada()); assert.equal(boletin.emision(),3);
+boletin.vistos.boletin=true; assert(!boletin.bloqueada());
+s=load({dia:12,casa:['isma','pablo'],dinero:150,novedades062:{movidos:[0,1,2]}});
+assert(misionesPendientes063(s).length); assert(!s.proponerReforma063()); assert(!s.pedirHerramientas063());
+let sinJuan=load({...s,estados:{juan:'rechazado',switchboy:'muerto'}});
+assert(!misionesPendientes063(sinJuan).some(m=>m.startsWith('Pablo:')));
+s=load({...s,casa:['isma','pablo','juan','switchboy','gabri','maxim'],regreso:6,vino:9,decision:'astolfo',
+  objetos:{carta:'switchboy',colmillo:'pablo'},vistos:{examen:true},seis:{ritual:9,despido:8,frolop:7,dolar:4,yorick:9},estados:{astolfo:'muerto'}});
+assert.equal(misionesPendientes063(s).length,0); assert(s.proponerReforma063()); assert(s.pedirHerramientas063());
+assert.equal(s.dinero,50); assert(!s.pedirHerramientas063()); assert(!s.iniciarCapitulo2());
+s.dia++;s.recibir(); s=load(s);assert(s.iniciarCapitulo2());assert.equal(s.capitulo063.numero,2);assert(s.capitulo063.pacto);assert(!s.iniciarCapitulo2());
+assert.equal(rimaIsma('Me gusta comer melón.'),'Mi polla en tu mentón.');
+assert.equal(rimaIsma('Tengo muchas razones.'),'Pues me comes los cojones.');
+assert.match(rimaIsma('Échame una mano'),/mano/);
+console.log('0.6.3: cupo, Gabri, atasco, alcohol, reintentos, herramientas, capítulo y rimas OK');
