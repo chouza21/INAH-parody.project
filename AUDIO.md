@@ -1,10 +1,10 @@
-# Audio · La Casa 0.5.1
+# Audio · La Casa 0.5.2
 
-Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. Los temas originales de conversación se sintetizan en `src/musica.js`. El sonido ambiente no depende de la música.
+Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los diez archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
 
 ## Sustituir doblaje provisional
 
-`local-media/voces.js` contiene las voces empaquetadas, incluidas locuciones temporales. `local-media/voces-provisionales.json` indica las líneas pendientes de los cinco personajes con una voz de ElevenLabs asignada. Los demás usan voz provisional. Para comprobar los bancos: `node voces.test.mjs`.
+`local-media/voces.js` contiene las voces empaquetadas. El doblaje de Juan, Pablo, Gabri, Switchboy y Maxim usa ElevenLabs. Los demás conservan sus voces provisionales. Las pausas («…») se muestran sin audio. `local-media/voces-provisionales.json` registra futuras frases de estos cinco personajes pendientes de doblar. Para comprobar los bancos: `node voces.test.mjs`.
 
 Desde esta carpeta, con Node 22.15 o posterior, `node doblaje.mjs` muestra lo pendiente y reconstruye `local-media/local.js` desde los MP3 locales sin usar Internet. No borra el audio base.
 

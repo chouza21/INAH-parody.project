@@ -415,7 +415,9 @@ function frame(t) {
             ? "calvo"
             : talk.voz
           : state.noche
-            ? "noche"
+            ? state.visita === "monoco"
+              ? "monoco"
+              : "noche"
             : "dia";
   sound.tema?.(track);
   if (active) {

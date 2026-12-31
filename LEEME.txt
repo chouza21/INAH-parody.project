@@ -1,4 +1,4 @@
-LA CASA    /    0.5.1 — LA DESCONFIANZA
+LA CASA    /    0.5.2 — LA DESCONFIANZA
 
 Descomprime el ZIP completo y abre index.html en un navegador de escritorio con WebGL 2, por ejemplo Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 

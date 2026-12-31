@@ -60,7 +60,7 @@ export class AudioCasa {
     const local = key && window.temasCasa?.includes(key);
     cambiar(this, local ? null : key);
     if (!local) return;
-    this.pista = new Audio(`local-media/musica/${key}.mp3`);
+    this.pista = new Audio(window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`);
     this.pista.loop = true;
     this.aplicar();
     this.sincronizar();

@@ -1,4 +1,4 @@
-# La Casa · 0.5.1 — La desconfianza
+# La Casa · 0.5.2 — La desconfianza
 
 Extrae la carpeta completa y abre `index.html`. [Guía y controles](LEEME.txt).
 

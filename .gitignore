@@ -9,3 +9,7 @@ node_modules
 !/local-media/pablo.js
 !/local-media/voces-provisionales.json
 !/local-media/local.js
+!/local-media/ost.js
+!/local-media/musica/
+/local-media/musica/*
+!/local-media/musica/*.mp3

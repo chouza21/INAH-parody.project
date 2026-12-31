@@ -336,7 +336,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
       .filter(([k]) => s.objetos[k] === "yo")
       .map(
         ([k, [icon, nombre, desc, dest]]) =>
-          `${icon}  ${nombre}\n${desc}${dest ? "  → " + personas[dest].nombre : ""}`,
+          `${icon}  ${nombre}\n${desc}${dest && k !== "carta" ? "  → " + personas[dest].nombre : ""}`,
       );
     montar(
       "tv",

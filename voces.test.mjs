@@ -11,6 +11,7 @@ await import("./local-media/voces.js");
 const v = window.locuciones;
 const faltan = new Set();
 function check({ id, text }) {
+  if (text === "..." || text === "…") return; // Pausa sin locución.
   const k = id + "|" + text;
   if (!v[k] && !v[text]) faltan.add(k);
 }
