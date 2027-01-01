@@ -10,6 +10,7 @@ import {
   cream,
   paint,
   solid,
+  decoracion07,
 } from "./taller.js";
 export function contacts() {
   let map = paint((g, n) => {
@@ -88,8 +89,8 @@ export function pendant(x, z, power, cold = false, shadow = true) {
   cyl(x, 2.61, z, 0.017, 0.38, iron);
   cyl(x, 2.4, z, 0.24, 0.18, brass, 0.085);
   cyl(x, 2.305, z, 0.215, 0.035, mat(cold ? "#e7fbff" : "#ffe4a3", "luz"));
-  point(x, 2.17, z, color, power * 0.46, 4.2);
-  if (!shadow) return;
+  const fill=point(x, 2.17, z, color, power * 0.46, 4.2);
+  if (!shadow) return [fill];
   let l = new T.SpotLight(color, power, 5, 1.18, 0.68, 1.55);
   l.position.set(x, 2.24, z);
   l.target.position.set(x, 0, z);
@@ -98,6 +99,7 @@ export function pendant(x, z, power, cold = false, shadow = true) {
   l.shadow.bias = -0.0006;
   l.shadow.normalBias = 0.018;
   scene.add(l, l.target);
+  return [fill,l];
 }
 export function lamp(x, y, z, h) {
   if (!y) solid(x, z, 0.44, 0.44);
@@ -108,7 +110,8 @@ export function lamp(x, y, z, h) {
 }
 export function windowAt(x, z, sign) {
   box(x, 1.55, z, 2.28, 1.66, 0.08, iron);
-  box(x, 1.55, z + 0.05 * sign, 2.14, 1.51, 0.03, panes);
+  const cristal=box(x, 1.55, z + 0.05 * sign, 2.14, 1.51, 0.03, panes);
+  decoracion07.ventanas.push({x,z,sign,cristal});
   for (let i of [-0.54, 0, 0.54])
     box(x + i, 1.55, z + 0.08 * sign, 0.048, 1.55, 0.05, iron);
   box(x, 1.77, z + 0.08 * sign, 2.16, 0.045, 0.04, iron);

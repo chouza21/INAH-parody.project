@@ -1,5 +1,9 @@
-import { muebles062, tele062, ecos062, hipotesis062, importantePablo } from "./historia062.js";
-import { misionesPendientes063, ofertaReforma063, iniciarReforma063 } from "./capitulo063.mjs";
+import { tele062, ecos062, hipotesis062, importantePablo } from "./historia062.js";
+import { opcionesIsmaObra07 } from "./obra07.mjs";
+import { planInvestigacionPablo07 } from "./investigacion07.mjs";
+import { reaccionesAnomalia07 } from "./visitantes07.mjs";
+import { opcionBano07 } from "./terror07.mjs";
+import { escogerDespido07, gabriMarcha07, opcionesSocial07 } from "./social07.mjs";
 import { banco06 as b } from "./banco06.js";
 import { disponibles, nuevos, espontanea } from "./relatos.js";
 import {
@@ -239,36 +243,7 @@ function eventos(s, id, o) {
   }
   if (id === "isma") {
     o.push(opt("¿Qué otras aficiones tienes?", lineas("17.1"), "aficionIsma"));
-    const siguiente = muebles062.findIndex((_, i) => !n?.movidos.includes(i));
-    elegir(
-      "reforma",
-      "¿Qué cambiarías en la casa?",
-      lineas("21.1"),
-      [true, false].map((si) =>
-        salir(
-          () => {
-            v.reforma = si;
-            if (si && siguiente >= 0) s.aceptarMueble(siguiente);
-          },
-          (si ? "Aceptar" : "Rechazar") + " y finalizar conversación",
-        ),
-      ),
-    );
-    if (n && !n.pedido && siguiente >= 0 && s.dia >= 7 && (h.reforma || s.dia >= 11)) {
-      const m = muebles062[siguiente];
-      o.unshift(opt(`Aceptar petición: ${m.nombre}`, texto(id,m.idea), `mueble062:${siguiente}`, {
-        importante: true, fin: () => s.aceptarMueble(siguiente), aviso: `Acércate y pulsa E junto a: ${m.nombre}.`,
-      }));
-    }
-    const obra = s.capitulo063;
-    if (obra && !obra.oferta && n?.movidos.length === 3 && !misionesPendientes063(s).length)
-      o.unshift(opt("¿Qué propones para la casa?", ofertaReforma063.map(text => ({id,text})), "reforma063", {
-        importante:true, fin:() => s.proponerReforma063(),
-      }));
-    if (obra?.numero === 1 && obra.entrega && obra.entrega <= s.dia)
-      o.unshift(opt("Ya han llegado las herramientas. Empieza la reforma.", iniciarReforma063.map(text => ({id,text})), "capitulo2", {
-        importante:true, salir:true, fin:() => s.iniciarCapitulo2(),
-      }));
+    o.unshift(...opcionesIsmaObra07(s));
     if (s.apto("gabri"))
       evento(
         "mueble",
@@ -402,9 +377,10 @@ export function plan06(s, id, fuera, p) {
     if (id === S && s.debeSalir())
       return escena(id, false, lineas("6.1"), [salir(() => s.expedicion(S))]);
     if (id === "gabri" && v.obra === s.dia && !v.trabajo && !s.noche)
-      return escena(id, false, lineas("20.1", 0, 4), [
+      return escena(id, false, gabriMarcha07, [
         salir(() => {
           v.hechos.trabajo = true;
+          escogerDespido07(s);
           s.expedicion(id);
         }),
       ]);
@@ -439,6 +415,7 @@ export function plan06(s, id, fuera, p) {
     }
   }
   eventos(s, id, o);
+  o.unshift(...opcionesSocial07(s,id));
   if (id === "pablo") {
     const lore = hipotesis062.filter(x => s.vistos.boletin && s.dia >= x.dia);
     if (s.novedades062?.eco) lore.push({ k:"eco062:pablo", lineas:ecos062.pablo });
@@ -453,5 +430,8 @@ export function plan06(s, id, fuera, p) {
     }
     o.unshift(mas(s,id,false),mas(s,id,true),mas(s,id,"lore",lore));
   } else o.unshift(mas(s, id, false), mas(s, id, true));
-  return { ...p, opciones: o };
+  o.push(...reaccionesAnomalia07(s,id));
+  const bano = opcionBano07(s,id);
+  if (bano) o.push(bano);
+  return planInvestigacionPablo07(s,id,fuera,{ ...p, opciones: o });
 }

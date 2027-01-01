@@ -1,3 +1,4 @@
+import { temaOriginal07 } from "./sonido07.js";
 import { cambiar } from "./musica.js";
 import { tile } from "./arquitectura.js";
 export class AudioCasa {
@@ -50,14 +51,16 @@ export class AudioCasa {
     const nivel = (c) => (c.silencio ? 0 : c.volumen / 100);
     if (this.volVoz) this.volVoz.gain.value = nivel(this.ajustes.voz);
     if (this.musicGain) this.musicGain.gain.value = nivel(this.ajustes.musica);
-    if (this.pista) this.pista.volume = nivel(this.ajustes.musica);
+    const duck = this.speaking?.node && !this.ajustes.voz.silencio && this.ajustes.voz.volumen > 0 ? 0.45 : 1;
+    if (this.musicDuck) this.musicDuck.gain.value = duck;
+    if (this.pista) this.pista.volume = nivel(this.ajustes.musica) * duck;
   }
   tema(key) {
     if (!this.ctx || key === this.escena) return;
     this.escena = key;
     this.pista?.pause();
     this.pista = null;
-    const local = key && window.temasCasa?.includes(key);
+    const local = key && !temaOriginal07(key) && window.temasCasa?.includes(key);
     cambiar(this, local ? null : key);
     if (!local) return;
     this.pista = (key === "persecucion" && this.pistaAcecho) || new Audio(
@@ -136,6 +139,7 @@ export class AudioCasa {
     let old = this.speaking;
     this.speaking = null;
     old?.node?.stop();
+    if (old) this.aplicar();
   }
   async speak(text, id) {
     this.stopVoice();
@@ -170,11 +174,12 @@ export class AudioCasa {
       node.connect(this.voiceMeter);
       node.onended = () => {
         node.disconnect();
-        if (this.speaking === token) this.speaking = null;
+        if (this.speaking === token) { this.speaking = null; this.aplicar(); }
       };
       node.start();
+      this.aplicar();
     } catch (e) {
-      if (this.speaking === token) this.speaking = null;
+      if (this.speaking === token) { this.speaking = null; this.aplicar(); }
       console.error(e);
     }
   }

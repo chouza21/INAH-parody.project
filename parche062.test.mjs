@@ -16,11 +16,10 @@ function plan(id) { return plan06(s,id,false,encuentro(s,id,false)); }
 assert(plan('pablo').opciones.some(o=>o[0]==='Dime algo importante' && o[1]().length));
 assert(plan('pablo').opciones.some(o=>o[0].includes('tele')));
 assert.equal(personas.doble.nombre,'Juan²');
-for(let i=0;i<3;i++) {
-  assert(s.aceptarMueble(i));
-  assert(!s.aceptarMueble((i+1)%3));
-  assert(!s.moverMueble((i+1)%3));
-  s=load(s); assert(s.moverMueble(i));
+// Los movimientos ya aplicados se conservan; el encargo antiguo pendiente se reemplaza por la cadena 0.7.
+for (let i=0;i<3;i++) {
+  assert(s.aceptarMueble(i)); assert(s.moverMueble(i));
+  s=load(s); assert(s.novedades062.movidos.includes(i));
   assert(!s.moverMueble(i));
 }
 assert(!s.capitulo063.oferta);

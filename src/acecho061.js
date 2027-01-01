@@ -1,10 +1,9 @@
 import * as T from 'three';
 import { box, scene, tag } from './taller.js';
 import { figuraAcecho } from './figuras.js';
-import { avisoGabri, gabriLlamada063, gabriAtasco063 } from './capitulo063.mjs';
-import { grito, turno, ruta, tramo, velocidad, iniciarCarga, avanzarCarga, disparar, tocar } from './persecucion061.mjs';
+import { turno07, ruta, tramo, marcha07, iniciarCarga, avanzarCarga, disparar, contacto07, prioridadAcecho07, puedeAcechar07 } from './persecucion061.mjs';
 
-export function acecho061(s, player, cam, models, blocked, sound, notice, save, acabar, mensaje063) {
+export function acecho061(s, player, cam, models, blocked, sound, notice, save) {
   const hud = document.getElementById('revolver061');
   const texto = hud.querySelector('span');
   const barra = hud.querySelector('progress');
@@ -18,7 +17,7 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
   const escondite = new T.Group();
   escondite.position.set(-3.59,.05,-4.22);
   escondite.rotation.y = -.25;
-  const hallazgo = () => actual() && actual().id !== 'gabri' && !s.revolver ? 'Recoger revólver debajo de la cama' : '';
+  const hallazgo = () => actual() && !s.revolver ? 'Recoger revólver debajo de la cama' : '';
   // Una silueta parcialmente metida en el hueco; también se puede buscar al mirar la cama.
   for (const [x,y,z,w,h,d,c] of [
     [.065,0,0,.24,.055,.086,0x35373a],[-.055,0,0,.12,.064,.091,0x222326],[-.135,-.015,.057,.12,.048,.095,0x3d2923],
@@ -29,20 +28,21 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
     if (hallazgo()) {
       if (!escondite.parent) scene.add(escondite);
     } else escondite.removeFromParent();
-    hud.hidden = !a || a.id==='gabri' || !s.revolver;
+    hud.hidden = !a || !s.revolver;
     if (!a || !s.revolver) return;
-    const leyenda = `${s.municion} BALAS · ${a.carga ? 'CARGANDO' : a.lista ? 'Clic sobre el impostor' : s.municion ? '[R] Cargar' : 'SIN MUNICIÓN'}`;
+    const leyenda = `${s.municion} BALAS · ${a.carga ? 'CARGANDO' : a.lista ? 'Clic para disparar' : s.municion ? '[R] Cargar' : 'SIN MUNICIÓN'}`;
     if (texto.textContent !== leyenda) texto.textContent = leyenda;
     barra.hidden = !a.carga;
     if (a.carga) barra.value = 1 - a.carga.falta / a.carga.total;
   }
   function sprite() {
-    const a=actual();
+    const a=actual() || (s.terror07?.gabri && {...s.terror07.gabri,id:'gabri'});
     if (!a) return;
     if (!figura) {
-      figura = figuraAcecho(a.id,false,a.id==='gabri');
+      figura = figuraAcecho(a.id,false,true);
       scene.add(figura.root);
-      models.place();
+      if (actual()) models.place();
+      else models.models.gabri.root.removeFromParent();
       esperaRuta = esperaVista = 0;
       camino = [];
     }
@@ -59,9 +59,11 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
     figura = null;
   }
   function empezar(id) {
+    if (actual() || s.final || !s.noche || s.dia < 5 || prioridadAcecho07(s) || !puedeAcechar07(s,id)) return false;
     const pos = models.models[id]?.root?.position;
     if (!pos) return false;
-    const puntos = [];
+    const puntos = [[0,-2.36],[0,3.54],[0,-.42],[2,-3.56],[-2,3.5],[1.94,-.38]]
+      .filter(([x,z])=>!libre(x,z) && Math.hypot(player.x-x,player.z-z)>2.6 && !enVision(x,1.35,z));
     for (let r=.38; r<4; r+=.33)
       for(let i=0;i<16;i++) {
         const x=pos.x+r*Math.cos(i*Math.PI/8), z=pos.z+r*Math.sin(i*Math.PI/8);
@@ -70,21 +72,38 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
       }
     for (const [x,z] of puntos.slice(0,55)) {
       if (!ruta([x,z],[player.x,player.z],libre).length) continue;
-      s.persecucion.activa={id,x,z,t:0,visto:false,jugador:[player.x,player.z]};
+      s.persecucion.activa={id,v:7,fase:"observar",x,z,t:0,visto:false,jugador:[player.x,player.z]};
       s.persecucion.noche=s.dia;
       sprite();
-      if (id === 'gabri') {
-        sound.speak(gabriLlamada063,'gabri');
-        notice(gabriLlamada063);
-      } else sound.fx('arrastre');
+      sound.fx('door');
       refrescar();
       save();
       return true;
     }
     return false;
   }
+  function retirar() {
+    s.persecucion.activa=null;
+    limpiar();
+    models.place();
+    refrescar();
+    save();
+  }
+  function finGabri07() {
+    if (!s.finGabri07()) return;
+    retirar();
+  }
   function colocarGuardado() {
+    if (s.terror07?.gabri && s.apto('gabri')) {
+      const pos=s.terror07.jugador;
+      if (pos && !libre(...pos)) { [player.x,player.z]=pos; player.sync(); }
+      return sprite();
+    }
     const a=actual();
+    if (a) {
+      if (!s.noche || s.dia<5 || prioridadAcecho07(s) || !puedeAcechar07(s,a.id)) return retirar();
+      if (a.v!==7) Object.assign(a,{v:7,fase:'seguir',alerta:a.t});
+    }
     if (!a) return;
     const p=a.jugador;
     if (p && !libre(...p)) {
@@ -130,27 +149,38 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
       cai.obj.position.y = .035 + .85 * (1-f);
       if (f===1) cai=null;
     }
+    if (s.final || s.terror07?.gabri) return;
     if (!actual()) {
       if ((esperaVista-=dt)>0 && s.persecucion.pendiente) return;
-      const id=turno(s,dt,rng,veAlResidente);
+      const p=s.persecucion, antes=p.noche, pendiente=p.pendiente;
+      const id=turno07(s,dt,rng,veAlResidente);
       if (s.persecucion.pendiente) esperaVista=.09;
       if (id && !empezar(id)) {
-        s.persecucion.noche=0;
         s.persecucion.pendiente={id};
         esperaVista=.4;
       }
+      if (!actual() && (p.noche!==antes || pendiente!==p.pendiente)) save();
       return;
     }
     const a=actual();
+    if (!s.noche || prioridadAcecho07(s) || !puedeAcechar07(s,a.id)) return retirar();
     if (!figura) sprite();
-    a.t = (a.t || 0) + dt;
     const b=[player.x,player.z], d=()=>Math.hypot(a.x-b[0],a.z-b[1]);
     a.jugador=b;
-    if ((esperaRuta-=dt)<=0) {
-      camino=ruta([a.x,a.z],b,libre);
+    const fase=a.fase;
+    const mirar = fase!=='seguir' || (b[0]<-1.65 && b[1]<-1.45);
+    const plan=marcha07(a,dt,b,mirar && d()<5.5 && tramo([a.x,a.z],b,libre));
+    if (plan.retirar) {
+      notice('Los pasos se alejan.');
+      return retirar();
+    }
+    if (plan.meta && (fase!==a.fase || (esperaRuta-=dt)<=0)) {
+      camino=ruta([a.x,a.z],plan.meta,libre);
+      if (!camino.length && a.fase==='paseo') a.punto=0;
       esperaRuta=.24;
     }
-    let avance=velocidad(a.t)*dt;
+    let avance=plan.velocidad*dt;
+    const x0=a.x,z0=a.z;
     while (camino.length && avance>1e-5) {
       const p=camino[0], dx=p[0]-a.x, dz=p[1]-a.z, len=Math.hypot(dx,dz);
       if (len<=avance) {
@@ -164,44 +194,36 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
     }
     sprite();
     const distancia=d(), despejado=distancia<.65 && tramo([a.x,a.z],b,libre);
-    if (avisoGabri(s,distancia,despejado)) {
-      limpiar();
-      models.place();
-      refrescar();
-      save();
-      mensaje063('gabri',gabriAtasco063);
-      return;
-    }
-    if (tocar(s,distancia,despejado)) {
-      limpiar();
+    if (contacto07(s,distancia,despejado)) {
+      if (s.terror07.gabri) s.terror07.jugador=b;
+      else limpiar();
       refrescar();
       sound.stopVoice();
-      sound.fx('atrapado');
       sound.tema(null);
       save();
-      acabar();
       return;
     }
-    if (a.id!=='gabri' && !a.visto && (esperaVista-=dt)<=0) {
-      esperaVista=.08;
+    a.pasos=(a.pasos||0)+Math.hypot(a.x-x0,a.z-z0);
+    if (a.pasos>.79) { a.pasos=0; sound.fx(false); }
+    if (!a.visto && (esperaVista-=dt)<=0) {
+      esperaVista=.09;
       if (ve()) {
         a.visto=true;
-        sound.tema('persecucion');
-        sound.speak(grito,'protagonista');
-        notice('¡Mierda, tengo que ir a por el revólver!');
+        sound.tema('persecucion07');
+        notice(s.revolver ? 'Pulsa R para cargar. Clic para disparar.' : 'El revólver está bajo la cama. También puedes esconderte.');
         save();
       }
     }
     const carga=avanzarCarga(s,dt);
     if (carga) {
       sound.fx(carga==='caida'?'balas':'carga');
-      notice(carga==='caida'?'¡Se me han caído las balas! Pulsa R para volver a cargar.':'Listo. Haz clic sobre el impostor.');
+      notice(carga==='caida'?'¡Se me han caído las balas! Pulsa R para volver a cargar.':'Listo. Apunta y haz clic para disparar.');
       save();
     }
     refrescar();
   }
   function recoger() {
-    if (!actual() || actual().id==='gabri' || s.revolver) return;
+    if (!actual() || s.revolver) return;
     s.revolver=true;
     notice('Revólver recogido. Pulsa R para cargar.');
     refrescar();
@@ -237,5 +259,5 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save, 
     ray.setFromCamera(centro,cam);
     return ray.intersectObjects(scene.children,true).find(mirable)?.object === figura.root;
   }
-  return { colocarGuardado, paso, recoger, cargar, click, enMira, empezar, actual, visible: veAlResidente, get sprite(){return figura?.root}, get cayendo(){return !!cai} };
+  return { figuraAcecho, finGabri07, colocarGuardado, paso, recoger, cargar, click, enMira, empezar, actual, visible: veAlResidente, get sprite(){return figura?.root}, get cayendo(){return !!cai} };
 }

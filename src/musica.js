@@ -1,3 +1,5 @@
+import { componer07, frecuencia07, temaOriginal07 } from "./sonido07.js";
+
 // Tempo, fundamental, color, bajo por compás y motivo en corcheas (- = silencio).
 const temas = {
   juan: [62, 156, 0.11, [0, -2, -5, -2], "7 - - 4 3 - 0 - - 2 - - 7 5 - -"],
@@ -17,6 +19,7 @@ const temas = {
   gojo: [73, 165, 0.36, [0, 1, -5, -1], "0 - 13 - - 7 8 - 15 - - 11 6 - 1 -"],
 };
 export function componer(key) {
+  if (temaOriginal07(key)) return componer07(key);
   if (!Object.hasOwn(temas, key)) return;
   const [tempo, root, h, bass, seq] = temas[key],
     step = Math.round((22050 * 30) / tempo),
@@ -56,21 +59,28 @@ export function cambiar(audio, key) {
     src.stop(at);
     audio.loop = null;
   }
-  const data = componer(key);
-  if (!data) return;
+  const original = temaOriginal07(key);
+  let buffer = audio.bancoMusica07?.get(key);
+  if (!buffer) {
+    const data = componer(key);
+    if (!data) return;
+    buffer = c.createBuffer(1, data.length, frecuencia07);
+    buffer.copyToChannel(data, 0);
+    if (original) (audio.bancoMusica07 ??= new Map()).set(key, buffer);
+  }
   const src = c.createBufferSource(),
     g = c.createGain();
-  src.buffer = c.createBuffer(1, data.length, 22050);
-  src.buffer.copyToChannel(data, 0);
+  src.buffer = buffer;
   src.loop = true;
   if (!audio.musicGain) {
     audio.musicGain = c.createGain();
-    audio.musicGain.connect(audio.bus);
+    audio.musicDuck = c.createGain();
+    audio.musicGain.connect(audio.musicDuck).connect(audio.bus);
     audio.aplicar();
   }
   src.connect(g).connect(audio.musicGain);
   g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(0.32, at + 0.45);
+  g.gain.linearRampToValueAtTime(original ? 0.39 : 0.32, at + (key === "persecucion07" ? 0.12 : 0.45));
   src.start(at);
   audio.loop = { src, g };
 }

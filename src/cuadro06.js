@@ -28,5 +28,6 @@ export function cuadro06(state, save, notice) {
     retrato.material.emissiveIntensity = brillo * 1.6;
   }
   actualizar();
+  actualizar.malla=retrato;
   return actualizar;
 }

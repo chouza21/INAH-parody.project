@@ -1,6 +1,10 @@
-# Audio · La Casa 0.6.3
+# Audio · La Casa 0.7
 
-El tema de persecución proviene de `INAH-project/OSTs/persecución.mp4` y se incluye en el paquete sin conexión. Solo entra al mirar directamente al atacante y se detiene al caer este. La versión 0.6.2 usa los segundos 96–138 del archivo autorizado para que el tema entre sin la introducción larga. El arrastre, la rotura de la tele, el eco del ritual, la caída de balas y el disparo son efectos Web Audio. La frase del protagonista se grabó con la voz estándar de ElevenLabs Adam; no usa la voz de un huésped.
+La 0.7 usa un tema de persecución original y cuatro variantes de muerte sintetizadas por `src/sonido07.js`. Los efectos de pasos, puertas, crujidos, interferencias, golpes en cristales y respiración forman parte de la nueva ambientación; el encuentro no letal de Gabri no activa el tema hostil. La voz reduce temporalmente la música. Las pistas autorizadas de las versiones anteriores se conservan; no se consultó ni descargó música nueva de Drive para esta actualización.
+
+## Doblaje 0.7
+
+`manifestar07.mjs` recoge las líneas nuevas y descarta las que tienen una grabación previa. `local-media/voz07.js` incorpora 287 clips nuevos de ElevenLabs para 296 claves de voz asignadas (9 reutilizan audio anterior). Astolfo, la voz anónima, la Vigía y el Hombre del Plano no tienen identificador asignado en el registro: no se les ha atribuido otra voz de ElevenLabs. Sus líneas nuevas sin grabación se muestran como subtítulos. `node --test doblaje07.test.mjs` comprueba la cobertura y decodifica cada clip nuevo con FFmpeg para verificar su señal. El manifiesto y `doblar07.py` permiten rehacer el banco usando el registro del proyecto y la caché, sin adjuntar credenciales.
 
 Para jugar no necesitas cuentas ni conexión. Esc permite ajustar las voces y música por separado. `python importar-ost.py /ruta/a/OSTs` importa los once archivos de audio autorizados y registra las pistas locales para día, noche, final malo de Astolfo, Monoco y las seis presentaciones. Los temas sintetizados previos siguen como recurso alternativo cuando no hay pista local. El sonido ambiente no depende de la música.
 

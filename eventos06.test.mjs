@@ -67,7 +67,7 @@ for (const [id, re, choice] of [
   ["pablo", /Campeonato/, /Gana Maxim/],
   ["juan", /sofá\?/, /Isma ·/],
   ["juan", /funeral/, /ofrenda/],
-  ["isma", /cambiarías/, /Aceptar/],
+
 ]) {
   let option = plan(id).opciones.find((a) => re.test(a[0]) && a[3]?.seguir);
   assert(option, id + re);
@@ -80,7 +80,10 @@ for (const [id, re, choice] of [
 assert.equal(s.dinero, 18);
 assert.equal(s.seis.campeon, "maxim");
 assert.equal(s.seis.sofa, "isma");
-assert.equal(s.seis.reforma, true);
+assert(!plan('isma').opciones.some(o=>/cambiarías/.test(o[0])));
+const encargo = plan('isma').opciones.find(o=>o[2]==='obra07:aceptar:mesa');
+assert(encargo && encargo[3].fin());
+assert.equal(load(s).misionObra07().fase,'pendiente');
 assert.equal(load(s).seis.campeon, "maxim");
 s = load({ ...s, dia: 11 });
 assert(!s.seis.sofa);

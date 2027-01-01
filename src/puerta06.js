@@ -1,6 +1,7 @@
 import { banco06 as b } from "./banco06.js";
 import { personas } from "./dialogos.js";
 import { historias, habla } from "./investigacion.js";
+import { despidos07, gabriVuelve07 } from "./social07.mjs";
 export const texto = (id, text) => [{ id, text, literal: true }];
 export const lineas = (k, a = 0, z) =>
   b[k].slice(a, z).map((l) => ({ ...l, literal: true }));
@@ -171,7 +172,10 @@ function entierro(s) {
     o,
   );
 }
+import { escenaVisitante07 } from './visitantes07.mjs';
 export function puerta06(s, id) {
+  const especial = escenaVisitante07(s, id);
+  if (especial) return especial;
   const v = s.seis;
   const fin = () => s.resolver(false);
   const simple = (l, accion = fin) => escena(id, true, l, [salir(accion)]);
@@ -180,8 +184,8 @@ export function puerta06(s, id) {
       salir(() => s.resolver(true), "Dejar entrar y finalizar conversación"),
     ]);
   if (id === "gabri" && v.trabajo && !v.despido)
-    return escena(id, true, lineas("20.1", 4, 6), [
-      opt("¿Qué ha pasado?", lineas("20.1", 6), "despedido"),
+    return escena(id, true, gabriVuelve07, [
+      opt("¿Qué ha pasado?", despidos07[s.social07?.despido ?? (v.trabajo % despidos07.length)], "despedido"),
       salir(() => s.resolver(true), "Dejar entrar y finalizar conversación"),
     ]);
   if (id === "yorick") return entierro(s);

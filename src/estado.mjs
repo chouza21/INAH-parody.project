@@ -11,6 +11,11 @@ import { guardarPersecucion } from "./persecucion061.mjs";
 import { dia062, extra062 } from "./historia062.js";
 import { extra063, reparto063, registrarCerveza063 } from "./capitulo063.mjs";
 import { generarSocial } from "./relatos.js";
+import { datosSocial07 } from "./social07.mjs";
+import { extensionAnomalias07, esVisitanteAnomalia07 } from "./anomalias07.mjs";
+import { extensionTerror07 } from "./terror07.mjs";
+import { extensionInvestigacion07 } from "./investigacion07.mjs";
+import { extensionObra07 } from "./obra07.mjs";
 export const reglas = {
   max: 100,
   coste: 35,
@@ -85,6 +90,11 @@ export function partida(raw, rng = Math.random) {
     ...guardarPersecucion(s),
     ...extra062(s),
     ...extra063(s),
+    ...extensionTerror07(s),
+    ...datosSocial07(s),
+    ...extensionAnomalias07(s),
+    ...extensionInvestigacion07(s),
+    ...extensionObra07(s),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
@@ -172,6 +182,7 @@ export function partida(raw, rng = Math.random) {
       this.muerte(id, "impostor");
     },
     postura(id) {
+      if (id === "pablo" && this.pabloAislado07()) return "aislado";
       let edad = this.dia - this.llegada[id],
         par = edad % 2 === 0;
       if (this.estados[id] === "inconsciente")
@@ -249,6 +260,7 @@ export function partida(raw, rng = Math.random) {
       this.capitulo063.visitasAplazadas=[];
       this.siguiente = reglas.espera;
       this.atendida = !this.pendientes.length;
+      this.anochecerAnomalias07();
     },
     tick(dt) {
       if (this.final) return;
@@ -278,6 +290,7 @@ export function partida(raw, rng = Math.random) {
     resolver(si) {
       let id = this.visita;
       if (!id || this.bloqueada() || this.decisiva()) return false;
+      if (esVisitanteAnomalia07(id)) return this.resolverVisitante07();
       if (id === "gojo" || id === "monoco" || temporal(id)) {
         if (temporal(id)) this.seis.hechos[id] = true;
         this.estados[id] = "ausente";
@@ -329,7 +342,7 @@ export function partida(raw, rng = Math.random) {
       c.suelo = this.dia + 1;
       if (this.dia===3 && !this.vistos.boletin) c.boletinAplazado=true;
       const pendientes=this.noche?[this.visita,...this.pendientes]:[...c.visitasAplazadas,...calendario(this,rng)];
-      c.visitasAplazadas=[...new Set(pendientes.filter(id => id && !temporal(id) && id!=='monoco'))];
+      c.visitasAplazadas=[...new Set(pendientes.filter(id => id && !temporal(id) && !esVisitanteAnomalia07(id) && id!=='monoco'))];
       if (this.visita && this.estados[this.visita] === 'visitante') {
         this.estados[this.visita] = 'no descubierto';
         this.presentados = this.presentados.filter(id => id !== this.visita);
@@ -347,6 +360,7 @@ export function partida(raw, rng = Math.random) {
       this.atendida = false;
       this.dia++;
       this.recibir();
+      this.recibirHerramientasObra07();
       for (const id of this.casa)
         if (
           this.estados[id] === "inconsciente" &&
@@ -367,12 +381,15 @@ export function partida(raw, rng = Math.random) {
       this.rutinas();
       this.actualizar();
       this.generarPremios(rng);
+      this.amanecerInvestigacion07();
       amanecer(this, rng);
       dia062(this);
       generarSocial(this, rng);
+      this.amanecerAnomalias07();
       return true;
     },
   };
+  game.novedades062.pedido = null;
   game.casa = game.casa.filter(
     (id) =>
       ["humano", "impostor"].includes(naturaleza[id]) &&
@@ -416,8 +433,11 @@ export function partida(raw, rng = Math.random) {
   }
   game.rutinas();
   game.actualizar();
+  game.amanecerInvestigacion07();
   amanecer(game, rng);
   dia062(game);
   if (!game.noche) generarSocial(game, rng);
+  if (game.noche) game.anochecerAnomalias07();
+  else game.amanecerAnomalias07();
   return game;
 }

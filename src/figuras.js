@@ -1,6 +1,7 @@
 import { despensa, reparacion } from "./muebles.js";
 import * as T from "three";
 import { scene, tag } from "./taller.js";
+import { transformarOcupanteObra07 } from "./obra07.mjs";
 import { personas } from "./dialogos.js";
 import { auraPersecucion07, encuadrePuerta07, posePabloAislado07, spritePuerta07 } from "./sprites07.mjs";
 const images = {},
@@ -442,7 +443,8 @@ export function residentes(state, hablar, notice) {
     root.material.color.set(
       muerte ? 0x746061 : caido ? 0x8797bc : state.noche ? 0xc2bbb7 : 0xfff9f0,
     );
-    root.position.set(...cfg.base);
+    const pose = transformarOcupanteObra07(state, id, pos, cfg.base, cfg.yaw);
+    root.position.set(...pose.base);
 
     if (caido && id === "pablo") {
       root.position.x += 0.13;
@@ -450,7 +452,7 @@ export function residentes(state, hablar, notice) {
     }
     root.rotation.set(
       cfg.tilt || 0,
-      cfg.yaw,
+      pose.yaw,
       caido && id === "pablo" ? 0.16 : 0,
       "YXZ",
     );

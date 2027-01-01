@@ -17,9 +17,34 @@ export function television() {
   mesh.position.set(-2.151, 0.984, 1.775);
   (mueblesMovibles.televisor?.grupo ?? scene).add(mesh);
   const luz = point(-2.34, 1, 1.78, 0x78cfff, 0.62, 1.88);
+  mueblesMovibles.televisor?.grupo.add(luz);
+  const normal=texture;
+  const cAnom=document.createElement('canvas'); cAnom.width=320; cAnom.height=240;
+  const gg=cAnom.getContext('2d');
+  const alterada=new T.CanvasTexture(cAnom); alterada.colorSpace=T.SRGBColorSpace;
   return {
     mesh,
     dia: null,
+    anomalia07(modo) {
+      if (this.anomalia===modo) return;
+      this.anomalia=modo;
+      mesh.material.map=modo==='estatica'||modo==='casa'?alterada:normal;
+      mesh.material.needsUpdate=true;
+      normal.center.set(.5,.5); normal.rotation=modo==='invertida'?Math.PI:0;
+      if (mesh.material.map!==alterada) return;
+      for (let y=0;y<240;y+=2) for (let x=0;x<320;x+=4) {
+        const k=(x*71+y*53+x*y*11)%105;
+        gg.fillStyle=`rgb(${k+13} ${k+20} ${k+24})`; gg.fillRect(x,y,4,2);
+      }
+      if (modo==='casa') {
+        gg.fillStyle='#192628e4'; gg.fillRect(29,25,262,190);
+        gg.strokeStyle='#c0d0a6'; gg.lineWidth=2; gg.strokeRect(82,48,156,142);
+        gg.beginPath(); gg.moveTo(143,48); gg.lineTo(143,171); gg.moveTo(172,48); gg.lineTo(172,171);
+        gg.moveTo(82,115); gg.lineTo(142,115); gg.moveTo(172,99); gg.lineTo(238,99); gg.stroke();
+        gg.fillStyle='#d5dfbc'; gg.font='12px monospace'; gg.fillText('CÁMARA 06 / ALTURA -1',86,208);
+      }
+      alterada.needsUpdate=true;
+    },
     update(day, rota = false) {
       if (this.dia === day && this.rota === rota) return;
       this.dia = day;

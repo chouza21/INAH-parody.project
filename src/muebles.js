@@ -12,13 +12,16 @@ import {
   red,
   green,
   furniture as F,
+  fixed,
   movible,
   mueblesMovibles,
+  decoracion07,
   solid,
   rnd,
   mat,
   scene,
 } from "./taller.js";
+import { centroSofa07 } from "./obra07.mjs";
 import { lamp } from "./luces.js";
 import { art, table, chair, rug, bottle, photos } from "./decoracion.js";
 function wardrobe(x, z, w, s) {
@@ -135,8 +138,13 @@ function seat(x, z, n, s) {
   }
 }
 export function living() {
+  // El cuadro móvil sustituye al primero de la hilera de fotos del pasillo.
+  const inicio = fixed.children.length;
   photos();
-  seat(-5.23, 2.41, 3, 1);
+  for (const pieza of fixed.children.slice(inicio)) {
+    if (pieza.position.z === -.58 && pieza.position.x < 0) pieza.removeFromParent();
+  }
+  mueblesMovibles.sofa = movible(() => seat(...centroSofa07, 3, 1), centroSofa07);
   seat(-2.09, -0.28, 1, -1);
   lamp(-5.39, 0.0, 0.35, 1.47);
   art(-5.86, 1.8, 2.41, 1.72, Math.PI / 2);
@@ -149,6 +157,8 @@ export function living() {
   });
   F(-1.72, 1.68, 0.74, 0.55, 1.44);
   mueblesMovibles.televisor = movible(() => {
+  // El soporte permanece fijo; la carcasa y el cristal sobresalen de él.
+  solid(-1.805, 1.68, .69, 1.21);
   box(-1.77, 0.976, 1.68, 0.63, 0.85, 1.21, "#342c28", null, 0.066);
   box(-2.079, 0.984, 1.775, 0.139, 0.69, 0.88, "#202829", null, 0.069);
   for (let i = 0; i < 2; i++)
@@ -163,12 +173,12 @@ export function living() {
       let h = 0.19 + 0.16 * rnd(),
         x = -5.45 + j * 0.128,
         c = [red, green, cream, "#414858", wood][Math.floor(rnd() * 5)];
-      box(x, y + 0.032 + h / 2, -0.49, 0.119, h, 0.227, c, "tela");
-      box(x, y + 0.086, -0.373, 0.117, 0.012, 0.013, brass);
+      decoracion07.libros.push(box(x, y + 0.032 + h / 2, -0.49, 0.119, h, 0.227, c, "tela"),
+        box(x, y + 0.086, -0.373, 0.117, 0.012, 0.013, brass));
     }
   }
   solid(-4.2, -0.48, 2.7, 0.31);
-  art(-5.06, 1.556, -0.39, 0.47, 0, true);
+  decoracion07.foto = art(-5.06, 1.556, -0.39, 0.47, 0, true);
   art(-4.41, 2.44, -0.69, 0.55, 0, true);
   let x = -1.354;
   for (let [r, c] of [
@@ -188,8 +198,8 @@ export function living() {
       0.014,
       iron,
     ).rotation.x = i * 0.524;
-  box(-1.45, 2, 1.719, 0.016, 0.205, 0.016, iron);
-  box(-1.45, 1.92, 1.658, 0.016, 0.018, 0.137, iron);
+  decoracion07.reloj.push(box(-1.45, 2, 1.719, 0.016, 0.205, 0.016, iron),
+    box(-1.45, 1.92, 1.658, 0.016, 0.018, 0.137, iron));
 }
 let respaldo;
 export function reparacion(torcido) {
@@ -238,15 +248,17 @@ export function kitchen() {
   box(5.075, 0.441, 5.066, 0.093, 0.611, 0.792, iron);
   box(5.024, 0.42, 5.066, 0.02, 0.375, 0.622, "#16191c");
   box(5.01, 0.677, 5.066, 0.046, 0.048, 0.67, cream);
-  table(2.6, 4.654, 1.46, 0.81, 0.76);
   mueblesMovibles.silla = movible(() => { respaldo = chair(2.53, 5.392, 1); });
   chair(2.336, 3.976, -1);
+  mueblesMovibles.mesaCocina = movible(() => {
+  table(2.6, 4.654, 1.46, 0.81, 0.76);
   for (let x of [2.28, 2.87]) {
     cyl(x, 0.828, 4.66, 0.157, 0.028, white, 0.179);
     cyl(x, 0.904, 4.906, 0.054, 0.187, "#90a4a1", 0.066);
     box(x + 0.212, 0.826, 4.66, 0.026, 0.019, 0.249, iron);
   }
   bottle(2, 0.81, 4.89);
+  });
   bottle(5.62, 0.955, 4.4);
   solid(1.63, 1.55, 0.49, 0.49);
   cyl(1.63, 0.336, 1.55, 0.219, 0.651, iron, 0.25);

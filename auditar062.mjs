@@ -72,6 +72,7 @@ if(process.argv.includes('--verificar')) {
     assert.equal(Buffer.from(clip,'base64').subarray(0,4).toString(),'OggS');
   }
   console.log('Locuciones 0.6.3:',nuevas.length,'· claves y cabeceras Ogg válidas');
+  await import('./local-media/voz07.js');
 }
 const pendientes=[...keys.entries()].filter(([k])=>!window.locuciones[k]).map(([,row])=>row);
 if(process.argv.includes('--json')) console.log(JSON.stringify(pendientes));

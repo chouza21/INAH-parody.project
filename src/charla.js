@@ -9,7 +9,10 @@ import { personas, noticias } from "./dialogos.js";
 import { exterior } from "./figuras.js";
 import { plan06 } from "./seis.js";
 import { alertaPablo, noticias062 } from "./historia062.js";
-import { entradaIsma063, puyasIsma063, egoIsma063, rimaIsma, misionesPendientes063 } from "./capitulo063.mjs";
+import { entradaIsma063, puyasIsma063, egoIsma063, rimaIsma } from "./capitulo063.mjs";
+import { precioHerramientas07 } from "./obra07.mjs";
+import { retratoVisitante07 } from "./visitantes07.mjs";
+import { inventarioInvestigacion07 } from "./investigacionVista07.js";
 const $ = (id) => document.getElementById(id);
 export function charla(s, renderer, guardar, modelos, sound) {
   const mirilla = exterior();
@@ -25,7 +28,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
     paso = 0,
     titulo = "",
     tv = false,
-    alTerminar = null;
+    alTerminar = null,
+    fotoPuerta07 = null, llamada07 = null, galeria07 = null;
   const irse = ["Irse", cerrar];
   function nombreUI(id) {
     $("who").replaceChildren(personas[id]?.nombre ?? id);
@@ -37,6 +41,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
     }
   }
   function retrato(key, replica = false) {
+    const especial = retratoVisitante07(voz);
+    if (especial) { $("portrait").src = especial; return; }
     if (voz === "gojo" && s.dia >= 6) key = "serio";
     if (voz === "juan" && s.salida) key = "juanHerido";
     modelos.puerta(voz, key, replica);
@@ -121,6 +127,20 @@ export function charla(s, renderer, guardar, modelos, sound) {
     opciones = [];
     indice = 0;
     aviso.textContent = "";
+  }
+  function panel07(canal, nombre, texto, items = []) {
+    tv = fuera = false;
+    voz = null;
+    montar("tv",canal,nombre,texto);
+    opciones=items.map(([label,fn])=>[label,fn,"amarillo",false,true]);
+    opciones.push(irse);
+    listar();
+  }
+  function escena07(canal,lineas,fin) {
+    tv = fuera = false;
+    voz = null;
+    montar("tv",canal,"","");
+    secuencia(lineas,()=>{ fin?.(); guardar(); finalizar(); });
   }
   function listar() {
     const lista = $("options");
@@ -258,7 +278,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
       retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined, true);
     const respuesta = answer();
     const rep = s.veces.puyas063 ?? 0;
-    const replica = voz === 'isma' && pregunta && !["reforma063","capitulo2"].includes(k) && (!meta.mas || respuesta?.length);
+    const replica = voz === 'isma' && pregunta && k !== 'bano07' && !k?.startsWith('obra07:') && (!meta.mas || respuesta?.length);
     const palabras = !replica ? respuesta : [
       {id:'isma',text:rimaIsma(pregunta)},
       ...(rep % 2 === 0 ? [{id:'isma',text:puyasIsma063[(rep/2)%puyasIsma063.length]}] : []),
@@ -329,6 +349,18 @@ export function charla(s, renderer, guardar, modelos, sound) {
     if (temas.length && temas.every(o => o[2] === "gris") && !plan.aviso)
       aviso.textContent = "Has escuchado todas las conversaciones nuevas disponibles.";
     opciones.unshift(...temas, ...importantes);
+    if (porche && fotoPuerta07 && s.investigacion07?.camara && !s.decisiva()) {
+      opciones.push(["Fotografiar al visitante",()=>{
+        const resultado=fotoPuerta07(id,$("portrait").src);
+        if (!resultado) return;
+        if (resultado.lineas?.length) {
+          secuencia(resultado.lineas,()=>{
+            if (resultado.irse) { s.resolver(false); modelos.place(); return cerrar(); }
+            menu(plan); aviso.textContent=resultado.aviso||"";
+          });
+        } else aviso.textContent=resultado.aviso||"";
+      },"amarillo",false,true]);
+    }
     if (plan.exclusivo) return;
     if (personas[id].breve) {
       opciones = [
@@ -426,13 +458,16 @@ export function charla(s, renderer, guardar, modelos, sound) {
     opciones.push(irse);
   }
   function telefono() {
+    if (llamada07?.()) return;
     tv = false;
     voz = null;
+    const herramientas = s.estadoHerramientasObra07();
+    const disponible = herramientas === "disponibles";
     montar(
       "tv",
       "TELÉFONO   /   TIENDA COMARCAL",
       "Reparto a domicilio",
-      `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas    ·    Munición: ${s.municion}\n\n6 cervezas · $2    /    2 balas · $12\nEntrega al despertar.${s.pedido ? " Cerveza en camino." : ""}${s.pedidoMunicion ? " Munición en camino." : ""}${s.capitulo063?.herramientas ? " Herramientas en camino." : ""}`,
+      `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas    ·    Munición: ${s.municion}\n\n6 cervezas · $2    /    2 balas · $12${disponible ? `\nHerramientas de construcción · $${precioHerramientas07}` : ""}\nEntrega al despertar.${s.pedido ? " Cerveza en camino." : ""}${s.pedidoMunicion ? " Munición en camino." : ""}${herramientas === 'pedido' ? " Herramientas en camino." : herramientas === 'recibidas' ? " Herramientas recibidas: llévaselas a Isma." : ""}`,
     );
     if (!s.pedido && s.dinero >= 2)
       opciones.push([
@@ -447,10 +482,9 @@ export function charla(s, renderer, guardar, modelos, sound) {
         if (s.pedirMunicion()) guardar();
         telefono();
       }]);
-    const obra = s.capitulo063;
-    if (obra?.oferta && !obra.entrega && !obra.herramientas && s.dinero >= 100)
-      opciones.push(["Pedir las herramientas de Isma por $100", () => {
-        if (s.pedirHerramientas063()) guardar();
+    if (disponible && s.dinero >= precioHerramientas07)
+      opciones.push([`Herramientas de construcción por $${precioHerramientas07}`, () => {
+        if (s.pedirHerramientasObra07()) guardar();
         telefono();
       }]);
     opciones.push(irse);
@@ -471,25 +505,29 @@ export function charla(s, renderer, guardar, modelos, sound) {
       "Objetos personales",
       (fichas.join("\n\n") || "No llevas objetos.") +
         `\n\nMunición: ${s.municion}${s.revolver ? " · Revólver" : ""}${s.pedidoMunicion ? " · Pedido en camino" : ""}` +
-        (s.capitulo063?.numero === 2 ? "\n\nCapítulo 2: La reforma. Isma se queda a vivir aquí." :
-         s.capitulo063 && s.novedades062?.movidos.length === 3 && !s.capitulo063.oferta ? (() => {
-           const siguen=misionesPendientes063(s);
-           return siguen.length ? "\n\nAntes de la reforma:\n"+siguen.join("\n") : "\n\nHabla con Isma sobre la reforma.";
-         })() : "") +
+        (s.preparativosObra07() ? "\n\nCapítulo 2: la ampliación está en preparativos. La segunda planta aún no es accesible." :
+          s.apto("isma") && s.misionObra07()?.fase === "pendiente" ? `\n\nEncargo de Isma: ${s.misionObra07().instruccion}.` : "") +
+        ({pedido:"\nHerramientas de construcción en camino.",recibidas:"\nHerramientas de construcción listas para entregar a Isma."}[s.estadoHerramientasObra07()] || "") +
         (s.pedido ? "\n\nPedido en camino · 6 cervezas" : "") +
         (s.objetos.colmillo === "pablo"
           ? "\nPablo está examinando el colmillo."
           : "") +
         (s.descuento && s.objetos.switch !== "yo"
           ? "\nCarta entregada · Switch $" + s.precio
-          : ""),
+          : "") + inventarioInvestigacion07(s),
     );
-    finalizar();
+    opciones = s.tieneCamara07() && galeria07 ? [["Revisar fotografías",galeria07,"amarillo",false,true],irse] : [irse];
     listar();
   }
   return {
     telefono,
     inventario,
+    panel07,
+    escena07,
+    fotoPuerta07(fn) { fotoPuerta07=fn; },
+    llamada07(fn) { llamada07=fn; },
+    galeria07(fn) { galeria07=fn; },
+    cerrar,
     escuchar() {
       const escena = espontanea(s);
       if (!escena) return false;

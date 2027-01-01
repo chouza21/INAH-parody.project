@@ -4,19 +4,22 @@ import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
 import * as T from "three";
 import { cuadro06 } from "./cuadro06.js";
-import { scene, batch, actions, tag, block } from "./taller.js";
+import { scene, batch, actions, tag, block, mueblesMovibles } from "./taller.js";
 import { house } from "./arquitectura.js";
 import { living, bedrooms, kitchen, bath } from "./muebles.js";
 import { contacts, daylight } from "./luces.js";
 import { partida, reglas } from "./estado.mjs";
-import { fridge } from "./nevera.js";
+import { fridge, obraVista07 } from "./obraVista07.js";
+import { anomaliasVista07 } from "./anomaliasVista07.js";
+import { investigacionVista07 } from "./investigacionVista07.js";
+import { terrorVista07 } from "./terrorVista07.js";
 import { Player } from "./jugador.js";
 import { AudioCasa } from "./sonido.js";
 import { acecho061 } from "./acecho061.js";
 import { capturaDia063, reintento063 } from "./capitulo063.mjs";
 import { hedor063 } from "./hedor063.js";
 import { casa062 } from "./casa062.js";
-import { esperaPeligro, muebles062 } from "./historia062.js";
+import { esperaPeligro } from "./historia062.js";
 const $ = (id) => document.getElementById(id),
   renderer = new T.WebGLRenderer({ antialias: false }),
   cam = new T.PerspectiveCamera(69, 1, 0.038, 32),
@@ -50,7 +53,7 @@ let active = false,
   fade = 0,
   timer = 0,
   mode = state.capitulo063.suelo === state.dia && !state.noche ? "levantarse" : state.escena ? "vigilia" : "wake";
-let sombra, capituloMostrado = state.capitulo063.numero;
+let capituloMostrado = state.capitulo063.numero;
 function inicioDia() {
   const snap = capturaDia063(state);
   if (snap) localStorage.setItem(diaKey,JSON.stringify(snap));
@@ -64,13 +67,13 @@ function acabar() {
   if (document.pointerLockElement) document.exitPointerLock();
   $("hud").hidden = $("menu").hidden = true;
   $("lastnight").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
-  const alcohol = state.capitulo063.muerte === 'intoxicacion';
-  $("endTitle").textContent = alcohol ? "GAME OVER — INTOXICACIÓN" : state.finPersecucion
+  const pantalla = terror.pantalla();
+  $("endTitle").textContent = pantalla?.titulo ?? (state.finPersecucion
     ? "GAME OVER — EL IMPOSTOR TE ALCANZÓ"
-    : "GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA";
-  $("endDetail").textContent = alcohol ? "El cuerpo no resistió dos días seguidos bebiendo hasta perder el conocimiento." : state.finPersecucion
+    : "GAME OVER — ELEGISTE A LA PERSONA EQUIVOCADA");
+  $("endDetail").textContent = pantalla?.detalle ?? (state.finPersecucion
     ? "El estruendo se detuvo. La casa volvió a quedarse en silencio."
-    : "Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.";
+    : "Mientras intentabas descubrir qué se escondía entre tus invitados, olvidaste quién estaba detrás de ti.");
   $("end").hidden = false;
 }
 $("retryDay").onclick = () => {
@@ -90,10 +93,13 @@ function refresh() {
   revision++;
   $("saldo").textContent = "$" + state.dinero;
   tv.update(state.emision(),!!state.novedades062.tele);
-  $("encargo062").textContent = state.novedades062.pedido && !state.persecucion.activa
-    ? 'Encargo de Isma · ' + muebles062[state.novedades062.pedido.i].nombre
-    : '';
+  const mision = state.misionObra07();
+  $("encargo062").textContent = !mision || mision.fase === "oferta" || state.persecucion.activa
+    ? "" : mision.fase === "hecha" ? "Encargo terminado · Habla con Isma"
+    : "Encargo de Isma · " + mision.instruccion;
   daylight(!state.noche);
+  paranormal.actualizar();
+  obra.actualizar();
   $("energy").style.width = (100 * state.energia) / reglas.max + "%";
   $("day").textContent = (state.noche ? "NOCHE " : "DÍA ") + state.dia;
   $("chapter063").textContent = state.capitulo063.numero === 2 ? "CAPÍTULO 2 · LA REFORMA" : "";
@@ -126,7 +132,7 @@ const tv = television();
 kitchen();
 const mirror = bath();
 for (let obj of bedrooms()) tag(obj,
-  () => state.persecucion.activa ? (!state.revolver && state.persecucion.activa.id !== 'gabri' ? "Recoger revólver debajo de la cama" : "") : "Dormir",
+  () => state.persecucion.activa ? (!state.revolver ? "Recoger revólver debajo de la cama" : "") : "Dormir",
   () => state.persecucion.activa ? acecho.recoger() : sleep());
 const models = residentes(
     state,
@@ -148,14 +154,15 @@ ready.then(() => {
   revision++;
   $("start").disabled = false;
 });
-function zona(x, y, z, w, h, d, label, fn) {
+function zona(x, y, z, w, h, d, label, fn, parent = scene) {
   let m = new T.Mesh(
     new T.BoxGeometry(w, h, d),
     new T.MeshBasicMaterial({ visible: false }),
   );
   m.position.set(x, y, z);
-  scene.add(m);
+  parent.add(m);
   tag(m, label, fn);
+  return m;
 }
 zona(
   0,
@@ -179,6 +186,7 @@ zona(
   1.213,
   () => state.novedades062.tele && state.vistos.boletin ? "Examinar la tele rota" : "Ver las noticias",
   talk.noticiasTV,
+  mueblesMovibles.televisor.grupo,
 );
 const door = fridge(state, save, (s) => sound.fx(s), notice),
   blocked = (x, z) => models.hits(x, z) || block(x, z) || door.hits(x, z),
@@ -188,11 +196,25 @@ function posicionSuelo() {
   player.sync();
 }
 if (mode === "levantarse") posicionSuelo();
-const acecho = acecho061(state, player, cam, models, blocked, sound, notice, save, acabar, talk.mensaje063);
+const acecho = acecho061(state, player, cam, models, blocked, sound, notice, save);
+const terror = terrorVista07({ state, player, cam, models, scene, acecho, sound, talk, notice, save, acabar });
 const humoBano = hedor063();
-const casaNueva = casa062(state, player, tv, notice, sound, save, () => { revision++; renderer.shadowMap.needsUpdate = true; });
+function invalidar() {
+  revision++;
+  renderer.shadowMap.needsUpdate = true;
+}
+const casaNueva = casa062(state, player, tv, notice, sound, save, invalidar);
+const obra = obraVista07({ state, player, door, talk, models, renderer, sound, notice, save });
 telefono(talk.telefono);
 const actualizarCuadro = cuadro06(state, save, notice);
+const paranormal = anomaliasVista07({
+  state, player, cam, tv, mirror, models, sound, talk, actualizarCuadro, save, notice, invalidar,
+});
+const investigacion = investigacionVista07({
+  state, scene, cam, renderer, talk, models, player, tag, aim, notice, save,
+  objetivoFoto: paranormal.objetivoFoto,
+});
+talk.galeria07(investigacion.galeria);
 batch();
 contacts();
 refresh();
@@ -208,9 +230,9 @@ function aim() {
   return action?.label() ? action : null;
 }
 function capture() {
-  if (state.final === "fin") return acabar();
+  if (state.final === "fin" && !terror.bloquea() && !talk.abierta) return acabar();
   active = !!document.pointerLockElement;
-  $("hud").hidden = !active || talk.abierta;
+  $("hud").hidden = !active || talk.abierta || terror.bloquea();
   $("menu").hidden = active;
   player.keys.clear();
   if (!active) {
@@ -235,19 +257,14 @@ window.onblur = () => {
   if (active) document.exitPointerLock();
 };
 document.onmousemove = (e) => {
-  if (active && mode === "giro") {
-    player.look(e.movementX, 0);
-    player.sync();
-    return;
-  }
-  if (active && !mode && !talk.abierta) player.look(e.movementX, e.movementY);
+  if (active && !mode && !talk.abierta && !terror.bloquea()) player.look(e.movementX, e.movementY);
 };
 window.onkeydown = (e) => {
-  if (!active) return;
+  if (!active || terror.bloquea()) return;
   if (e.code === "Escape") return document.exitPointerLock();
-  if (mode || e.repeat) return;
-  if (e.code === "KeyR" && state.persecucion.activa) return acecho.cargar();
+  if (e.repeat) return;
   if (talk.abierta) {
+    if ((mode || state.final) && e.code !== "Enter" && e.code !== "NumpadEnter") return;
     if (e.code === "KeyE") return;
     talk.key(e.code);
     revision++;
@@ -257,6 +274,12 @@ window.onkeydown = (e) => {
     }
     return;
   }
+  if (mode || state.final) return;
+  if (paranormal.tecla(e) || investigacion.tecla(e)) {
+    revision++;
+    return;
+  }
+  if (e.code === "KeyR" && state.persecucion.activa) return acecho.cargar();
   if (e.code === "KeyI" && !state.persecucion.activa) {
     player.keys.clear();
     talk.inventario();
@@ -284,10 +307,14 @@ window.onkeydown = (e) => {
 };
 window.onkeyup = (e) => player.keys.delete(e.code);
 renderer.domElement.addEventListener("mousedown", e => {
-  if (active && !mode && !talk.abierta && e.button === 0) acecho.click();
+  if (active && !mode && !talk.abierta && !terror.bloquea() && e.button === 0) acecho.click();
 });
 function step(dt) {
-  if (state.final === "fin") { if (mode !== "fin") acabar(); return; }
+  if (terror.tick(dt)) return;
+  if (state.final === "fin" && !talk.abierta) {
+    if (mode !== "fin" && !terror.bloquea()) acabar();
+    return;
+  }
   if (state.capitulo063.desmayo === state.dia && mode !== "desmayo") {
     mode="desmayo";
     fade=0;
@@ -298,58 +325,7 @@ function step(dt) {
     talk.tick(dt);
     return;
   }
-  if (state.final === "giro" && !["giro", "sombra"].includes(mode)) {
-    mode = "giro";
-    fade = 0;
-    player.keys.clear();
-    Object.assign(player, { x: 0, z: 4.48, yaw: Math.PI, pitch: 0 });
-    player.sync();
-    models.models.astolfo.root.removeFromParent();
-    sombra = models.vigilia(true);
-    sombra.position.set(0, 1.05, 3.04);
-    sombra.rotation.y = 0;
-    sombra.scale.multiplyScalar(1.22);
-    $("black").style.opacity = 0;
-    $("notice").textContent = "";
-    revision++;
-  }
-  if (mode === "giro") {
-    fade += dt;
-    if (fade > 2.2) {
-      player.yaw -=
-        Math.atan2(Math.sin(player.yaw), Math.cos(player.yaw)) *
-        Math.min(1, dt * 2);
-      player.sync();
-    }
-    if (Math.cos(player.yaw) > 0.87) {
-      mode = "sombra";
-      fade = 0;
-      $("hud").hidden = true;
-    }
-    return;
-  }
-  if (mode === "sombra") {
-    fade += dt;
-    if (fade < 0.55) {
-      player.yaw *= Math.exp(-dt * 9);
-      player.pitch = -0.12 * (1 - Math.exp(-dt * 8));
-    } else {
-      player.yaw = 0;
-      player.pitch = -0.12;
-    }
-    player.sync();
-    if (fade > 1.55 && sombra.material.color.getHex() !== 0xdeb799) {
-      sombra.material.color.setHex(0xdeb799);
-      revision++;
-    }
-    $("black").style.opacity = Math.min(1, Math.max(0, (fade - 1.85) * 2));
-    if (fade > 3) {
-      state.final = "fin";
-      save();
-      acabar();
-    }
-    return;
-  }
+
   if (mode) {
     fade += dt;
     if (mode === "desmayo") {
@@ -466,14 +442,17 @@ function step(dt) {
     }
   } else cerca = 0;
   casaNueva.paso(dt);
+  obra.tick(dt);
   player.terminalRoll = state.mareado063() ? Math.sin(state.tiempo*3.1)*.047 : 0;
   if (!casaNueva.cambiando) player.update(dt);
+  terror.actualizar();
   door.update(dt, player.x, player.z);
   let antes = state.noche,
     v = state.visita;
   state.tick(dt);
+  paranormal.tick(dt);
   acecho.paso(dt);
-  if (state.final === "fin") return;
+  if (state.final || state.terror07.gabri) return;
   sound.update(dt, player.x, player.z, state.noche, player.yaw);
   if (!antes && state.noche) notice("Ha caído la noche.");
   if (!state.persecucion.activa && state.visita && (!v || (repicar -= dt) <= 0)) {
@@ -506,7 +485,7 @@ function frame(t) {
   const track =
     state.finPersecucion
       ? null
-      : state.final === "fin" || mode === "sombra"
+      : state.final === "fin"
       ? "final"
       : !active || mode || (talk.abierta && !talk.voz) || state.final
         ? null
@@ -514,14 +493,14 @@ function frame(t) {
           ? talk.voz === "maxim" && state.vino
             ? "calvo"
             : talk.voz
-          : state.persecucion.activa?.visto && state.persecucion.activa.id !== 'gabri'
-            ? "persecucion"
+          : state.persecucion.activa?.visto
+            ? "persecucion07"
           : state.noche
             ? state.visita === "monoco"
               ? "monoco"
               : "noche"
             : "dia";
-  sound.tema?.(track);
+  if (!terror.bloquea()) sound.tema?.(track);
   renderer.domElement.classList.toggle("mareo063", state.mareado063() && mode !== "desmayo");
   if (active) {
     while (dt > 0) {
@@ -529,13 +508,16 @@ function frame(t) {
       step(sub);
       dt -= sub;
     }
-    $("stock").hidden =
+    const bloqueado = terror.bloquea();
+    if (bloqueado) $("hud").hidden = true;
+    const nevera = mueblesMovibles.nevera.grupo.position;
+    $("stock").hidden = bloqueado ||
       door.angle < 1.53 ||
-      Math.hypot(player.x - 3.13, player.z - 1.885) > 2.35 ||
+      Math.hypot(player.x - nevera.x - 3.13, player.z - nevera.z - 1.885) > 2.35 ||
       !!mode;
     if (!$("stock").hidden)
       $("stock").textContent = `CERVEZAS   ${state.latas.length}`;
-    let text = mode || talk.abierta ? "" : aim()?.label();
+    let text = bloqueado || mode || talk.abierta ? "" : aim()?.label();
     $("caption").style.top = text === "Ver las noticias" ? "79%" : "56%";
     $("caption").textContent = text ? "[E] " + text : "";
   }
@@ -546,7 +528,7 @@ function frame(t) {
     innerWidth +
     "," +
     innerHeight;
-  const hedor = state.banoAtascado();
+  const hedor = state.bano07();
   humoBano(t/1000,hedor);
   if (last !== pose || (active && (acecho.actual() || acecho.cayendo || hedor))) {
     mirror.visible = player.x > 1 && player.z > -2.1 && player.z < 1.1;
@@ -565,6 +547,7 @@ function frame(t) {
       );
     else if (cam.view?.enabled) cam.clearViewOffset();
     actualizarCuadro();
+    investigacion.actualizar();
     renderer.render(scene, cam);
     last = pose;
     frames++;
@@ -592,7 +575,7 @@ if (location.search === "?qa")
       return mode;
     },
   };
-if (state.final === "fin") acabar();
+if (state.final === "fin" && !terror.bloquea()) acabar();
 else {
   if (leerInicio()?.dia !== state.dia) inicioDia();
   save();

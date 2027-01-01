@@ -11,6 +11,7 @@ const importes = {
   astolfo: 2,
 };
 export const objetos = {
+  plano: ["▧", "Plano de la cabaña", "P · Examinar la segunda planta", null],
   carta: [
     "❧",
     "Carta extraña · Leafeon EX",
@@ -119,6 +120,7 @@ export function economia(s = {}) {
       const id = objetos[k]?.[3];
       if (!id || !this.apto(id) || this.objetos[k] !== "yo") return false;
       this.objetos[k] = id;
+      if (k === "colmillo") this.registrarColmillo07?.();
       if (k === "carta") {
         this.descuento = this.dia;
         this.precio = 200;

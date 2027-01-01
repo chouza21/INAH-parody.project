@@ -11,8 +11,9 @@ import {
   red,
   furniture as F,
 } from "./taller.js";
-import { movible, mueblesMovibles } from "./taller.js";
+import { movible, mueblesMovibles, decoracion07 } from "./taller.js";
 import { pendant, windowAt } from "./luces.js";
+import { art } from "./decoracion.js";
 function wall(x, z, w, d) {
   solid(x, z, w, d);
   box(x, 1.4, z, w, 2.8, d, "#c6b59b", "papel");
@@ -64,8 +65,10 @@ export function house() {
   pendant(3.7, -3.96, 5);
   pendant(3.57, -0.52, 6, true);
   pendant(3.36, 3.65, 6);
-  pendant(0, 4.46, 3);
-  pendant(0, -1.93, 3.7);
+  decoracion07.luzPasillo.push(...pendant(0, 4.46, 3), ...pendant(0, -1.93, 3.7));
+  mueblesMovibles.cuadroPasillo=movible(() => {
+    decoracion07.cuadro=art(-1.1,1.52,-.65,.71,Math.PI/2,true);
+  });
   pendant(5.15, 2, 3, false, false);
   for (let i = 0; i < 14; i++)
     box(

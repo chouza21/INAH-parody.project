@@ -2,6 +2,7 @@ import * as T from "three";
 import { MeshBVH, acceleratedRaycast } from "three-mesh-bvh";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { moverCaja07 } from "./geometria07.mjs";
 export const scene = new T.Scene(),
   fixed = new T.Group(),
   solids = [],
@@ -142,18 +143,22 @@ export function block(x, z) {
   );
 }
 export const mueblesMovibles = {};
+export const decoracion07 = { libros: [], reloj: [], ventanas: [], luzPasillo: [] };
 // Conserva las piezas y colisiones por mueble antes de fusionar el decorado.
-export function movible(dibujar) {
+export function movible(dibujar, pivote) {
   const i = fixed.children.length, j = solids.length;
   dibujar();
   const grupo = new T.Group();
   const piezas = fixed.children.slice(i);
   grupo.add(...piezas);
   scene.add(grupo);
-  const volumenes = solids.slice(j), origenes = volumenes.map(([x,z])=>[x,z]);
-  return { grupo, piezas, volumenes, origenes, mover(dx,dz) {
-    grupo.position.set(dx,0,dz);
-    volumenes.forEach((v,k) => { v[0] = origenes[k][0]+dx; v[1] = origenes[k][1]+dz; });
+  const volumenes = solids.slice(j), origenes = volumenes.map(v=>[...v]);
+  const [px,pz] = pivote ?? origenes[0] ?? [0,0];
+  return { grupo, piezas, volumenes, origenes, pivote:[px,pz], mover(dx=0,dz=0,dy=0,yaw=0) {
+    const c=Math.cos(yaw), s=Math.sin(yaw);
+    grupo.rotation.y=yaw;
+    grupo.position.set(dx+px-c*px-s*pz,dy,dz+pz+s*px-c*pz);
+    volumenes.forEach((v,k) => Object.assign(v,moverCaja07(origenes[k],[px,pz],dx,dz,yaw)));
     grupo.updateMatrixWorld(true);
   } };
 }
@@ -168,7 +173,8 @@ export function tag(obj, label, act) {
 export function batch() {
   let groups = new Map();
   for (let m of [...fixed.children]) {
-    if (!m.isMesh || actions.has(m)) continue;
+    if (!m.isMesh || actions.has(m) || decoracion07.foto===m || decoracion07.libros.includes(m) ||
+        decoracion07.reloj.includes(m) || decoracion07.ventanas.some(w=>w.cristal===m)) continue;
     let key = m.material;
     if (!groups.has(key)) groups.set(key, []);
     m.updateMatrix();
