@@ -47,6 +47,7 @@ var _social: RefCounted
 var _switch_vista: Node3D
 var _baseline: Dictionary = {}
 var _dialogue_musica := ""
+var _bridge_error := ""
 var _house_speaker := ""
 var _from_controller := false
 var _game_over_active := false
@@ -123,7 +124,7 @@ func _ready() -> void:
 	_props.bind(house)
 	_renovation = Renovation.new()
 	if not _renovation.bind(house, baseline):
-		push_error("Godot port: could not bind renovation view")
+		_fail_bridge("No se pudo preparar la vista de reforma.")
 		return
 	camera.solids = _renovation.solids
 	_aim.solids = _renovation.solids
@@ -134,7 +135,7 @@ func _ready() -> void:
 	_setup_retratos(baseline)
 	var script: Script = load(RULES_BRIDGE)
 	if script == null or not script.can_instantiate():
-		push_error("Godot port: could not instantiate original rules bridge")
+		_fail_bridge("No se pudo cargar el puente de reglas (bridge/session.gd).")
 		return
 	_rules = script.new()
 	_investigation = Investigation.new()
@@ -151,7 +152,10 @@ func _ready() -> void:
 	var previous: Variant = _read_dictionary(save_path)
 	var opened := advance("load", {"state": previous}) if previous is Dictionary else advance("reset")
 	if not opened.get("ok", false) or state.is_empty():
-		push_error("Godot port: the rules process did not initialize")
+		var detail := ""
+		if opened.get("result") is Dictionary:
+			detail = str(opened.result.get("message", ""))
+		_fail_bridge("No se pudo iniciar el motor de reglas (Node.js)." + (" " + detail if not detail.is_empty() else ""))
 		return
 	if not _anomalies.bind(house, baseline, {
 		"apply": _apply_live,
@@ -161,7 +165,7 @@ func _ready() -> void:
 		"talk_open": _talk_open,
 		"tv_hook": _tv_hook,
 	}):
-		push_error("Godot port: could not bind anomalies view")
+		_fail_bridge("No se pudo preparar la vista de anomalías.")
 		return
 	if _acecho != null:
 		_acecho.colocar_guardado()
@@ -747,6 +751,13 @@ func _phase_visuals(night: bool) -> void:
 	if _fridge_light != null:
 		_fridge_light.light_energy = 0.22 * 0.72 * _fridge.angle
 
+func _fail_bridge(message: String) -> void:
+	# Surface worker/transport failures on the menu instead of a dead "Despertar".
+	_bridge_error = message
+	push_error("Godot port: " + message)
+	if hud != null:
+		hud.set_error(message)
+
 func _setup_retratos(data: Dictionary) -> void:
 	# 0.8: the Viego day swaps every family portrait (retratosSalon08) for Isolde.
 	var texture := load("res://assets/props/isolde08.webp") as Texture2D
@@ -860,6 +871,8 @@ func _sync_fridge() -> void:
 
 func _start() -> void:
 	if not ready_to_play or state.get("final") == "fin":
+		if not ready_to_play:
+			hud.set_error(_bridge_error if not _bridge_error.is_empty() else "El motor de reglas todavía no responde.")
 		return
 	_playing = true
 	_started = true

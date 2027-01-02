@@ -4,7 +4,8 @@ extends RefCounted
 const REQUEST_TIMEOUT_MS := 1500
 const REQUEST_LIMIT := 2 * 1024 * 1024
 const RESPONSE_LIMIT := 4 * 1024 * 1024
-# Linux PIPE_BUF. Nonblocking writes this size either succeed in full or write nothing.
+# Linux PIPE_BUF. Nonblocking writes this size either succeed in full or write nothing;
+# on Windows WriteFile blocks until the worker drains the pipe, which it always does.
 const WRITE_CHUNK := 4096
 const READ_CHUNK := 16384
 const STDERR_LIMIT := 4096
@@ -22,14 +23,15 @@ func apply(op: String, args: Dictionary = {}) -> Dictionary:
 	if request.size() > REQUEST_LIMIT:
 		return _failure("request_too_large", "Bridge request exceeds 2 MiB.")
 	if _pid < 0:
-		if OS.get_name() != "Linux":
-			return _failure("unsupported_platform", "This bridge requires desktop Linux and Node.js.")
+		if not OS.has_feature("pc"):
+			return _failure("unsupported_platform", "This bridge requires a desktop OS (Linux, Windows or macOS).")
 		var engine := ProjectSettings.globalize_path("res://bridge/engine.mjs")
 		if not FileAccess.file_exists(engine):
 			return _failure("missing_engine", "Bridge engine must exist as a loose file: " + engine)
-		var child := OS.execute_with_pipe("node", PackedStringArray([engine]), false)
+		var node := _node_executable()
+		var child := OS.execute_with_pipe(node, PackedStringArray([engine]), false)
 		if child.is_empty():
-			return _failure("spawn_failed", "Could not launch Node.js from PATH.")
+			return _failure("spawn_failed", "Could not launch Node.js (" + node + "). LACASA_NODE can point to a node executable.")
 		_pid = child["pid"]
 		_pipe = child["stdio"]
 		_stderr = child["stderr"]
@@ -70,6 +72,23 @@ func apply(op: String, args: Dictionary = {}) -> Dictionary:
 			return _transport_failure("timeout", "Timed out waiting for a bridge reply.")
 	# Unreachable, but required by GDScript's return-path analysis.
 	return _transport_failure("invalid_reply", "Bridge reply loop ended unexpectedly.")
+
+## Node executable: LACASA_NODE override, then the runtime bundled in the project
+## (Windows ships node.exe under godot/runtime/win-x64), then Node from PATH.
+func _node_executable() -> String:
+	var override := OS.get_environment("LACASA_NODE")
+	if not override.is_empty():
+		return override
+	var bundled := PackedStringArray()
+	if OS.get_name() == "Windows":
+		bundled = PackedStringArray(["res://runtime/win-x64/node.exe", "res://runtime/node.exe"])
+	else:
+		bundled = PackedStringArray(["res://runtime/linux-x64/node", "res://runtime/node"])
+	for candidate: String in bundled:
+		var absolute := ProjectSettings.globalize_path(candidate)
+		if FileAccess.file_exists(absolute):
+			return absolute
+	return "node.exe" if OS.get_name() == "Windows" else "node"
 
 func close() -> void:
 	_stop_worker()

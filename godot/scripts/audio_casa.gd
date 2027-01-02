@@ -408,7 +408,7 @@ func _load_mp3(key: String) -> AudioStreamMP3:
 		return _mp3_cache[key]
 	var path := "res://assets/music/%s.mp3" % key
 	if not FileAccess.file_exists(path):
-		path = ProjectSettings.globalize_path("res://../local-media/musica/%s.mp3" % key)
+		path = ProjectSettings.globalize_path("res://").path_join("../local-media/musica/%s.mp3" % key).simplify_path()
 		if not FileAccess.file_exists(path):
 			return null
 	var file := FileAccess.open(path, FileAccess.READ)

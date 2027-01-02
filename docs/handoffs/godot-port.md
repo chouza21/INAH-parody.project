@@ -28,9 +28,17 @@
 - Fridge 0.8: `fridge.gd` café shelf layout/zones (`cafe_<id>`), `game.gd` builds cup meshes, `Beber capuchino` action → `drink_cafe` op; HUD stock readout `CAPUCHINOS n · CERVEZAS n`.
 - Menu version text is "0.8 / Convivencia, amistades y absoluto caos".
 
+## Windows / other computers
+
+- `bridge/session.gd` no longer rejects non-Linux desktops (`OS.has_feature("pc")`); `OS.execute_with_pipe` is implemented on Windows too (verified in Godot 4.8 source: `PeekNamedPipe`/`ReadFile`/`WriteFile`).
+- Node lookup order: `LACASA_NODE` env → bundled `res://runtime/win-x64/node.exe` (Windows, committed) or `res://runtime/linux-x64/node` (not bundled) → `node.exe`/`node` from PATH.
+- A missing/broken worker is now visible: `game.gd::_fail_bridge` prints to stderr and shows the message on the menu (`hud.set_error`); `_start()` re-shows it when `ready_to_play` is false. Covered by `tests/menu_bridge_error.gd` (forces `LACASA_NODE=/nonexistent`).
+- MP3 score path is built with `path_join(...).simplify_path()` so `res://../local-media/musica` resolves on Windows.
+- Voices still need `ffmpeg` on PATH (optional; silent without it).
+
 ## Known limits / open
 
-1. **Packaged export** not done: no export templates; the port needs loose `src/`, `local-media/` next to `godot/`.
+1. **Packaged export** (PCK/exe) not done: no export templates; the port needs loose `src/`, `local-media/` next to `godot/`. Windows source run works thanks to the bundled `node.exe`.
 2. **Browser Playwright suite** not run (Chromium missing).
 3. **Feel / visual / audible parity** unverified by human eye/ear: every check is numeric/structural.
 4. Approximations: acecho occlusion height map; resident photo `clara` clamp; switch_vista solid restore index; anomalies photo occlusion trimesh baked from initial GLB; no speech rate per phase; `_update_music` is polled each physics frame (cheap due to tema dedup).

@@ -4,14 +4,22 @@ Native Godot 4.8 port of **La Casa 0.8** ("Convivencia, amistades y absoluto cao
 
 ## Run locally
 
-From the repository root, with Godot 4.8 and Node 26 on PATH:
+From the repository root, with Godot 4.8:
 
 ```sh
 godot --headless --path godot --import
 godot --path godot
 ```
 
-In the editor, import `godot/project.godot` and run the main scene. Keep `godot/` next to the repository's `src/` and `local-media/` folders: the Node worker reads `src/` as loose files and the music player reads `local-media/musica/*.mp3`. No standalone binary yet. The port uses its own `user://godot-save.json` and never touches the browser save.
+In the editor, open `godot/project.godot` and run the main scene (F5). Keep the downloaded folder intact: `godot/` must stay next to `src/` and `local-media/` (the Node worker reads `src/` as loose files; the music player reads `local-media/musica/*.mp3`).
+
+Rules worker runtime:
+
+- **Windows**: the official Node 26.15.1 runtime ships in the repo at `godot/runtime/win-x64/node.exe` and is picked up automatically — nothing to install.
+- **Linux / macOS**: Node 26 must be on `PATH` (`node`), or set `LACASA_NODE=/absolute/path/to/node`. (A bundled Linux runtime is not included to keep the zip small.)
+- Voice clips are decoded with `ffmpeg` on PATH; without it the game runs but dialogue voices are silent.
+
+If Node cannot start, the menu shows the exact error under the title instead of ignoring "Despertar". No standalone binary yet. The port uses its own `user://godot-save.json` and never touches the browser save.
 
 ## What is ported (0.8 state)
 

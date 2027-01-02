@@ -126,6 +126,12 @@ func _make_menu() -> void:
 	var desc := _label("Vine al bosque para vivir solo. Hasta hace poco, funcionaba.", 19, MUTED)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(desc)
+	_error = _label("", 16, Color("f0a487"))
+	_error.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_error.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_error.custom_minimum_size = Vector2(680, 0)
+	_error.visible = false
+	body.add_child(_error)
 	_start = Button.new()
 	_start.text = "Despertar"
 	_start.custom_minimum_size = Vector2(192, 46)
@@ -725,6 +731,7 @@ func show_revolver(view: Dictionary) -> void:
 
 # --- Fridge stock readout (0.8: CAPUCHINOS n · CERVEZAS n) ---------------------
 
+var _error: Label
 var _stock_panel: PanelContainer
 var _stock_label: Label
 
@@ -754,3 +761,10 @@ func set_stock(text: String) -> void:
 		return
 	_stock_panel.show()
 	_stock_label.text = text
+
+
+func set_error(text: String) -> void:
+	if _error == null:
+		return
+	_error.text = text
+	_error.visible = not text.is_empty()
