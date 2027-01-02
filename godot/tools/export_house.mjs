@@ -62,6 +62,7 @@ const { cuadro06 } = await import("../../src/cuadro06.js");
 const { anomaliasVista07 } = await import("../../src/anomaliasVista07.js");
 const { investigacionVista07 } = await import("../../src/investigacionVista07.js");
 const { partida } = await import("../../src/estado.mjs");
+const { retratosSalon08 } = await import("../../src/decoracion.js");
 const { Player } = await import("../../src/jugador.js");
 
 // Probe the real function rather than hard-coding or reapplying its padding.
@@ -87,6 +88,9 @@ function runSource(deps, body) {
 const ignore = () => {};
 const forbidden = () => { throw Error("Static export invoked an interaction or audio callback"); };
 const state = partida();
+// Deterministic baseline: the local anomaly roll in partida() is random and
+// would otherwise hide/alter scene objects at export time (e.g. AP02 books).
+state.anomalias07 = { dia: state.dia, diurna: null, noche: state.dia, ventana: null, nocturna: null, descubiertas: [] };
 const cabecera = between("\nhouse();", "\nconst models = residentes(");
 const { tv, mirror } = runSource({ house, living, television, kitchen, bath, bedrooms, tag,
   state, sleep: forbidden }, `${cabecera}\nreturn { tv, mirror };`);
@@ -146,6 +150,11 @@ for (const group of scene.children.filter((o) => !o.isMesh && o.children?.some((
   group.name = "SillaCocina";
 }
 if (actualizarCuadro.malla) actualizarCuadro.malla.name = "CuadroYorick";
+// Family portraits: the 0.8 Viego scene swaps every retratoSalon08 texture.
+const retratosNames = retratosSalon08.map((mesh, i) => {
+  if (!mesh.name) mesh.name = `Retrato_${i}`;
+  return mesh.name;
+});
 
 function actionVolume(meshes, label = actions.get(meshes[0])?.label()) {
   assert.ok(label, "no source label for action volume");
@@ -182,6 +191,7 @@ const metadata = {
     [name, { pivot: o.pivote, solidIndices: o.volumenes.map((box) => solids.indexOf(box)) }])),
   lights: [], // Authored values, not renderer-equivalent Godot light energies.
   windows: [],
+  retratos: retratosNames,
 };
 const sourceLights = [];
 scene.traverse((o) => { if (o.isLight) sourceLights.push(o); });

@@ -3,6 +3,7 @@
   "textures": {
     "maximAura": "maximAura.webp",
     "calvo": "calvo.webp",
+    "maximSinKatana08": "maximSinKatana08.webp",
     "muro": "muro.webp",
     "cocina": "cocina.webp",
     "tabique": "tabique.webp",
@@ -26,10 +27,18 @@
     "mesa": "mesa.webp",
     "pabloFormal": "pabloFormal.webp",
     "switchSuelo": "switchSuelo.webp",
+    "switchSinCascos08": "switchSinCascos08.webp",
     "switchAura": "switchAura.webp",
     "cascosCompleto07": "cascosCompleto07.webp",
     "gojo": "gojo.webp",
     "goyoAura": "goyoAura.webp",
+    "viego4": "viego4.webp",
+    "viego2": "viego2.webp",
+    "viego5": "viego5.webp",
+    "viego4B": "viego4B.webp",
+    "viego3": "viego3.webp",
+    "viego1": "viego1.webp",
+    "viego1B": "viego1B.webp",
     "astolfo": "astolfo.webp",
     "gabri": "gabri.webp",
     "isma": "isma.webp",
@@ -434,6 +443,149 @@
             0.4,
             0
           ]
+        },
+        "config": {
+          "base": [
+            4.87,
+            0.015,
+            5.08
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.625,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.39,
+          "crop": 1,
+          "map": "maximAura"
+        },
+        "variantes": {
+          "maximSinKatana": {
+            "normal": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.87,
+                0.5396350364963504,
+                5.08
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.625,
+                1.0492700729927007,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.39,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.87,
+                0.5396350364963504,
+                5.08
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.625,
+                1.0492700729927007,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.39,
+                0.025
+              ]
+            },
+            "wine": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.94,
+                0.6991240875912409,
+                5.01
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            },
+            "wine_talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.94,
+                0.6991240875912409,
+                5.01
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0.025
+              ]
+            },
+            "wine_down": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.94,
+                0.6991240875912409,
+                5.01
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            }
+          }
         }
       },
       "muro": {
@@ -561,6 +713,74 @@
             0.4,
             0
           ]
+        },
+        "config": {
+          "base": [
+            4.94,
+            0.015,
+            5.01
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.815,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.4,
+          "crop": 1,
+          "map": "muro"
+        },
+        "variantes": {
+          "maximSinKatana": {
+            "normal": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.94,
+                0.6991240875912409,
+                5.01
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.94,
+                0.6991240875912409,
+                5.01
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0.025
+              ]
+            }
+          }
         }
       },
       "vino": {
@@ -638,6 +858,99 @@
             0.4,
             0
           ]
+        },
+        "config": {
+          "base": [
+            4.93,
+            0.055,
+            2.02
+          ],
+          "yaw": 0,
+          "width": 0.65,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0.4,
+          "crop": 1,
+          "map": "calvo"
+        },
+        "variantes": {
+          "maximSinKatana": {
+            "normal": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.93,
+                0.055,
+                2.02
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                0,
+                0
+              ],
+              "scale": [
+                0.65,
+                1.0912408759124088,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.93,
+                0.055,
+                2.02
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                0,
+                0
+              ],
+              "scale": [
+                0.65,
+                1.0912408759124088,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.93,
+                0.055,
+                2.02
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                0,
+                0
+              ],
+              "scale": [
+                0.65,
+                1.0912408759124088,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            }
+          }
         }
       },
       "calvo": {
@@ -766,7 +1079,196 @@
             0
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -4.9,
+            0.525,
+            2.41
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 0.686,
+          "tilt": -0.36,
+          "centro": false,
+          "cabeza": 0.33,
+          "crop": 0.58,
+          "map": "calvo"
+        },
+        "variantes": {
+          "maximSinKatana": {
+            "normal": {
+              "texture": "maximSinKatana08",
+              "position": [
+                -5.017654965493297,
+                0.8375772426538126,
+                2.41
+              ],
+              "rotation": [
+                -0.36,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.686,
+                0.6679737226277372,
+                1
+              ],
+              "crop": 0.58,
+              "shape": 0,
+              "head": [
+                0,
+                0.33,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                -5.017654965493297,
+                0.8375772426538126,
+                2.41
+              ],
+              "rotation": [
+                -0.36,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.686,
+                0.6679737226277372,
+                1
+              ],
+              "crop": 0.58,
+              "shape": 0,
+              "head": [
+                0,
+                0.33,
+                0.025
+              ]
+            },
+            "furniture": "sofa"
+          }
+        }
+      },
+      "cuartoMaxim08": {
+        "normal": {
+          "texture": "muro",
+          "position": [
+            4.18,
+            0.9226190476190476,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -1.45,
+            0
+          ],
+          "scale": [
+            0.815,
+            1.785238095238095,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.4,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "muro",
+          "position": [
+            4.18,
+            0.9226190476190476,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -1.45,
+            0
+          ],
+          "scale": [
+            0.815,
+            1.785238095238095,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.4,
+            0.025
+          ]
+        },
+        "config": {
+          "base": [
+            4.18,
+            0.03,
+            -5.27
+          ],
+          "yaw": -1.45,
+          "width": 0.815,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.4,
+          "crop": 1,
+          "map": "muro"
+        },
+        "variantes": {
+          "maximSinKatana": {
+            "normal": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.18,
+                0.7141240875912409,
+                -5.27
+              ],
+              "rotation": [
+                0,
+                -1.45,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "maximSinKatana08",
+              "position": [
+                4.18,
+                0.7141240875912409,
+                -5.27
+              ],
+              "rotation": [
+                0,
+                -1.45,
+                0
+              ],
+              "scale": [
+                0.815,
+                1.3682481751824818,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.4,
+                0.025
+              ]
+            }
+          }
+        }
       }
     },
     "isma": {
@@ -821,7 +1323,21 @@
             0.025
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -5.01,
+            0.525,
+            1.68
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 0.695,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.035,
+          "crop": 1,
+          "map": "cocina"
+        }
       },
       "tabique": {
         "normal": {
@@ -873,6 +1389,20 @@
             0.03,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            0.885,
+            0.9,
+            4.62
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.68,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.03,
+          "crop": 1,
+          "map": "tabique"
         }
       }
     },
@@ -927,6 +1457,20 @@
             0.39,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            4.78,
+            0.015,
+            3.98
+          ],
+          "yaw": -1.3,
+          "width": 0.85,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.39,
+          "crop": 1,
+          "map": "inventario"
         }
       },
       "responsable": {
@@ -979,6 +1523,20 @@
             0.37,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            -4.29,
+            0.015,
+            4.52
+          ],
+          "yaw": 1.75,
+          "width": 0.79,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.37,
+          "crop": 1,
+          "map": "responsable"
         }
       },
       "despensa": {
@@ -1031,6 +1589,20 @@
             0.055,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            5.3,
+            0.025,
+            2.025
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.88,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "inventario"
         }
       },
       "compartido": {
@@ -1134,7 +1706,21 @@
             0.025
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -4.81,
+            0.522,
+            2.41
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 0.71,
+          "tilt": -0.58,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "sofa"
+        }
       },
       "sofa": {
         "normal": {
@@ -1237,7 +1823,21 @@
             0.025
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -4.81,
+            0.522,
+            2.4
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 1.04,
+          "tilt": -0.58,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "sofa"
+        }
       },
       "suelo": {
         "normal": {
@@ -1364,6 +1964,20 @@
             0.055,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            -4.25,
+            0.046,
+            4.49
+          ],
+          "yaw": 0,
+          "width": 1.78,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": null,
+          "crop": 1,
+          "map": "suelo"
         }
       }
     },
@@ -1418,6 +2032,20 @@
             0.193,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            4.54,
+            0.681,
+            -4.58
+          ],
+          "yaw": 0,
+          "width": 0.74,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "cama"
         }
       },
       "butaca": {
@@ -1470,6 +2098,20 @@
             0.193,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            -2.45,
+            0.522,
+            -0.28
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.695,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "butaca"
         }
       }
     },
@@ -1524,6 +2166,20 @@
             0.42,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            3.8,
+            0.015,
+            5.51
+          ],
+          "yaw": 3.141592653589793,
+          "width": 1.65,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.42,
+          "crop": 1,
+          "map": "obrero"
         }
       },
       "mesa": {
@@ -1576,6 +2232,20 @@
             0.23,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            2.336,
+            0.485,
+            4.036
+          ],
+          "yaw": 0.26,
+          "width": 0.775,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.23,
+          "crop": 1,
+          "map": "gabriMesa"
         }
       },
       "movil": {
@@ -1629,7 +2299,21 @@
             0.025
           ]
         },
-        "furniture": "silla"
+        "furniture": "silla",
+        "config": {
+          "base": [
+            2.53,
+            0.03,
+            5.32
+          ],
+          "yaw": 2.58,
+          "width": 0.735,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "movil"
+        }
       },
       "bano": {
         "normal": {
@@ -1706,6 +2390,20 @@
             0.193,
             0
           ]
+        },
+        "config": {
+          "base": [
+            3.02,
+            0.054,
+            -0.24
+          ],
+          "yaw": 0,
+          "width": 1.49,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": null,
+          "crop": 1,
+          "map": "bano"
         }
       }
     },
@@ -1785,6 +2483,20 @@
             0.33,
             0
           ]
+        },
+        "config": {
+          "base": [
+            4.67,
+            0.67,
+            -4.43
+          ],
+          "yaw": 0,
+          "width": 0.56,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.33,
+          "crop": 1,
+          "map": "pabloAislado07"
         }
       },
       "movil": {
@@ -1863,7 +2575,21 @@
             0
           ]
         },
-        "furniture": "silla"
+        "furniture": "silla",
+        "config": {
+          "base": [
+            2.53,
+            0.485,
+            5.32
+          ],
+          "yaw": 2.86,
+          "width": 0.78,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.34,
+          "crop": 1,
+          "map": "pabloMovil"
+        }
       },
       "aura": {
         "normal": {
@@ -1940,6 +2666,20 @@
             0.42,
             0
           ]
+        },
+        "config": {
+          "base": [
+            -0.79,
+            0.01,
+            -5.27
+          ],
+          "yaw": 0.53,
+          "width": 0.788,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.42,
+          "crop": 1,
+          "map": "pasillo"
         }
       },
       "pasillo": {
@@ -2017,6 +2757,20 @@
             0.193,
             0
           ]
+        },
+        "config": {
+          "base": [
+            -0.79,
+            0.01,
+            -5.27
+          ],
+          "yaw": 0.53,
+          "width": 0.788,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "pasillo"
         }
       },
       "mesa": {
@@ -2144,6 +2898,384 @@
             0.24,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            2.336,
+            0.588,
+            4.045
+          ],
+          "yaw": 0.36,
+          "width": 0.765,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "mesa"
+        }
+      },
+      "pabloRestos08": {
+        "normal": {
+          "texture": "pasillo",
+          "position": [
+            3.77,
+            0.823030303030303,
+            5.18
+          ],
+          "rotation": [
+            0,
+            -0.8,
+            0
+          ],
+          "scale": [
+            0.75,
+            1.606060606060606,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "pasillo",
+          "position": [
+            3.77,
+            0.823030303030303,
+            5.18
+          ],
+          "rotation": [
+            0,
+            -0.8,
+            0
+          ],
+          "scale": [
+            0.75,
+            1.606060606060606,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "pasillo",
+          "position": [
+            3.828692153165175,
+            0.65421873962313,
+            5.106578691478622
+          ],
+          "rotation": [
+            0,
+            -0.8,
+            0.16
+          ],
+          "scale": [
+            0.75,
+            1.284848484848485,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            3.77,
+            0.02,
+            5.18
+          ],
+          "yaw": -0.8,
+          "width": 0.75,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "pasillo"
+        }
+      },
+      "pabloEntra08": {
+        "normal": {
+          "texture": "pasillo",
+          "position": [
+            1.4,
+            0.823030303030303,
+            3
+          ],
+          "rotation": [
+            0,
+            0.6,
+            0
+          ],
+          "scale": [
+            0.75,
+            1.606060606060606,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "pasillo",
+          "position": [
+            1.4,
+            0.823030303030303,
+            3
+          ],
+          "rotation": [
+            0,
+            0.6,
+            0
+          ],
+          "scale": [
+            0.75,
+            1.606060606060606,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "pasillo",
+          "position": [
+            1.4455270003493257,
+            0.65421873962313,
+            3.057791088372061
+          ],
+          "rotation": [
+            0,
+            0.6,
+            0.16
+          ],
+          "scale": [
+            0.75,
+            1.284848484848485,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            1.4,
+            0.02,
+            3
+          ],
+          "yaw": 0.6,
+          "width": 0.75,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "pasillo"
+        }
+      },
+      "pabloSilla08": {
+        "normal": {
+          "texture": "pabloMovil",
+          "position": [
+            2.53,
+            0.9213636363636364,
+            5.31
+          ],
+          "rotation": [
+            0,
+            2.86,
+            0
+          ],
+          "scale": [
+            0.78,
+            0.8727272727272728,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.34,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "pabloMovil",
+          "position": [
+            2.53,
+            0.9213636363636364,
+            5.31
+          ],
+          "rotation": [
+            0,
+            2.86,
+            0
+          ],
+          "scale": [
+            0.78,
+            0.8727272727272728,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.34,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "pabloMovil",
+          "position": [
+            2.7134260291263765,
+            0.8296320698329461,
+            5.325455053036603
+          ],
+          "rotation": [
+            0,
+            2.86,
+            0.16
+          ],
+          "scale": [
+            0.78,
+            0.6981818181818182,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.34,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            2.53,
+            0.485,
+            5.31
+          ],
+          "yaw": 2.86,
+          "width": 0.78,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.34,
+          "crop": 1,
+          "map": "pabloMovil"
+        }
+      },
+      "pabloSuelo08": {
+        "normal": {
+          "texture": "pasillo",
+          "position": [
+            2.96,
+            0.04,
+            5.38
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.42,
+            0
+          ],
+          "scale": [
+            1.28,
+            2.741010101010101,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "pasillo",
+          "position": [
+            2.96,
+            0.04,
+            5.38
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.42,
+            0
+          ],
+          "scale": [
+            1.28,
+            2.741010101010101,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "pasillo",
+          "position": [
+            3.09,
+            0.04,
+            5.38
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.42,
+            0.16
+          ],
+          "scale": [
+            1.28,
+            2.192808080808081,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            0,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            2.96,
+            0.04,
+            5.38
+          ],
+          "yaw": 1.42,
+          "width": 1.28,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0,
+          "crop": 1,
+          "map": "pasillo"
         }
       }
     },
@@ -2223,6 +3355,99 @@
             0,
             0
           ]
+        },
+        "config": {
+          "base": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 1.76,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0,
+          "crop": 1,
+          "map": "switchSuelo"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                2.5278560719640177,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                2.5278560719640177,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                -0.36,
+                0,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
         }
       },
       "aura": {
@@ -2300,6 +3525,99 @@
             0,
             0
           ]
+        },
+        "config": {
+          "base": [
+            -5.56,
+            0.014,
+            5.45
+          ],
+          "yaw": 2.35,
+          "width": 0.655,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.56,
+                0.4843823088455772,
+                5.45
+              ],
+              "rotation": [
+                0,
+                2.35,
+                0
+              ],
+              "scale": [
+                0.655,
+                0.9407646176911544,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.56,
+                0.4843823088455772,
+                5.45
+              ],
+              "rotation": [
+                0,
+                2.35,
+                0
+              ],
+              "scale": [
+                0.655,
+                0.9407646176911544,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
         }
       },
       "secundario": {
@@ -2377,6 +3695,99 @@
             0,
             0
           ]
+        },
+        "config": {
+          "base": [
+            -2.28,
+            0.522,
+            -0.28
+          ],
+          "yaw": -1.5707963267948966,
+          "width": 0.62,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.32,
+          "crop": 1,
+          "map": "cascosCompleto07"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.28,
+                0.9672473763118441,
+                -0.28
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.62,
+                0.8904947526236882,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.32,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.28,
+                0.9672473763118441,
+                -0.28
+              ],
+              "rotation": [
+                0,
+                -1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.62,
+                0.8904947526236882,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.32,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
         }
       },
       "extremo": {
@@ -2455,7 +3866,101 @@
             0
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -5.01,
+            0.522,
+            3.12
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 0.58,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "cascosCompleto07"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.01,
+                0.9385217391304348,
+                3.12
+              ],
+              "rotation": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.58,
+                0.8330434782608696,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.193,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.01,
+                0.9385217391304348,
+                3.12
+              ],
+              "rotation": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.58,
+                0.8330434782608696,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.193,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            },
+            "furniture": "sofa"
+          }
+        }
       },
       "centro": {
         "normal": {
@@ -2533,7 +4038,1971 @@
             0
           ]
         },
-        "furniture": "sofa"
+        "furniture": "sofa",
+        "config": {
+          "base": [
+            -5.01,
+            0.522,
+            2.4
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 0.58,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "cascosCompleto07"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.01,
+                0.9385217391304348,
+                2.4
+              ],
+              "rotation": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.58,
+                0.8330434782608696,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.193,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.01,
+                0.9385217391304348,
+                2.4
+              ],
+              "rotation": [
+                0,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                0.58,
+                0.8330434782608696,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.193,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            },
+            "furniture": "sofa"
+          }
+        }
+      },
+      "cafeEntrada": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            -0.56,
+            0.9036119402985074,
+            4.76
+          ],
+          "rotation": [
+            0,
+            1.18,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            -0.56,
+            0.9036119402985074,
+            4.76
+          ],
+          "rotation": [
+            0,
+            1.18,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            -0.56,
+            0.02,
+            4.76
+          ],
+          "yaw": 1.18,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -0.56,
+                0.49397301349325345,
+                4.76
+              ],
+              "rotation": [
+                0,
+                1.18,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -0.56,
+                0.49397301349325345,
+                4.76
+              ],
+              "rotation": [
+                0,
+                1.18,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafePasillo": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            0.22,
+            0.9036119402985074,
+            -0.85
+          ],
+          "rotation": [
+            0,
+            0.42,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            0.22,
+            0.9036119402985074,
+            -0.85
+          ],
+          "rotation": [
+            0,
+            0.42,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            0.22,
+            0.02,
+            -0.85
+          ],
+          "yaw": 0.42,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                0.22,
+                0.49397301349325345,
+                -0.85
+              ],
+              "rotation": [
+                0,
+                0.42,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                0.22,
+                0.49397301349325345,
+                -0.85
+              ],
+              "rotation": [
+                0,
+                0.42,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeTele": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            -2.81,
+            0.9036119402985074,
+            1.56
+          ],
+          "rotation": [
+            0,
+            0.55,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            -2.81,
+            0.9036119402985074,
+            1.56
+          ],
+          "rotation": [
+            0,
+            0.55,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            -2.81,
+            0.02,
+            1.56
+          ],
+          "yaw": 0.55,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.81,
+                0.49397301349325345,
+                1.56
+              ],
+              "rotation": [
+                0,
+                0.55,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.81,
+                0.49397301349325345,
+                1.56
+              ],
+              "rotation": [
+                0,
+                0.55,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeSalon": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            -5.46,
+            0.9036119402985074,
+            5.29
+          ],
+          "rotation": [
+            0,
+            2.35,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            -5.46,
+            0.9036119402985074,
+            5.29
+          ],
+          "rotation": [
+            0,
+            2.35,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            -5.46,
+            0.02,
+            5.29
+          ],
+          "yaw": 2.35,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.46,
+                0.49397301349325345,
+                5.29
+              ],
+              "rotation": [
+                0,
+                2.35,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -5.46,
+                0.49397301349325345,
+                5.29
+              ],
+              "rotation": [
+                0,
+                2.35,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeNevera": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            3.67,
+            0.9036119402985074,
+            2.52
+          ],
+          "rotation": [
+            0,
+            -0.9,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            3.67,
+            0.9036119402985074,
+            2.52
+          ],
+          "rotation": [
+            0,
+            -0.9,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            3.67,
+            0.02,
+            2.52
+          ],
+          "yaw": -0.9,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                3.67,
+                0.49397301349325345,
+                2.52
+              ],
+              "rotation": [
+                0,
+                -0.9,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                3.67,
+                0.49397301349325345,
+                2.52
+              ],
+              "rotation": [
+                0,
+                -0.9,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeCocina": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            4.37,
+            0.9036119402985074,
+            4.42
+          ],
+          "rotation": [
+            0,
+            -1.42,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            4.37,
+            0.9036119402985074,
+            4.42
+          ],
+          "rotation": [
+            0,
+            -1.42,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            4.37,
+            0.02,
+            4.42
+          ],
+          "yaw": -1.42,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                4.37,
+                0.49397301349325345,
+                4.42
+              ],
+              "rotation": [
+                0,
+                -1.42,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                4.37,
+                0.49397301349325345,
+                4.42
+              ],
+              "rotation": [
+                0,
+                -1.42,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeBodega": {
+        "normal": {
+          "texture": "switchAura",
+          "position": [
+            4,
+            0.9036119402985074,
+            3.28
+          ],
+          "rotation": [
+            0,
+            -0.7,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchAura",
+          "position": [
+            4,
+            0.9036119402985074,
+            3.28
+          ],
+          "rotation": [
+            0,
+            -0.7,
+            0
+          ],
+          "scale": [
+            0.66,
+            1.7672238805970149,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.38,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            4,
+            0.02,
+            3.28
+          ],
+          "yaw": -0.7,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.38,
+          "crop": 1,
+          "map": "switchAura"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                4,
+                0.49397301349325345,
+                3.28
+              ],
+              "rotation": [
+                0,
+                -0.7,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                4,
+                0.49397301349325345,
+                3.28
+              ],
+              "rotation": [
+                0,
+                -0.7,
+                0
+              ],
+              "scale": [
+                0.66,
+                0.9479460269865069,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.38,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeSilla": {
+        "normal": {
+          "texture": "cascosCompleto07",
+          "position": [
+            2.53,
+            1.0280555555555555,
+            5.31
+          ],
+          "rotation": [
+            0,
+            2.75,
+            0
+          ],
+          "scale": [
+            0.59,
+            1.016111111111111,
+            1
+          ],
+          "crop": 1,
+          "shape": 6,
+          "head": [
+            0,
+            0.32,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "cascosCompleto07",
+          "position": [
+            2.53,
+            1.0280555555555555,
+            5.31
+          ],
+          "rotation": [
+            0,
+            2.75,
+            0
+          ],
+          "scale": [
+            0.59,
+            1.016111111111111,
+            1
+          ],
+          "crop": 1,
+          "shape": 6,
+          "head": [
+            0,
+            0.32,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            2.53,
+            0.52,
+            5.31
+          ],
+          "yaw": 2.75,
+          "width": 0.59,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.32,
+          "crop": 1,
+          "map": "cascosCompleto07"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                2.53,
+                0.9437031484257871,
+                5.31
+              ],
+              "rotation": [
+                0,
+                2.75,
+                0
+              ],
+              "scale": [
+                0.59,
+                0.8474062968515741,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.32,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                2.53,
+                0.9437031484257871,
+                5.31
+              ],
+              "rotation": [
+                0,
+                2.75,
+                0
+              ],
+              "scale": [
+                0.59,
+                0.8474062968515741,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0.32,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeCaida": {
+        "normal": {
+          "texture": "switchSuelo",
+          "position": [
+            2.93,
+            0.035,
+            5.39
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.58,
+            0
+          ],
+          "scale": [
+            1.4,
+            0.567,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchSuelo",
+          "position": [
+            2.93,
+            0.035,
+            5.39
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.58,
+            0
+          ],
+          "scale": [
+            1.4,
+            0.567,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            2.93,
+            0.035,
+            5.39
+          ],
+          "yaw": 1.58,
+          "width": 1.4,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0,
+          "crop": 1,
+          "map": "switchSuelo"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                2.93,
+                0.035,
+                5.39
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.58,
+                0
+              ],
+              "scale": [
+                1.4,
+                2.0107946026986503,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                2.93,
+                0.035,
+                5.39
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.58,
+                0
+              ],
+              "scale": [
+                1.4,
+                2.0107946026986503,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeSiesta": {
+        "normal": {
+          "texture": "switchSuelo",
+          "position": [
+            -4.98,
+            0.65,
+            2.45
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.12,
+            0.4536,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchSuelo",
+          "position": [
+            -4.98,
+            0.65,
+            2.45
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.12,
+            0.4536,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            -4.98,
+            0.65,
+            2.45
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 1.12,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0,
+          "crop": 1,
+          "map": "switchSuelo"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -4.98,
+                0.65,
+                2.45
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.12,
+                1.6086356821589205,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -4.98,
+                0.65,
+                2.45
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.12,
+                1.6086356821589205,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      },
+      "cafeSiestaAstolfo": {
+        "normal": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.61,
+            0.64,
+            -0.25
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.02,
+            0.4131,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.61,
+            0.64,
+            -0.25
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.02,
+            0.4131,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0,
+            0.025
+          ]
+        },
+        "down": {
+          "texture": "switchSuelo",
+          "position": [
+            -2.27,
+            0.05,
+            4.68
+          ],
+          "rotation": [
+            -1.5707963267948966,
+            1.5707963267948966,
+            0
+          ],
+          "scale": [
+            1.76,
+            0.7128,
+            1
+          ],
+          "crop": 1,
+          "shape": 1,
+          "head": [
+            -0.36,
+            0,
+            0
+          ]
+        },
+        "config": {
+          "base": [
+            -2.61,
+            0.64,
+            -0.25
+          ],
+          "yaw": 1.5707963267948966,
+          "width": 1.02,
+          "tilt": -1.5707963267948966,
+          "centro": true,
+          "cabeza": 0,
+          "crop": 1,
+          "map": "switchSuelo"
+        },
+        "variantes": {
+          "switchboySinCascos": {
+            "normal": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.61,
+                0.64,
+                -0.25
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.02,
+                1.465007496251874,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0
+              ]
+            },
+            "talk": {
+              "texture": "switchSinCascos08",
+              "position": [
+                -2.61,
+                0.64,
+                -0.25
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.02,
+                1.465007496251874,
+                1
+              ],
+              "crop": 1,
+              "shape": 0,
+              "head": [
+                0,
+                0,
+                0.025
+              ]
+            },
+            "down": {
+              "texture": "switchSuelo",
+              "position": [
+                -2.27,
+                0.05,
+                4.68
+              ],
+              "rotation": [
+                -1.5707963267948966,
+                1.5707963267948966,
+                0
+              ],
+              "scale": [
+                1.76,
+                0.7128,
+                1
+              ],
+              "crop": 1,
+              "shape": 1,
+              "head": [
+                -0.36,
+                0,
+                0
+              ]
+            }
+          }
+        }
       }
     },
     "gojo": {
@@ -2637,6 +6106,20 @@
             0.193,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            4.33,
+            0.02,
+            -1.47
+          ],
+          "yaw": -0.58,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "gojo"
         }
       },
       "bodega": {
@@ -2739,6 +6222,376 @@
             0.193,
             0.025
           ]
+        },
+        "config": {
+          "base": [
+            4.01,
+            0.03,
+            3.23
+          ],
+          "yaw": -0.5,
+          "width": 0.63,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": null,
+          "crop": 1,
+          "map": "gojo"
+        }
+      }
+    },
+    "viego": {
+      "pasillo": {
+        "normal": {
+          "texture": "viego4",
+          "position": [
+            0.15,
+            0.4227360774818402,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.7654721549636805,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "viego4",
+          "position": [
+            0.15,
+            0.4227360774818402,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.7654721549636805,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0.025
+          ]
+        },
+        "expresiones": {
+          "viego2": {
+            "texture": "viego2",
+            "position": [
+              0.15,
+              0.2355421686746988,
+              -5.27
+            ],
+            "rotation": [
+              0,
+              -0.45,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.39108433734939757,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          },
+          "viego5": {
+            "texture": "viego5",
+            "position": [
+              0.15,
+              0.3519635627530364,
+              -5.27
+            ],
+            "rotation": [
+              0,
+              -0.45,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.6239271255060729,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          }
+        },
+        "config": {
+          "base": [
+            0.15,
+            0.04,
+            -5.27
+          ],
+          "yaw": -0.45,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.35,
+          "crop": 1,
+          "map": "viego4"
+        }
+      },
+      "pasilloAlt": {
+        "normal": {
+          "texture": "viego4B",
+          "position": [
+            0.15,
+            0.3439473684210526,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.6078947368421053,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "viego4B",
+          "position": [
+            0.15,
+            0.3439473684210526,
+            -5.27
+          ],
+          "rotation": [
+            0,
+            -0.45,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.6078947368421053,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0.025
+          ]
+        },
+        "expresiones": {
+          "viego2": {
+            "texture": "viego2",
+            "position": [
+              0.15,
+              0.2355421686746988,
+              -5.27
+            ],
+            "rotation": [
+              0,
+              -0.45,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.39108433734939757,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          },
+          "viego5": {
+            "texture": "viego5",
+            "position": [
+              0.15,
+              0.3519635627530364,
+              -5.27
+            ],
+            "rotation": [
+              0,
+              -0.45,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.6239271255060729,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          }
+        },
+        "config": {
+          "base": [
+            0.15,
+            0.04,
+            -5.27
+          ],
+          "yaw": -0.45,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.35,
+          "crop": 1,
+          "map": "viego4B"
+        }
+      },
+      "estanteria": {
+        "normal": {
+          "texture": "viego3",
+          "position": [
+            -5,
+            0.2744736842105263,
+            0.47
+          ],
+          "rotation": [
+            0,
+            1.3,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.46894736842105267,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0
+          ]
+        },
+        "talk": {
+          "texture": "viego3",
+          "position": [
+            -5,
+            0.2744736842105263,
+            0.47
+          ],
+          "rotation": [
+            0,
+            1.3,
+            0
+          ],
+          "scale": [
+            0.66,
+            0.46894736842105267,
+            1
+          ],
+          "crop": 1,
+          "shape": 0,
+          "head": [
+            0,
+            0.35,
+            0.025
+          ]
+        },
+        "expresiones": {
+          "viego2": {
+            "texture": "viego2",
+            "position": [
+              -5,
+              0.2355421686746988,
+              0.47
+            ],
+            "rotation": [
+              0,
+              1.3,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.39108433734939757,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          },
+          "viego5": {
+            "texture": "viego5",
+            "position": [
+              -5,
+              0.3519635627530364,
+              0.47
+            ],
+            "rotation": [
+              0,
+              1.3,
+              0
+            ],
+            "scale": [
+              0.66,
+              0.6239271255060729,
+              1
+            ],
+            "crop": 1,
+            "shape": 0,
+            "head": [
+              0,
+              0.35,
+              0.025
+            ]
+          }
+        },
+        "config": {
+          "base": [
+            -5,
+            0.04,
+            0.47
+          ],
+          "yaw": 1.3,
+          "width": 0.66,
+          "tilt": 0,
+          "centro": false,
+          "cabeza": 0.35,
+          "crop": 1,
+          "map": "viego3"
         }
       }
     }

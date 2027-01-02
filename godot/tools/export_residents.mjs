@@ -16,7 +16,9 @@ const source = new URL('src/figuras.js', root).href;
 const out = new URL('../assets/residents/', import.meta.url);
 
 globalThis.window = {};
-for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07']) await import(new URL(`local-media/${pack}.js`, root));
+for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07', 'sprites08']) {
+  await import(new URL(`local-media/${pack}.js`, root));
+}
 const originals = new Map(Object.entries(window.recortes).map(([key, url]) => {
   const match = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(url);
   assert.ok(match, `${key}: expected base64 WebP`);
@@ -76,6 +78,7 @@ await ready;
 hooks.deregister();
 
 const textures = {};
+const sampledTextures = new Set();
 const shapes = [];
 const materials = {};
 function record(mesh, head) {
@@ -96,6 +99,7 @@ function record(mesh, head) {
   const texture = material.map.name;
   assert.ok(/^[A-Za-z0-9]+$/.test(texture) && originals.has(texture), `Unknown sprite: ${texture}`);
   textures[texture] = `${texture}.webp`;
+  sampledTextures.add(texture);
   return {
     texture, position: position.toArray(), rotation: rotation.toArray().slice(0, 3),
     scale: scale.toArray().map((n, i) => n * [width, height, 1][i]),
@@ -106,40 +110,82 @@ function record(mesh, head) {
 const state = { casa: [], estados: {}, postura: () => '', dia: 1, seis: { eventos: [] } };
 const manager = residentes(state, () => {}, () => {});
 const residents = {};
+const VARIANT_BY_ID = { maxim: 'maximSinKatana', switchboy: 'switchboySinCascos' };
+const VARIANTS = Object.fromEntries(Object.entries(VARIANT_BY_ID).map(([id, flag]) => [flag, id]));
 for (const [id, fiche] of Object.entries(fichas)) {
   if (Object.keys(fiche.poses).length === 0) continue;
-  if (Object.values(fiche.poses).some(pose => pose.expresiones)) throw Error('Expression probe needs updating');
   const skinned = {};
   for (const pos of Object.keys(fiche.poses)) {
     const { root: mesh, head } = manager.models[id];
     const sample = ({ talk = false, down = false, wounded = false, wine = false, night = false,
-      formal = false, aura = false, dead = false } = {}) => {
-      Object.assign(state, { estados: { [id]: down ? 'inconsciente' : wounded ? 'herido' : 'alojado' },
-        postura: () => pos, vino: wine ? 1 : 0, noche: night, dia: formal ? 3 : 1,
-        seis: { eventos: aura ? ['aura'] : [] } });
-      manager.habla(id, talk, null, dead ? { pos } : null);
+      formal = false, aura = false, dead = false, expression = null, variant = null } = {}) => {
+      const day = formal ? 3 : 1;
+      const regalos08 = variant === 'maximSinKatana' ? { maxim: day }
+        : variant === 'switchboySinCascos' ? { switchboy: day } : {};
+      const objetos = variant === 'maximSinKatana' ? { katana: 'yo' } : {};
+      Object.assign(state, {
+        estados: { [id]: down ? 'inconsciente' : wounded ? 'herido' : 'alojado' },
+        postura: () => pos, vino: wine ? 1 : 0, noche: night, dia: day,
+        seis: { eventos: aura ? ['aura'] : [] }, regalos08, objetos,
+      });
+      manager.habla(id, talk, expression, dead ? { pos } : null);
       assert.equal(mesh.rotation.order, 'YXZ');
       return record(mesh, head);
     };
-    const normal = sample();
-    const spec = { normal };
-    for (const [key, flags] of Object.entries({ talk: { talk: true }, down: { down: true },
-      wounded: { wounded: true }, wounded_talk: { wounded: true, talk: true }, wine: { wine: true },
-      wine_talk: { wine: true, talk: true }, wine_down: { wine: true, down: true },
-      formal: { formal: true }, formal_talk: { formal: true, talk: true },
-      aura: { aura: true }, aura_talk: { aura: true, talk: true } })) {
-      const measured = sample(flags);
-      const fallback = flags.talk ? spec.talk ?? normal : key === 'wine_down' ? spec.down ?? normal : normal;
-      if (JSON.stringify(measured) !== JSON.stringify(fallback)) spec[key] = measured;
+    let furnitureKind = '';
+    for (const furniture of ['sofa', 'silla']) {
+      const moved = transformarOcupanteObra07({
+        obra07: {}, muebleMovidoObra07: key => key === furniture,
+      }, id, pos, [0, 0, 0], 0);
+      if (moved.yaw !== 0 || moved.base.some(n => Math.abs(n) > 1e-8)) furnitureKind = furniture;
     }
-    // Round-off from the Float32 vertex UV is irrelevant; retain the exact pose crop.
-    for (const item of Object.values(spec)) item.crop = Number(item.crop.toFixed(7));
-    // A real worker need only send the posture key, not reimplement any world offsets.
-    const moved = new Map(['sofa', 'silla'].map(furniture => [furniture, transformarOcupanteObra07({
-      obra07: {}, muebleMovidoObra07: key => key === furniture,
-    }, id, pos, [0, 0, 0], 0)]));
-    for (const [furniture, pose] of moved) {
-      if (pose.yaw !== 0 || pose.base.some(n => Math.abs(n) > 1e-8)) spec.furniture = furniture;
+    const buildSpec = variant => {
+      const normal = sample({ variant });
+      const spec = { normal };
+      for (const [key, flags] of Object.entries({ talk: { talk: true }, down: { down: true },
+        wounded: { wounded: true }, wounded_talk: { wounded: true, talk: true }, wine: { wine: true },
+        wine_talk: { wine: true, talk: true }, wine_down: { wine: true, down: true },
+        formal: { formal: true }, formal_talk: { formal: true, talk: true },
+        aura: { aura: true }, aura_talk: { aura: true, talk: true } })) {
+        const measured = sample({ ...flags, variant });
+        const fallback = flags.talk ? spec.talk ?? normal : key === 'wine_down' ? spec.down ?? normal : normal;
+        if (JSON.stringify(measured) !== JSON.stringify(fallback)) spec[key] = measured;
+      }
+      const expressions = fiche.poses[pos].expresiones ?? {};
+      if (Object.keys(expressions).length > 0) {
+        spec.expresiones = {};
+        for (const [name, expected] of Object.entries(expressions)) {
+          const measured = sample({ talk: true, expression: name, variant });
+          assert.equal(measured.texture, expected, `${id}/${pos}: expression ${name} must use ${expected}`);
+          spec.expresiones[name] = measured;
+        }
+      }
+      if (furnitureKind) spec.furniture = furnitureKind;
+      // Round-off from the Float32 vertex UV is irrelevant; retain the exact pose crop.
+      const roundCrop = item => {
+        if (item && typeof item === 'object' && Object.hasOwn(item, 'crop')) {
+          item.crop = Number(item.crop.toFixed(7));
+        }
+      };
+      for (const [key, item] of Object.entries(spec)) {
+        if (key === 'expresiones') for (const entry of Object.values(item)) roundCrop(entry);
+        else roundCrop(item);
+      }
+      return spec;
+    };
+    const spec = buildSpec(null);
+    const cfg = fiche.poses[pos];
+    // Static anchor data used by the native social-scene overrides.
+    spec.config = {
+      base: [...cfg.base], yaw: cfg.yaw, width: cfg.width, tilt: cfg.tilt ?? 0,
+      centro: !!cfg.centro, cabeza: cfg.cabeza ?? null, crop: cfg.crop ?? 1, map: cfg.map,
+    };
+    const variant = VARIANT_BY_ID[id];
+    if (variant) {
+      const variantSpec = buildSpec(variant);
+      if (id === 'maxim') assert.equal(variantSpec.normal.texture, 'maximSinKatana08');
+      if (id === 'switchboy') assert.equal(variantSpec.normal.texture, 'switchSinCascos08');
+      spec.variantes = { [variant]: variantSpec };
     }
     skinned[pos] = spec;
     if (!materials.regular) {
@@ -152,9 +198,31 @@ for (const [id, fiche] of Object.entries(fichas)) {
   residents[id] = skinned;
 }
 
+// Portrait art referenced by figuras.js itself: every ficha.puerta key plus the
+// Viego porch close-up expression used by bancoViego08 (VGPUERTA03).
+assert.equal(fichas.viego?.puerta, 'viego1');
+for (const key of ['viego1', 'viego1B']) {
+  assert.ok(originals.has(key), `Missing portrait texture in source packs: ${key}`);
+  textures[key] = `${key}.webp`;
+}
+
+// 0.8 coverage: all figure textures from sprites08, while house-only art stays out.
+for (const key of ['viego1', 'viego1B', 'viego2', 'viego3', 'viego4', 'viego4B', 'viego5',
+  'maximSinKatana08', 'switchSinCascos08']) {
+  assert.ok(Object.hasOwn(textures, key), `figuras.js 0.8 texture was not exported: ${key}`);
+}
+assert.ok(!Object.hasOwn(textures, 'isolde08'),
+  'isolde08 is house decoration art, not a figuras.js resident texture');
+const portraitKeys = new Set(['viego1', 'viego1B']);
+for (const key of Object.keys(textures)) {
+  assert.ok(sampledTextures.has(key) || portraitKeys.has(key), `Unused resident texture export: ${key}`);
+}
+for (const key of sampledTextures) assert.ok(Object.hasOwn(textures, key), `Missing sampled texture: ${key}`);
+
 const pursuit_bodies = {};
 for (const id of ['astolfo', 'gabri', 'isma', 'pablo', 'switchboy']) {
-  Object.assign(state, { casa: [], muertes: [{ id, causa: 'persecucion', suelo: [0, 0] }], seis: {} });
+  Object.assign(state, { casa: [], estados: {}, vino: 0, noche: false, dia: 1,
+    regalos08: {}, objetos: {}, muertes: [{ id, causa: 'persecucion', suelo: [0, 0] }], seis: {} });
   manager.place();
   assert.equal(scene.children.length, 1);
   const body = scene.children[0];

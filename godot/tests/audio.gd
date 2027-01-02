@@ -13,6 +13,7 @@ const EXPECTED := {
 	"knock": 24480,
 	"puerta07": 9600, "respiracion07": 48480, "crujido07": 15360, "impacto07": 15120, "pasos07": 32160,
 	"pulso07": 11760, "reloj07": 51360, "interferencia07": 10560, "reforma07": 16080, "atasco07": 29040,
+	"destello08": 8880,
 }
 
 var failures: PackedStringArray = []
@@ -89,7 +90,7 @@ func _test() -> void:
 
 	# --- terrorVista07 effects ---------------------------------------------------------------
 	for clave: String in ["puerta07", "respiracion07", "crujido07", "impacto07", "pasos07", "pulso07", "reloj07",
-		"interferencia07", "reforma07", "atasco07"]:
+		"interferencia07", "reforma07", "atasco07", "destello08"]:
 		var stream: AudioStreamWAV = audio.call("effect", clave)
 		check(stream != null, "effect(%s) produces a stream" % clave)
 		if stream == null:
@@ -211,16 +212,82 @@ func _test() -> void:
 		check(received[0][0] == "persecucion07", "tema_ready carries the id")
 		check(received[0][1].mix_rate == 22050, "loader decodes at 22050")
 		check(received[0][1].data.size() == 624808, "loader stream length")
-	# Repeating the same scene is ignored; switching to an unavailable mp3 score stops the music.
+	# Repeating the same scene is ignored; local mp3 ids now load AudioStreamMP3; unknown ids stay silent.
 	audio.call("tema", "persecucion07")
 	for i in 8:
 		await process_frame
 	check(received.size() == 1, "same scene does not restart")
+	audio.call("set_music_level", 100.0, false)
 	audio.call("tema", "noche")
-	check(audio.call("current_theme") == "noche", "mp3 score id is recorded but has no stream")
-	check(audio.get("_music").stream == null, "unavailable score does not play")
+	check(audio.call("current_theme") == "noche", "mp3 score id is recorded")
+	var mp3_stream: Variant = audio.get("_music").stream
+	check(mp3_stream is AudioStreamMP3, "noche loads an AudioStreamMP3")
+	if mp3_stream is AudioStreamMP3:
+		check(mp3_stream.loop == true, "local mp3 loops")
+		check(mp3_stream.data.size() > 100000, "noche.mp3 has audio bytes")
+	check(absf(float(audio.call("current_theme_gain")) - 0.32) < 0.00001, "mp3 level 0.32")
+	check(absf(float(audio.call("music_gain")) - 0.32 * 0.56) < 0.00001, "mp3 music gain 0.32*0.56")
+	# Another local mp3 from the repo media tree (persecucion, ~0.8 MB).
+	audio.call("tema", "persecucion")
+	var chase: Variant = audio.get("_music").stream
+	check(chase is AudioStreamMP3 and chase.loop == true, "persecucion.mp3 loads and loops")
+	# Unknown scores are recorded but produce no stream (the original cambiar(null) no-op).
+	audio.call("tema", "no-existe")
+	check(audio.call("current_theme") == "no-existe", "unknown id recorded")
+	check(audio.get("_music").stream == null, "unknown id has no stream")
+	# Per-theme levels: originals 0.39, viego 0.24, viegoRomantico 0.28, local mp3 0.32.
+	audio.call("tema", "viego")
+	check(absf(float(audio.call("current_theme_gain")) - 0.24) < 0.00001, "viego level 0.24")
+	check(absf(float(audio.call("music_gain")) - 0.24 * 0.56) < 0.00001, "viego music gain 0.24*0.56")
+	audio.call("tema", "viegoRomantico")
+	check(absf(float(audio.call("current_theme_gain")) - 0.28) < 0.00001, "viegoRomantico level 0.28")
+	check(absf(float(audio.call("music_gain")) - 0.28 * 0.56) < 0.00001, "romantico music gain 0.28*0.56")
+	audio.call("tema", "persecucion07")
+	check(absf(float(audio.call("current_theme_gain")) - 0.39) < 0.00001, "original level 0.39")
+	check(absf(float(audio.call("music_gain")) - 0.39 * 0.56) < 0.00001, "original music gain 0.39*0.56")
 	audio.call("tema", null)
 	check(audio.call("current_theme") == "", "tema(null) stops the score")
+	# decode_theme loops everything except viegoRomantico.
+	var tiny := Marshalls.raw_to_base64(PackedByteArray([0, 0, 0, 0, 1, 0, 2, 0]))
+	var romantico_wav: AudioStreamWAV = audio.call("decode_theme",
+		{"id": "viegoRomantico", "rate": 22050, "format": "s16le", "base64": tiny})
+	check(romantico_wav != null and romantico_wav.loop_mode == AudioStreamWAV.LOOP_DISABLED, "viegoRomantico does not loop")
+	var viego_wav: AudioStreamWAV = audio.call("decode_theme",
+		{"id": "viego", "rate": 22050, "format": "s16le", "base64": tiny})
+	check(viego_wav != null and viego_wav.loop_mode == AudioStreamWAV.LOOP_FORWARD and viego_wav.loop_end == 4, "viego loops")
+
+	# viegoRomantico finishes once and switches to the looping viego score, keeping the scene.
+	var romantico_clip := {"id": "viegoRomantico", "rate": 22050, "format": "s16le", "base64": tiny}
+	var viego_clip := {"id": "viego", "rate": 22050, "format": "s16le", "base64": tiny}
+	var received2: Array = []
+	audio.tema_ready.connect(func(id: String, stream: AudioStreamWAV) -> void: received2.append([id, stream]))
+	audio.call("set_bridge_factory", func() -> Variant:
+		return FakeBridge.new(null, {"viegoRomantico": romantico_clip, "viego": viego_clip}))
+	# auto_play makes _receive attach the decoded stream to _music (play() stays skipped headless).
+	audio.set("auto_play", true)
+	audio.call("set_music_level", 100.0, false)
+	audio.call("tema", "viegoRomantico")
+	await _wait_until(func() -> bool: return received2.size() >= 1, 5000)
+	check(received2.size() == 1 and received2[0][0] == "viegoRomantico", "romantico clip delivered")
+	check(audio.get("_music").stream is AudioStreamWAV and audio.get("_music").stream.loop_mode == AudioStreamWAV.LOOP_DISABLED,
+		"romantico plays without looping")
+	check(audio.call("current_theme") == "viegoRomantico", "romantico scene recorded")
+	audio.call("_on_music_finished")
+	await _wait_until(func() -> bool: return received2.size() >= 2, 5000)
+	check(received2.size() == 2 and received2[1][0] == "viego", "romantico finish switches to viego")
+	check(audio.get("_music").stream is AudioStreamWAV and audio.get("_music").stream.loop_mode == AudioStreamWAV.LOOP_FORWARD,
+		"fallback viego loops")
+	check(audio.call("current_theme") == "viegoRomantico", "scene stays viegoRomantico after fallback")
+	check(absf(float(audio.call("current_theme_gain")) - 0.24) < 0.00001, "fallback viego level 0.24")
+	var fallback_stream: Variant = audio.get("_music").stream
+	audio.call("tema", "viegoRomantico")
+	for i in 6:
+		await process_frame
+	check(received2.size() == 2 and audio.get("_music").stream == fallback_stream,
+		"repeated romantico request is ignored after fallback")
+	audio.call("tema", "")
+	audio.set("auto_play", false)
+	audio.call("set_music_level", 24.0, false)
 
 	# The real worker op the parent registers in engine.mjs.
 	var session := BridgeSession.new()
@@ -274,12 +341,16 @@ func _wait_until(done: Callable, timeout_ms: int) -> void:
 		OS.delay_msec(2)
 
 class FakeBridge extends RefCounted:
-	var clip: Variant
-	func _init(payload: Variant) -> void:
-		clip = payload
+	var clips: Dictionary
+	func _init(payload: Variant, extra: Dictionary = {}) -> void:
+		clips = extra.duplicate()
+		if payload != null:
+			clips["persecucion07"] = payload
 	func apply(op: String, args: Dictionary = {}) -> Dictionary:
-		if op == "audio_theme" and str(args.get("id", "")) == "persecucion07":
-			return {"ok": true, "state": {}, "result": clip}
+		if op == "audio_theme":
+			var id := str(args.get("id", ""))
+			if clips.has(id):
+				return {"ok": true, "state": {}, "result": clips[id]}
 		return {"ok": true, "state": {}, "result": null}
 	func close() -> void:
 		pass

@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
 import * as audio from '../bridge/audio.mjs';
 import { componer07, frecuencia07, temaOriginal07 } from '../../src/sonido07.js';
+import { componerViego08, temaOriginalViego08 } from '../../src/sonidoViego08.js';
 
 const root = new URL('../../', import.meta.url);
 
@@ -114,12 +115,14 @@ test('theme("persecucion07") is the exact s16le encoding of the original compone
   assert.equal(audio.theme('persecucion07').base64, reply.base64);
 });
 
-test('all five original themes have the original length; unknown and mp3-only ids return null', () => {
+test('all seven original themes have the original length; unknown and mp3-only ids return null', () => {
   const lengths = { 'persecucion07': 312404, 'muerte07-astolfo': 423360, 'muerte07-pablo': 520380,
-    'muerte07-switchboy': 388080, 'muerte07-isma': 463050 };
+    'muerte07-switchboy': 388080, 'muerte07-isma': 463050, 'viego': 546840,
+    'viegoRomantico': 138695 };
   for (const [id, samples] of Object.entries(lengths)) {
-    assert.equal(temaOriginal07(id), true);
-    assert.equal(componer07(id).length, samples);
+    assert.equal(temaOriginal07(id) || temaOriginalViego08(id), true, id);
+    const pcm = temaOriginalViego08(id) ? componerViego08(id) : componer07(id);
+    assert.equal(pcm.length, samples, id);
     const reply = audio.theme(id);
     assert.equal(reply.id, id);
     assert.equal(reply.rate, 22050);
@@ -130,6 +133,32 @@ test('all five original themes have the original length; unknown and mp3-only id
     assert.equal(audio.theme(id), null, String(id));
   }
   for (const id of audio.UNAVAILABLE_SCORE_IDS) assert.equal(audio.theme(id), null, id);
+});
+
+test('viego and viegoRomantico match src/sonidoViego08.js sample for sample', () => {
+  for (const id of ['viego', 'viegoRomantico']) {
+    assert.equal(temaOriginalViego08(id), true);
+    const direct = componerViego08(id);
+    const reply = audio.theme(id);
+    const bytes = Buffer.from(reply.base64, 'base64');
+    assert.equal(bytes.length, direct.length * 2, id);
+    const decoded = new Int16Array(bytes.buffer, bytes.byteOffset, bytes.length / 2);
+    let peak = 0, energy = 0;
+    for (let i = 0; i < direct.length; i++) {
+      const expected = Math.round(Math.max(-1, Math.min(1, direct[i])) * 32767) || 0;
+      assert.equal(decoded[i], expected, `${id} sample ${i}`);
+      peak = Math.max(peak, Math.abs(decoded[i]));
+      energy += decoded[i] * decoded[i];
+    }
+    assert(peak > 1000 && energy / direct.length > 1e6, `${id} is audible`);
+    assert.equal(audio.theme(id).base64, reply.base64, `${id} memoized`);
+  }
+  assert.notEqual(audio.theme('viego').base64, audio.theme('viegoRomantico').base64);
+  assert.equal(audio.themeLevel('viego'), 0.24);
+  assert.equal(audio.themeLevel('viegoRomantico'), 0.28);
+  assert.equal(audio.themeLevel('persecucion07'), 0.39);
+  assert.equal(audio.themeLevel('dia'), 0.32);
+  assert.equal(audio.themeLevel('no-existe'), null);
 });
 
 test('fx recipes reproduce every AudioCasa.fx branch and llamar() exactly', () => {
@@ -162,9 +191,9 @@ test('fx recipes reproduce every AudioCasa.fx branch and llamar() exactly', () =
   assert.equal(audio.fx('door')[0][1], 0.14);
 });
 
-test('terror effect recipes match terrorVista07.js efecto() for all ten keys', () => {
-  assert.deepEqual([...audio.EFFECT_KEYS].sort(), ['atasco07', 'crujido07', 'impacto07', 'interferencia07',
-    'pasos07', 'puerta07', 'pulso07', 'reforma07', 'reloj07', 'respiracion07'].sort());
+test('terror effect recipes match terrorVista07.js efecto() for all eleven keys', () => {
+  assert.deepEqual([...audio.EFFECT_KEYS].sort(), ['atasco07', 'crujido07', 'destello08', 'impacto07',
+    'interferencia07', 'pasos07', 'puerta07', 'pulso07', 'reforma07', 'reloj07', 'respiracion07'].sort());
   for (const clave of audio.EFFECT_KEYS) {
     const captured = captureEffect(clave);
     assert(captured.length > 0, `${clave} emits events`);
@@ -177,6 +206,9 @@ test('terror effect recipes match terrorVista07.js efecto() for all ten keys', (
   assert.equal(captureEffect('puerta07').length, 2);
   assert.equal(captureEffect('pasos07').length, 5);
   assert.equal(captureEffect('reloj07').length, 11);
+  assert.equal(captureEffect('destello08').length, 2);
+  assert.deepEqual(audio.effectRecipe('destello08'),
+    [[0, 0.23, 1200, 0, 0.37, 0], [704, 0.18, 0, 0.05, 0.22, 214]]);
   assert.equal(audio.effectRecipe('puerta'), null);
   assert.equal(audio.effectRecipe(null), null);
 });
@@ -208,9 +240,41 @@ test('ruido recipes match anomaliasVista07.js ruido() with positional volume', (
 test('types() lists every portable recipe and the score ids that are not portable', () => {
   const catalog = audio.types();
   for (const key of [...audio.FX_KEYS, ...audio.STEP_KEYS, 'knock']) assert(catalog.fx.includes(key), key);
+  assert(catalog.fx.includes('arrastre'), 'arrastre fx recipe exists');
   assert.deepEqual(catalog.effects, audio.EFFECT_KEYS);
   assert.deepEqual(catalog.ruido, audio.RUIDO_KEYS);
   assert.deepEqual(catalog.themes, audio.THEME_IDS);
+  assert.deepEqual(catalog.local, audio.LOCAL_TRACK_IDS);
   assert(catalog.unavailable.includes('dia') && catalog.unavailable.includes('noche'));
-  assert.equal(catalog.themes.length, 5);
+  assert.equal(catalog.themes.length, 7);
+  assert(catalog.themes.includes('viego') && catalog.themes.includes('viegoRomantico'));
 });
+
+test('local track list and native tables match local-media/ost.js and scripts/audio_casa.gd', async () => {
+  const { runInNewContext } = await import('node:vm');
+  const window = {};
+  runInNewContext(readFileSync(new URL('local-media/ost.js', root), 'utf8'), { window });
+  assert.deepEqual(audio.LOCAL_TRACK_IDS, [...window.temasCasa]);
+  for (const id of audio.LOCAL_TRACK_IDS) {
+    assert(FileSyncExists(`local-media/musica/${id}.mp3`), `local-media/musica/${id}.mp3 exists`);
+  }
+  const gd = readFileSync(new URL('godot/scripts/audio_casa.gd', root), 'utf8');
+  const list = name => {
+    const start = gd.indexOf(`const ${name} := [`);
+    assert.notEqual(start, -1, `${name} exists in audio_casa.gd`);
+    const end = gd.indexOf(']', start);
+    return [...gd.slice(start, end).matchAll(/"([^"]+)"/g)].map(match => match[1]);
+  };
+  assert.deepEqual(list('LOCAL_TRACK_IDS'), audio.LOCAL_TRACK_IDS);
+  assert.deepEqual(list('THEME_IDS'), audio.THEME_IDS);
+  assert.deepEqual(list('EFFECT_KEYS'), audio.EFFECT_KEYS);
+  assert.deepEqual(list('FX_KEYS'), audio.FX_KEYS);
+  assert.deepEqual(list('RUIDO_KEYS'), audio.RUIDO_KEYS);
+  assert(gd.includes('"destello08": [[0, 0.23, 1200, 0, 0.37, 0], [704, 0.18, 0, 0.05, 0.22, 214]]'),
+    'audio_casa.gd has the destello08 recipe');
+  assert(gd.includes('"arrastre":'), 'audio_casa.gd has the arrastre recipe');
+});
+
+function FileSyncExists(path) {
+  return existsSync(new URL(path, root));
+}

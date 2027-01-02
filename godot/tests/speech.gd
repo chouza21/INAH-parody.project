@@ -14,7 +14,8 @@ func _test() -> void:
 	root.add_child(speech)
 	var received: Array[AudioStreamWAV] = []
 	speech.connect("clip_ready", func(wave: AudioStreamWAV) -> void: received.append(wave))
-	speech.call("request", "juan", "¡Holaaaa!")
+	# Optional third argument (vozId) keeps the original lookup when empty.
+	speech.call("request", "juan", "¡Holaaaa!", "")
 	var start := Time.get_ticks_msec()
 	while received.is_empty() and Time.get_ticks_msec() - start < 3000:
 		await process_frame
@@ -24,7 +25,7 @@ func _test() -> void:
 		speech.free()
 		quit(1)
 		return
-	speech.call("request", "juan", "¡Holaaaa!")
+	speech.call("request", "juan", "¡Holaaaa!", "")
 	speech.call("silence")
 	for i in 12:
 		await process_frame

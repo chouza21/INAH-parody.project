@@ -1,7 +1,7 @@
 // Runs res://tests/audio.gd against a throwaway project whose worker copy registers the audio op.
 // The shared godot/bridge/engine.mjs is never modified; the temporary copy only adds the exact
 // registration line reported for the parent. Also used to verify the op wiring before it lands.
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +15,9 @@ try {
   // src/ is imported by the real worker modules; keep package.json beside it so src/*.js stay ESM.
   cpSync(join(root, 'src'), join(project, 'src'), { recursive: true });
   cpSync(join(root, 'package.json'), join(project, 'package.json'));
+  // audio_casa.gd loads local mp3 scores from res://../local-media/musica; link the read-only
+  // media tree instead of copying ~100 MB into the throwaway project.
+  symlinkSync(join(root, 'local-media'), join(project, 'local-media'), 'dir');
   cpSync(join(godotDir, 'bridge'), join(project, 'godot/bridge'), { recursive: true });
   mkdirSync(join(project, 'godot/scripts'));
   mkdirSync(join(project, 'godot/tests'));

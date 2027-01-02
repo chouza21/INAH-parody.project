@@ -3,8 +3,12 @@ import { runInNewContext } from 'node:vm';
 import { execFileSync } from 'node:child_process';
 
 // Original local spoken dialogue only. No score, soundtrack or network access.
-const names = ['voces', 'nuevos', 'local', 'seis', 'voz06', 'voz061', 'voz062', 'voz063', 'voz07'];
-const speakerOnly = new Set(['yorick', 'vendedor', 'repartidor', 'inspector', 'persona', 'jugador', 'relato', 'pablo']);
+// Script order mirrors index.html: voz08 and vozViego08 are the 0.8 banks.
+const names = ['voces', 'nuevos', 'local', 'seis', 'voz06', 'voz061', 'voz062', 'voz063', 'voz07',
+  'voz08', 'vozViego08'];
+// src/sonido.js speak() soloPropia list: these speakers never borrow a bare-text clip.
+const speakerOnly = new Set(['yorick', 'vendedor', 'repartidor', 'inspector', 'persona', 'jugador',
+  'relato', 'pablo', 'viego']);
 const rate = 24000;
 const cache = new Map();
 let voices;
@@ -21,11 +25,14 @@ function load() {
   voices = window.locuciones;
 }
 
-export function voice(id, line) {
+export function voice(id, line, vozId) {
+  if (vozId !== undefined && (typeof vozId !== 'string' || vozId.length > 64)) return null;
   if (!voices) load();
   const speaker = id === 'doble' ? 'juan' : id;
   const specific = `${speaker}|${line}`;
-  const key = speakerOnly.has(speaker) || Object.hasOwn(voices, specific) ? specific : line;
+  // src/sonido.js 0.8 speak(text, id, vozId): a stable line id wins when it names a clip.
+  const key = vozId && Object.hasOwn(voices, vozId) ? vozId
+    : speakerOnly.has(speaker) || Object.hasOwn(voices, specific) ? specific : line;
   if (cache.has(key)) return cache.get(key);
   const encoded = Object.hasOwn(voices, key) ? voices[key] : null;
   if (typeof encoded !== 'string' || encoded.length > 2_500_000) return null;

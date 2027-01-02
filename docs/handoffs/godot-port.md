@@ -1,50 +1,37 @@
-# La Casa: Godot port checkpoint
+# La Casa: Godot port checkpoint (0.8)
 
 ## Baseline and decisions
 
-- `main` and the `v0.8` tag point to commit `6e32f865cff4981e3b45b351215bd2dfc7568c6f`. Work stays local at `/home/teo/Documents/INAH-parody.project` on `feat/godot-port` (untracked `docs/` and `godot/` only). The browser project, `main` and the release tag were not modified. No push, no commits.
-- Engine: `/usr/bin/godot` `4.8.stable.arch_linux.6b1d9928d`; Node `26.15.0`. Native Godot project in `godot/`. Same coordinates, controls, Spanish text and state semantics as the browser game.
-- Architecture: Godot owns rendering, input and audio; a local Node worker (`godot/bridge/engine.mjs`, JSON lines over stdio via `bridge/session.gd`) runs the original `src/` rule modules unchanged. Every reply carries the whole save. Exporters rasterize original procedural art with an isolated `@napi-rs/canvas` installed under `$TMPDIR/lacasa-house-canvas`.
+- Browser reference: **La Casa 0.8** ("Convivencia, amistades y absoluto caos"), taken from the `v0.8` release asset `LaCasa-0.8.zip` (the repo `main` only had the 0.7 commit). `src/`, `local-media/` and root files now match that zip; `src/` is never modified by the port.
+- Port lives in `godot/`. Godot 4.8 (`/usr/bin/godot 4.8.stable.arch_linux.6b1d9928d`), Node 26. Godot owns rendering/input/audio; a local Node worker (`godot/bridge/engine.mjs` over JSON lines via `bridge/session.gd`) runs the original `src/` rules unchanged. 0.8 state methods exposed by `bridge/v08.mjs` (registered in `engine.mjs`).
+- Assets are exported from the original source with `godot/tools/export_*.mjs` (`--check` byte parity; isolated `@napi-rs/canvas` under `$TMPDIR/lacasa-house-canvas`). The house exporter pins the daily anomaly roll and names the family portraits (`metadata.retratos`).
 
-## Verification as of this checkpoint
+## Verification (final run)
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Original rule/dialogue suites | `npm run test:07` | 94/94 passed; `src/` untouched |
-| Port Node tests (bridge, investigation, renovation, anomalies, pursuit, audio, portraits, dialogue, voice, resident_state) | `node --test godot/tests/*.test.mjs` | 44/44 passed |
-| Exporter tests | `node --test godot/tools/house_export.test.mjs godot/tools/resident_export.test.mjs` | 6/6 + 1/1 |
-| Asset exporters `--check` | `export_{house,residents,portraits,screens,props,anomaly_assets,pursuit_assets}.mjs --check` | all byte-identical |
-| Godot<->Node transports | `node godot/tests/bridge_run_godot.mjs`; `node godot/tests/audio_bridge_run_godot.mjs` | 19/19; 174 checks |
-| Godot headless gate | `movement hud interaction fridge foley speech recovery opening props renovation investigation anomalies acecho terror audio integration` | all exit 0, `LA_CASA_*_OK`, no ERROR/WARNING lines |
+| Original 0.8 rule/dialogue suites | `npm run test:08` | 61 pass, 0 fail, 1 skipped |
+| Port Node tests | `node --test godot/tests/*.test.mjs godot/tools/house_export.test.mjs godot/tools/resident_export.test.mjs` | 62/62 pass |
+| All exporters `--check` | `export_{house,residents,portraits,screens,props,anomaly_assets,pursuit_assets}.mjs --check` | byte-identical (house 440 meshes, 55,884 tris; residents 42 textures/49 poses; portraits 29 PNGs) |
+| Godot<->Node transports | `node godot/tests/bridge_run_godot.mjs`; `node godot/tests/audio_bridge_run_godot.mjs` | 19/19; 201 checks |
+| Godot headless gate | `movement hud interaction fridge foley speech recovery opening props renovation investigation anomalies acecho terror audio residents residents08 switch_vista social_vista integration integration08` | all exit 0, `LA_CASA_*_OK`, no ERROR/WARNING lines |
 
-`tests/anomalies.gd`, `tests/acecho.gd` (114 checks) and `tests/terror.gd` (154 checks) now use the real `engine.mjs` ops with crafted saves; the former fallback worker was deleted. `tests/integration.gd` drives `main.tscn` end to end: renovation job → panel → confirm → mesh/solids, TV break event, investigation desk/gallery/F key, peephole visitor photo, AP01 examine + F evidence, chase aim filter + revolver pickup/R load/HUD, intoxication cinematic → `GAME OVER — INTOXICACIÓN`, day-5 vigilia cutscene. `tests/opening.gd` also asserts the peephole portrait lens.
+0.8 suites: `residents08.gd` (poses08/expressions/gift variants/chair transform/social API), `switch_vista.gd` (295 checks), `social_vista.gd` (1606 checks, 53 cross-checked fixtures vs `src/escenaSocial08.js`), `terror.gd` (282 checks incl. katana), `audio.gd` (201 checks incl. mp3 + viego), `integration08.gd` (main.tscn: café shelf/stock, Isolde retratos + inspection, social camera + music override, katana via real K key, chair cinematic via `interact("resident:switchboy")`).
 
-## Parity inventory (native files)
+## 0.8 integration notes (game.gd)
 
-| System | Native files |
-| --- | --- |
-| House, lights, collision, named anomaly targets (`Cuadro`, `Foto`, `Reloj_*`, `Libro_*`, `Bombilla_*`, `SillaCocina`, `CuadroYorick`) | `assets/house.glb`+`house.json`, `tools/export_house.mjs` |
-| Movement, HUD, saves, opening loop, faint/recovery/retry | `scripts/player.gd`, `hud.gd`, `game.gd` |
-| Rules (calendar, guests, economy, stock, phone, bulletin, inventory, social listen) | `bridge/engine.mjs`, `bridge/session.gd` |
-| Branching dialogue | `bridge/dialogue_host.mjs`, `dialogue_loader.mjs` (original `charla.js`) |
-| Residents, poses, speech, peephole portraits | `scripts/residents.gd`, `speech.gd`, `assets/portraits/*` (24 PNGs) |
-| TV screen states/break, Yorick glow, bath stench smoke, vigilia silhouette | `scripts/props.gd`, `assets/screens/*`, `assets/props/vigilia.webp` |
-| Renovation (obra 07 + chapter-2 preparations) | `bridge/renovation.mjs`, `scripts/renovation.gd` |
-| Investigation (camera/album/desk/analysis/calibration/Pablo's lot) | `bridge/investigation.mjs`, `scripts/investigation.gd`, `scripts/bridge_adapter.gd` |
-| Anomalies AP/AN, vigía/plano, P-key plan | `bridge/anomalies.mjs`, `scripts/anomalies.gd`, `assets/anomalies/*` |
-| Night chase 0.7, revolver, contact/shoot, gabri encounter | `bridge/pursuit.mjs`, `scripts/acecho.gd`, `assets/pursuit/*` |
-| Death cinematics (5 impostors + intoxication), gabri atasco scene, bath notice, game-over screens | `scripts/terror.gd` |
-| Foley, terror effects, synthesized themes, ambient loops | `scripts/audio_casa.gd`, `scripts/foley.gd`, `bridge/audio.mjs` |
+- Dialogue views carry `musica`, `social` (`{k, participantes, lugar, encuadre, musica, speaker, expresion}`), `vozId`, `expresion` (from `dialogue_host.mjs`). `game.gd::_show_dialogue` starts/stops `social_vista.gd`, sets `_dialogue_musica`, applies resident talk faces (`residents.hablar`) and passes `vozId` to `speech.request`.
+- `_update_music()` mirrors `main.js` frame(): dialogue `musica08` override → final/noche/día/dialogue-id theme, dedup inside `audio_casa.tema()`. Music reads `local-media/musica/*.mp3` from the repo (not copied into the project); synthesized `viego`/`viegoRomantico`/`persecucion07`/`muerte07-*` come from `bridge/audio.mjs`.
+- `switch_vista.gd`: `tick(dt,{reposicion,cinematica})` runs right after `terror.tick`; `bloquea()` gates input; `interact("resident:<id>")` calls `interactuar(id)` before opening dialogue; its scene lines go through `_open_pages` with a done callback (next tick continues). Detached chair pieces are freed in `NOTIFICATION_PREDELETE` (leak fix).
+- `terror.gd`: `tecla("K"|"Enter"|"NumpadEnter")` called from `_input` while blocked; overlay adds `eleccion` text and `destello` flash; `rescue_finished` restores HUD/residents/state.
+- Retratos: `game.gd::_setup_retratos/_sync_retratos` swaps every `metadata.retratos` node to `assets/props/isolde08.webp` while `state.viego08.retratos` is truthy (a day number, not a bool — use the truthiness helper), zones for `Examinar el retrato de Isolde`, pages from `viego_inspeccion` op → `inspeccionar_retratos_viego`.
+- Fridge 0.8: `fridge.gd` café shelf layout/zones (`cafe_<id>`), `game.gd` builds cup meshes, `Beber capuchino` action → `drink_cafe` op; HUD stock readout `CAPUCHINOS n · CERVEZAS n`.
+- Menu version text is "0.8 / Convivencia, amistades y absoluto caos".
 
-Op tables live in `godot/bridge/README.md` (extension ops section).
+## Known limits / open
 
-## Known gaps / open (do not mark fully closed)
-
-1. **Music**: `local-media/musica/*.mp3` (`dia`, `noche`, `final`, `monoco`, `persecucion`) and `musica.js` sequencer ids are absent from the sparse checkout. `audio_casa.gd` ignores them; no substitute is generated. The synthesized 0.7 scores (`persecucion07`, `muerte07-*`) do play.
-2. **Packaging**: Godot export templates are not installed and the Node worker needs loose `src/` + `godot/bridge/` files, so no standalone binary.
-3. **Browser suite** (`npm test`, Playwright) not run: Chromium missing.
-4. **Feel/visual/audio parity**: all checks are numeric/structural. Chase sprite look, cinematic camera motion, anomaly props, TV screens and audible output need a human playthrough.
-5. Known approximations to review in play: `acecho.gd` occlusion is a 0.1 m height map with AABB resident cutouts, not mesh raycasts; resident photo `clara` threshold cannot be false because `residents.target_hit` clamps to 2.14 m; `anomalies.gd` photo occlusion trimesh is baked from initial GLB positions; voice playback ignores the browser's per-phase speech rate; no music/voice ducking.
-6. `audio_bridge_run_godot.mjs` keeps a conditional injection hook for older bridge copies; with the current `engine.mjs` it runs the copied worker as is.
-
-Don't push or touch the legacy release until Teo decides on the open items.
+1. **Packaged export** not done: no export templates; the port needs loose `src/`, `local-media/` next to `godot/`.
+2. **Browser Playwright suite** not run (Chromium missing).
+3. **Feel / visual / audible parity** unverified by human eye/ear: every check is numeric/structural.
+4. Approximations: acecho occlusion height map; resident photo `clara` clamp; switch_vista solid restore index; anomalies photo occlusion trimesh baked from initial GLB; no speech rate per phase; `_update_music` is polled each physics frame (cheap due to tema dedup).
+5. Release hygiene: the `v0.9` GitHub tag on `main` was cut from the 0.7-based port commit `3d757f2`; the 0.8 port supersedes it.

@@ -1437,5 +1437,14 @@
       "dayColor": "#a9bbc8",
       "nightColor": "#172437"
     }
+  ],
+  "retratos": [
+    "Cuadro",
+    "Retrato_1",
+    "Retrato_2",
+    "Retrato_3",
+    "Foto",
+    "Retrato_5",
+    "CuadroYorick"
   ]
 }

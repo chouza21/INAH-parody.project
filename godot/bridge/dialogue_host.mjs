@@ -79,8 +79,14 @@ export function dialogueHost(state, hooks = {}) {
   };
   let requestedSave = false;
   let speaker = null;
+  let vozId = null;
+  let pageExpresion = null;
   let portrait = null;
-  const sound = { speak: (_line, id) => { speaker = id; }, stopVoice: () => { speaker = null; } };
+  // charla 0.8 speak(text, id, vozId) and f.expresion from mostrar()/lines.
+  const sound = {
+    speak: (_line, id, lineVozId) => { speaker = id; vozId = lineVozId ?? null; pageExpresion = null; },
+    stopVoice: () => { speaker = null; vozId = null; pageExpresion = null; },
+  };
   // Mirrors charla.retrato() + figuras.puerta(): the runtime key names the
   // exported peephole PNG id-key.png (or id-default.png).
   function resolverRetrato(id, key, replica) {
@@ -94,8 +100,15 @@ export function dialogueHost(state, hooks = {}) {
     return { id, key: k === porDefecto ? 'default' : k, special: false };
   }
   const models = {
-    puerta: (id, key, replica = false) => { portrait = resolverRetrato(id, key, replica); },
-    salida: () => { portrait = null; }, habla: noop, place: noop,
+    puerta: (id, key, replica = false) => {
+      portrait = resolverRetrato(id, key, replica);
+      // Viego's porch passes f.expresion as the mirilla expression key.
+      if (id === 'viego' && typeof key === 'string' && key) pageExpresion = key;
+    },
+    salida: () => { portrait = null; },
+    // charla calls habla(voz, true, f.expresion) for each spoken resident line.
+    habla: (_id, saying, expresion) => { if (saying === true) pageExpresion = expresion ?? null; },
+    place: noop,
   };
   const talk = withDocument(document, () => charla(state, null, () => { requestedSave = true; }, models, sound));
   // Native views register their callbacks (peephole photo, gallery, phone
@@ -104,6 +117,51 @@ export function dialogueHost(state, hooks = {}) {
   if (typeof hooks.llamada07 === 'function') talk.llamada07(hooks.llamada07);
   if (typeof hooks.galeria07 === 'function') talk.galeria07(hooks.galeria07);
 
+  // social08 adapter (charla 0.8): the bridge only records the events the
+  // original script proposes; it does not apply any relationship/game rules.
+  // iniciar accepts an event with >=2 distinct non-identity participants,
+  // escuchar() passes the full escena object and responder() passes
+  // {k, participantes, lineas}. hablar() records the current page's speaker
+  // and expression; cerrar() clears. view.social mirrors this record.
+  const identity = new Set(['yo', 'protagonista', 'relato']);
+  let socialRecord = null;
+  const participantsOf = evento => {
+    const listed = Array.isArray(evento?.participantes) ? evento.participantes : [];
+    const raw = listed.length ? listed
+      : Array.isArray(evento?.lineas) ? evento.lineas.map(line => line?.id) : [];
+    return [...new Set(raw.filter(id => typeof id === 'string' && id && !identity.has(id)))];
+  };
+  const socialAdapter = {
+    get activa() { return !!socialRecord; },
+    iniciar(evento) {
+      const participantes = participantsOf(evento);
+      if (participantes.length < 2) return false;
+      socialRecord = {
+        k: evento?.k ?? null,
+        participantes,
+        lineas: Array.isArray(evento?.lineas) ? evento.lineas : [],
+        lugar: evento?.lugar ?? null,
+        encuadre: evento?.encuadre ?? null,
+        musica: evento?.musica ?? null,
+        speaker: null,
+        expresion: null,
+      };
+      return true;
+    },
+    hablar(id, expresion) {
+      if (!socialRecord) return false;
+      socialRecord.speaker = typeof id === 'string' ? id : null;
+      socialRecord.expresion = expresion ?? null;
+      pageExpresion = expresion ?? null;
+      return true;
+    },
+    cerrar() {
+      socialRecord = null;
+      return true;
+    },
+  };
+  withDocument(document, () => { talk.social08(socialAdapter); });
+
   function run(action) {
     requestedSave = false;
     return withDocument(document, () => {
@@ -111,18 +169,39 @@ export function dialogueHost(state, hooks = {}) {
       const open = talk.abierta;
       const pending = open && talk.pendiente;
       const options = elements.options;
-      // retrato() returns before modelos.puerta() for vigia/plano.
-      const visible = open && portrait === null && elements.talk.className === 'porche' &&
-        talk.voz && esVisitanteAnomalia07(talk.voz) ? { id: talk.voz, key: 'default', special: true } : portrait;
+      // retrato() returns before modelos.puerta() for vigia/plano/arqueologo.
+      const className = open ? elements.talk.className : '';
+      let visible = portrait;
+      if (open && visible === null && className === 'porche' && talk.voz === 'arqueologo') {
+        visible = { id: 'arqueologo', key: 'arqueologo', special: false };
+      } else if (open && visible === null && className === 'porche' &&
+        talk.voz && esVisitanteAnomalia07(talk.voz)) {
+        visible = { id: talk.voz, key: 'default', special: true };
+      }
+      const social = open && socialRecord ? {
+        k: socialRecord.k,
+        participantes: [...socialRecord.participantes],
+        lugar: socialRecord.lugar,
+        encuadre: socialRecord.encuadre,
+        musica: socialRecord.musica,
+        speaker: socialRecord.speaker,
+        expresion: socialRecord.expresion,
+      } : null;
       return {
-        open, pending, mode: open ? elements.talk.className : '',
+        // 'casa social08' keeps the native casa layout; view.social carries
+        // the multi-speaker camera scene state.
+        open, pending, mode: className === 'casa social08' ? 'casa' : className,
         title: open ? elements.who.textContent : '',
         channel: open ? elements.channel.textContent : '',
         text: open ? elements.line.textContent : '',
         options: open && !pending ? options.children.map(option) : [],
         hint: !open ? '' : pending ? options.textContent : elements.avisoCharla.textContent,
-        id: open ? talk.voz : null, speaker: open ? speaker : null, save: requestedSave,
+        id: open ? talk.voz : null, speaker: open ? speaker : null,
+        vozId: open ? vozId : null, expresion: open ? pageExpresion : null,
+        save: requestedSave,
         portrait: open && visible ? { ...visible } : null,
+        musica: open ? (talk.musica08 ?? null) : null,
+        social,
       };
     });
   }

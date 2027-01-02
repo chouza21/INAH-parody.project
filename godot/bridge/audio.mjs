@@ -3,10 +3,11 @@
 // Op the parent registers in godot/bridge/engine.mjs (this module never touches the worker):
 //   ['audio_theme', [{ id: id => typeof id === 'string' && id.length <= 64 }, args => theme(args.id)]]
 //
-// The score synthesizer is imported from src/sonido07.js and is not reimplemented here:
-// componer07(id) returns the original 22050 Hz Float32 PCM for the five synthesized themes.
-// Score tracks from src/musica.js and local-media/musica/*.mp3 ("dia", "noche", "persecucion",
-// "juan", ... ) are NOT available in this sparse checkout; they are intentionally absent here.
+// The score synthesizers are imported and are not reimplemented here:
+// componer07(id) returns the original 22050 Hz Float32 PCM for the five 0.7 synthesized themes and
+// componerViego08(id) for the two 0.8 Viego scores ("viego", "viegoRomantico").
+// Local mp3 scores (local-media/musica/*.mp3) are loaded natively by scripts/audio_casa.gd from
+// the read-only media tree; they are intentionally not embedded in this module.
 //
 // Recipes use the browser event shape [frequency, gain, lowpass, delay, duration, endFrequency]
 // of AudioCasa.source(hz, vol, filter, time, len, end): frequency > 0 is a sine with an exponential
@@ -14,6 +15,7 @@
 // filter cutoff in Hz. Missing endFrequency is 0. The native synth (scripts/audio_casa.gd) carries
 // the same tables because playback must not depend on a synchronous IPC round trip.
 import { componer07, frecuencia07, temaOriginal07 } from '../../src/sonido07.js';
+import { componerViego08, temaOriginalViego08 } from '../../src/sonidoViego08.js';
 
 export const RATE = frecuencia07; // 22050 Hz, the original synthesized-theme rate.
 export const FX_KEYS = ['teleRota', 'ecoRitual', 'arrastre', 'balas', 'carga', 'disparo', 'atrapado',
@@ -21,13 +23,25 @@ export const FX_KEYS = ['teleRota', 'ecoRitual', 'arrastre', 'balas', 'carga', '
 export const STEP_KEYS = ['tile', 'wood'];
 export const KNOCK_KEY = 'knock';
 export const EFFECT_KEYS = ['puerta07', 'respiracion07', 'crujido07', 'impacto07', 'pasos07', 'pulso07',
-  'reloj07', 'interferencia07', 'reforma07', 'atasco07'];
+  'reloj07', 'interferencia07', 'reforma07', 'atasco07', 'destello08'];
 export const RUIDO_KEYS = ['eco', 'telefono', 'pasos'];
 export const THEME_IDS = ['persecucion07', 'muerte07-astolfo', 'muerte07-pablo', 'muerte07-switchboy',
-  'muerte07-isma'];
-// Score tracks that exist only as mp3 (local-media/musica, absent) or as musica.js sequencer ids.
+  'muerte07-isma', 'viego', 'viegoRomantico'];
+// Local mp3 score ids from local-media/ost.js window.temasCasa (referenced by src/sonido.js tema()).
+export const LOCAL_TRACK_IDS = ['dia', 'noche', 'final', 'monoco', 'astolfo', 'gabri', 'isma', 'juan',
+  'pablo', 'switchboy', 'persecucion'];
+// Score tracks without synthesized PCM: local mp3 files live in local-media/musica, while the
+// sequencer-only ids from src/musica.js are not reachable from this module.
 export const UNAVAILABLE_SCORE_IDS = ['dia', 'noche', 'final', 'monoco', 'persecucion', 'maxim', 'calvo',
   'gojo', 'juan', 'astolfo', 'gabri', 'pablo', 'switchboy', 'isma'];
+
+// musica.js cambiar() start gain per score kind: original 0.39, Viego 0.24 (romantico 0.28),
+// non-synthesized local tracks 0.32.
+export function themeLevel(id) {
+  if (temaOriginalViego08(id)) return id === 'viegoRomantico' ? 0.28 : 0.24;
+  if (temaOriginal07(id)) return 0.39;
+  return typeof id === 'string' && LOCAL_TRACK_IDS.includes(id) ? 0.32 : null;
+}
 
 const event = (frequency, gain, lowpass, delay, duration, end = 0) =>
   [frequency, gain, lowpass, delay, duration, end];
@@ -81,6 +95,8 @@ function buildEffects() {
     interferencia07: [],
     reforma07: [],
     atasco07: [],
+    // terrorVista07.js efecto(sound, 'destello08') 0.8 katana flash.
+    destello08: [event(0, .23, 1200, 0, .37), event(704, .18, 0, .05, .22, 214)],
   };
   for (let i = 0; i < 5; i++) table.pasos07.push(event(105, .14, 0, i * .29, .18, 42));
   for (let i = 0; i < 11; i++) table.reloj07.push(event(1210, .04, 0, i * .32 - i * i * .011, .04, 540));
@@ -143,7 +159,7 @@ export function ruidoRecipe(tipo) {
 export function types() {
   return {
     fx: fxNames(), effects: [...EFFECT_KEYS], ruido: [...RUIDO_KEYS], themes: [...THEME_IDS],
-    unavailable: [...UNAVAILABLE_SCORE_IDS],
+    local: [...LOCAL_TRACK_IDS], unavailable: [...UNAVAILABLE_SCORE_IDS],
   };
 }
 
@@ -151,10 +167,10 @@ const themes = new Map();
 
 // Original synthesized score as s16le PCM. Unknown ids (including mp3-only scores) return null.
 export function theme(id) {
-  if (typeof id !== 'string' || !temaOriginal07(id)) return null;
+  if (typeof id !== 'string' || !temaOriginal07(id) && !temaOriginalViego08(id)) return null;
   const cached = themes.get(id);
   if (cached) return cached;
-  const data = componer07(id);
+  const data = temaOriginalViego08(id) ? componerViego08(id) : componer07(id);
   const pcm = Buffer.allocUnsafe(data.length * 2);
   for (let i = 0; i < data.length; i++) {
     const value = Number.isFinite(data[i]) ? Math.max(-1, Math.min(1, data[i])) : 0;

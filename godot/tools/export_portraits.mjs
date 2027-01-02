@@ -32,7 +32,7 @@ globalThis.document = {
   },
 };
 globalThis.Image = Image;
-for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07']) {
+for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07', 'sprites08']) {
   await import(new URL(`local-media/${pack}.js`, root));
 }
 
@@ -73,6 +73,8 @@ const variants = {
   gojo: ['serio'],
   gabri: ['gabriVuelta07', 'pena'],
   switchboy: ['switchVuelta', 'venta'],
+  // Viego 0.8 porch close-ups named by bancoViego08 expressions.
+  viego: ['viego1B', 'viego2', 'viego5'],
 };
 const mirilla = exterior();
 const png = dataURL => {
@@ -90,6 +92,17 @@ for (const id of ['vigia', 'plano']) {
 }
 for (const [id, keys] of Object.entries(variants)) {
   for (const key of keys) expected.set(`${id}-${key}.png`, png(mirilla(null, id, key)));
+}
+// Procedural 'arqueologo' portrait drawn inside src/charla.js retrato(); reproduce
+// those exact 720x720 canvas rectangles as the same id-default.png key convention.
+{
+  const canvas = createCanvas(720, 720);
+  const g = canvas.getContext('2d');
+  g.fillStyle = '#192025'; g.fillRect(0, 0, 720, 720);
+  g.fillStyle = '#74624c'; g.fillRect(182, 238, 356, 42); g.fillRect(256, 126, 207, 129);
+  g.fillStyle = '#352920'; g.fillRect(248, 287, 223, 236); g.fillRect(151, 496, 415, 225);
+  g.fillStyle = '#c2a062'; g.fillRect(280, 335, 59, 15); g.fillRect(382, 335, 59, 15);
+  expected.set('arqueologo-default.png', canvas.toBuffer('image/png'));
 }
 for (const [name, bytes] of expected) {
   assert.equal(bytes.readUInt32BE(16), 720, `${name}: expected 720px width`);

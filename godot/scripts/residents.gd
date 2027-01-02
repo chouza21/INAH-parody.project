@@ -4,6 +4,7 @@ extends Node3D
 
 const ASSETS := "res://assets/residents/"
 const REACH := 2.14
+const CHAIR_POSES := ["cafeSilla", "cafeCaida", "pabloSilla08", "pabloSuelo08"]
 
 var _data: Dictionary = {}
 var _models: Dictionary = {}
@@ -12,6 +13,15 @@ var _grids: Dictionary = {}
 var _textures: Dictionary = {}
 var _masks: Dictionary = {}
 var _loaded := false
+var _state: Dictionary = {}
+var _social: Variant = null
+var _variants: Dictionary = {}
+var _variants_set := false
+var _hidden: Dictionary = {}
+var _talking: Dictionary = {}
+var _expressions: Dictionary = {}
+var _estados: Dictionary = {}
+var _renovation_ref: Variant = null
 
 func sync(state: Dictionary) -> void:
 	if not _loaded:
@@ -23,7 +33,26 @@ func sync(state: Dictionary) -> void:
 			push_error("Godot residents: missing or invalid generated asset catalog")
 	if _data.is_empty():
 		return
+	_state = state
+	_rebuild(false)
+
+## Re-place every resident from the last synced snapshot. Clears transient
+## talk/expression state, like figuras.js place().
+func place() -> void:
+	if _data.is_empty():
+		return
+	_rebuild(false)
+
+func _rebuild(preserve_runtime: bool) -> void:
+	if _data.is_empty():
+		return
 	_active.clear()
+	if not preserve_runtime:
+		_talking.clear()
+		_expressions.clear()
+	for id: String in _data.residents:
+		_estados[id] = "ausente"
+	var state := _state
 	var poses := _dict(state.get("poses"))
 	var statuses := _dict(state.get("estados"))
 	var events := _dict(state.get("seis"))
@@ -41,6 +70,7 @@ func sync(state: Dictionary) -> void:
 		if cause == "persecucion" and floor_spot.size() == 2 and _data.pursuit_bodies.has(id):
 			var sample: Dictionary = _data.pursuit_bodies[id]
 			_place(id, sample, {}, "pursuit", "dead", danger.is_empty(), Vector3(floor_spot[0], float(sample.position[1]), floor_spot[1]))
+			_estados[id] = "muerto"
 		elif cause == "alcohol" or id == "switchboy":
 			_resident(id, death.get("pos", poses.get(id)), state, true, true, danger.is_empty())
 	for raw: Variant in _list(state.get("casa")):
@@ -49,44 +79,233 @@ func sync(state: Dictionary) -> void:
 		var down: bool = statuses.get(raw) == "inconsciente"
 		_resident(raw, poses.get(raw), state, down, false, danger.is_empty() and (down or not state.get("noche", false)))
 	for id: String in _models:
-		_models[id].visible = _active.has(id)
+		var sprite: MeshInstance3D = _models[id]
+		sprite.visible = _active.has(id) and not _truth(_hidden.get(id, false))
 
 func _resident(id: String, pose: Variant, state: Dictionary, down: bool, dead: bool, actionable: bool) -> void:
+	var social: Dictionary = {}
+	if not dead and _social is Dictionary:
+		var raw_social: Variant = _social.get(id)
+		if raw_social is Dictionary and raw_social.get("pose") is String and not str(raw_social.get("pose", "")).is_empty():
+			social = raw_social
+	var pose_name := ""
+	if not social.is_empty():
+		pose_name = str(social.get("pose"))
+	elif pose is String:
+		pose_name = pose
 	if down and id == "switchboy":
-		pose = "tumbado"
-	if not pose is String or not _data.residents[id].has(pose):
+		pose_name = "tumbado"
+	var table: Dictionary = _dict(_data.residents.get(id))
+	if table.is_empty():
 		return
-	var spec: Dictionary = _data.residents[id][pose]
-	var voice: bool = not down and state.get("speaking") == id
-	var wine: bool = id == "maxim" and bool(state.get("vino", 0))
+	if not table.has(pose_name):
+		if not social.is_empty():
+			if pose is String and table.has(pose):
+				pose_name = pose
+			elif not table.is_empty():
+				pose_name = str(table.keys()[0])
+			else:
+				return
+		else:
+			return
+	var base_spec: Dictionary = table[pose_name]
+	var variant := _variant_for(id, down, dead)
+	var spec: Dictionary = base_spec
+	if not variant.is_empty() and base_spec.get("variantes") is Dictionary:
+		var variants_dict: Dictionary = base_spec.get("variantes")
+		if variants_dict.get(variant) is Dictionary:
+			spec = variants_dict.get(variant)
+	var voice: bool = not down and not dead and _is_talking(id)
+	var wine: bool = id == "maxim" and _truth(state.get("vino", 0))
 	var sample: Dictionary = spec.get("talk", spec.normal) if voice else spec.normal
 	if down:
 		sample = spec.get("wine_down", spec.get("down", spec.normal)) if wine else spec.get("down", spec.normal)
-	elif id == "juan" and _dict(state.get("estados")).get(id) == "herido":
-		sample = spec.get("wounded_talk" if voice else "wounded", sample)
-	elif wine:
-		sample = spec.get("wine_talk" if voice else "wine", sample)
-	elif id == "pablo" and int(state.get("dia", 1)) % 4 == 3:
-		sample = spec.get("formal_talk" if voice else "formal", sample)
-	elif id == "gojo" and "aura" in _list(_dict(state.get("seis")).get("eventos")):
-		sample = spec.get("aura_talk" if voice else "aura", sample)
+	else:
+		var expression := str(_expressions.get(id, ""))
+		var expresiones: Variant = spec.get("expresiones")
+		if not expression.is_empty() and expresiones is Dictionary and expresiones.has(expression):
+			sample = expresiones[expression]
+		elif id == "juan" and _dict(state.get("estados")).get(id) == "herido":
+			sample = spec.get("wounded_talk" if voice else "wounded", sample)
+		elif wine:
+			sample = spec.get("wine_talk" if voice else "wine", sample)
+		elif id == "pablo" and int(state.get("dia", 1)) % 4 == 3:
+			sample = spec.get("formal_talk" if voice else "formal", sample)
+		elif id == "gojo" and "aura" in _list(_dict(state.get("seis")).get("eventos")):
+			sample = spec.get("aura_talk" if voice else "aura", sample)
 	var tint := "dead" if dead else "down" if down else "night" if state.get("noche", false) else "day"
-	_place(id, sample, _adjustment(state, spec.get("furniture", "")), "regular", tint, actionable)
+	var position := _vec(sample.position)
+	var angles := _vec(sample.rotation)
+	var scale_vec := _vec(sample.scale)
+	var head_value: Variant = null
+	if sample.has("head"):
+		head_value = _vec(sample.head)
+	if not social.is_empty():
+		var cfg: Variant = base_spec.get("config")
+		var config: Dictionary = cfg if cfg is Dictionary else {}
+		var width := scale_vec.x
+		if social.get("width") != null:
+			width = float(social.get("width"))
+		if not is_zero_approx(scale_vec.x):
+			scale_vec.y *= width / scale_vec.x
+		scale_vec.x = width
+		var yaw := angles.y
+		if social.get("yaw") != null:
+			yaw = float(social.get("yaw"))
+		var tilt := angles.x
+		if social.get("tilt") != null:
+			tilt = float(social.get("tilt"))
+		var roll := angles.z
+		var centro := _truth(config.get("centro", false))
+		if social.get("centro") != null:
+			centro = _truth(social.get("centro"))
+		var base_pos := position
+		var social_base: Variant = social.get("base")
+		var config_base: Variant = config.get("base")
+		if social_base is Array and social_base.size() >= 3:
+			base_pos = Vector3(float(social_base[0]), float(social_base[1]), float(social_base[2]))
+		elif config_base is Array and config_base.size() >= 3:
+			base_pos = Vector3(float(config_base[0]), float(config_base[1]), float(config_base[2]))
+		angles = Vector3(tilt, yaw, roll)
+		if not centro:
+			base_pos += Basis.from_euler(angles, EULER_ORDER_YXZ) * Vector3(0.0, scale_vec.y / 2.0, 0.0)
+		position = base_pos
+		if social.get("cabeza") != null:
+			var head_y := float(social.get("cabeza"))
+			if head_value == null:
+				head_value = Vector3(0.0, head_y, 0.0)
+			else:
+				var head_vec: Vector3 = head_value
+				head_value = Vector3(head_vec.x, head_y, head_vec.z)
+	else:
+		var kind := str(spec.get("furniture", ""))
+		if not kind.is_empty() and state.get("obra07") is Dictionary:
+			var delta: Variant = _delta_for(kind, state)
+			if delta is Array and delta.size() >= 4:
+				var pivot := Vector3(float(_data.sofa_pivot[0]), 0.0, float(_data.sofa_pivot[1]))
+				position = pivot + (position - pivot).rotated(Vector3.UP, float(delta[3])) + Vector3(float(delta[0]), 0.0, float(delta[1]))
+				angles.y += float(delta[3])
+		if state.get("obra07") is Dictionary and pose_name in CHAIR_POSES:
+			position += _chair_offset(state)
+	_place(id, sample, {}, "regular", tint, actionable, null,
+		{"position": position, "rotation": angles, "scale": scale_vec, "head": head_value})
+	_estados[id] = "muerto" if dead else "inconsciente" if down else "habla" if voice else "reposo"
 
-func _adjustment(state: Dictionary, kind: String) -> Dictionary:
-	if kind.is_empty() or not state.get("obra07") is Dictionary:
-		return {}
+func _delta_for(kind: String, state: Dictionary) -> Variant:
+	if not _data.furniture.has(kind) or not state.get("obra07") is Dictionary:
+		return null
 	var data: Dictionary = _data.furniture[kind]
-	var work: Dictionary = state.obra07
+	var work: Dictionary = state.get("obra07")
 	var progress := int(work.get("informadas", 0))
 	var moved: bool = data.mission < progress or (data.mission == progress and work.get("movida", false))
 	var legacy: bool = kind == "silla" and 2 in _list(_dict(state.get("novedades062")).get("movidos"))
 	if legacy:
-		return {"delta": data.legacy_moved if moved else data.legacy}
-	return {"delta": data.moved} if moved else {}
+		return data.legacy_moved if moved else data.legacy
+	return data.moved if moved else null
+
+## Ground / sofa offsets mirror transformacionMuebleObra07 via exported furniture data.
+## The chair (poses08) can also be fed by renovation.gd offset("silla") when set.
+func _chair_offset(state: Dictionary) -> Vector3:
+	if _renovation_ref != null and _renovation_ref.has_method("offset"):
+		var offset: Variant = _renovation_ref.call("offset", "silla")
+		if offset is Vector3:
+			return offset
+	var delta: Variant = _delta_for("silla", state)
+	if delta is Array and delta.size() >= 4:
+		return Vector3(float(delta[0]), float(delta[2]), float(delta[1]))
+	return Vector3.ZERO
+
+func _variant_for(id: String, down: bool, dead: bool) -> String:
+	if id == "maxim" and _variant_active("maximSinKatana"):
+		return "maximSinKatana"
+	if id == "switchboy" and not down and not dead and _variant_active("switchboySinCascos"):
+		return "switchboySinCascos"
+	return ""
+
+func _variant_active(flag: String) -> bool:
+	if _variants_set:
+		return _truth(_variants.get(flag, false))
+	var state := _state
+	var regalos := _dict(state.get("regalos08"))
+	var objetos := _dict(state.get("objetos"))
+	if flag == "maximSinKatana":
+		return _truth(regalos.get("maxim")) or str(objetos.get("katana", "")) == "yo"
+	if flag == "switchboySinCascos":
+		var day: Variant = regalos.get("switchboy")
+		return _truth(day) and int(day) == int(state.get("dia", 1))
+	return false
+
+## variantesRegalos08({maximSinKatana, switchboySinCascos}) setter. null returns
+## to deriving the same flags from the synced save (regalos08/objetos/dia).
+func set_variantes(variantes: Variant) -> void:
+	if variantes == null:
+		_variants_set = false
+		_variants.clear()
+	elif variantes is Dictionary:
+		_variants_set = true
+		_variants = {
+			"maximSinKatana": variantes.get("maximSinKatana", false) == true,
+			"switchboySinCascos": variantes.get("switchboySinCascos", false) == true,
+		}
+	place()
+
+## Optional explicit renovation view (renovation.gd) for offset("silla").
+func set_renovation(value: Variant) -> void:
+	_renovation_ref = value
+	place()
+
+## Social-scene overrides: id -> {pose, base, yaw, width, optional cabeza/tilt/centro}.
+## Pass null to clear and return everyone to their routine poses.
+func set_social(poses: Variant) -> void:
+	_social = null
+	if poses is Dictionary:
+		var copy: Dictionary = {}
+		for key: Variant in poses:
+			if poses[key] is Dictionary:
+				copy[str(key)] = poses[key].duplicate(true)
+		_social = copy
+	place()
+
+func hablar(id: String, on: bool, expresion: Variant = null) -> void:
+	_talking[id] = on
+	if on and expresion is String and not expresion.is_empty():
+		_expressions[id] = expresion
+	else:
+		_expressions.erase(id)
+	if _data.is_empty():
+		return
+	_rebuild(true)
+
+func root_of(id: String) -> Node3D:
+	if not _models.has(id):
+		return null
+	return _models[id] as Node3D
+
+func visible_of(id: String) -> bool:
+	if not _models.has(id):
+		return false
+	var sprite: MeshInstance3D = _models[id]
+	return sprite.visible and sprite.is_visible_in_tree()
+
+func set_hidden(id: String, hidden: bool) -> void:
+	if hidden:
+		_hidden[id] = true
+	else:
+		_hidden.erase(id)
+	if _models.has(id):
+		var sprite: MeshInstance3D = _models[id]
+		sprite.visible = _active.has(id) and not _truth(_hidden.get(id, false))
+
+func estado_of(id: String) -> String:
+	return str(_estados.get(id, "ausente"))
+
+func _is_talking(id: String) -> bool:
+	if _talking.has(id):
+		return _truth(_talking[id])
+	return str(_state.get("speaking", "")) == id
 
 func _place(id: String, sample: Dictionary, adjustment: Dictionary, material_style: String,
-		tint: String, actionable: bool, floor_position: Variant = null) -> void:
+		tint: String, actionable: bool, floor_position: Variant = null, placement: Dictionary = {}) -> void:
 	var sprite: MeshInstance3D = _models.get(id)
 	if sprite == null:
 		sprite = MeshInstance3D.new()
@@ -114,19 +333,32 @@ func _place(id: String, sample: Dictionary, adjustment: Dictionary, material_sty
 	material.emission_enabled = style.has("emission")
 	if material.emission_enabled:
 		material.emission = Color(style.emission)
-	var position_in_house := _vec(sample.position) if floor_position == null else Vector3(floor_position)
-	var angles := _vec(sample.rotation)
-	if adjustment.has("delta"):
-		var delta: Array = adjustment.delta
-		var pivot := Vector3(_data.sofa_pivot[0], 0, _data.sofa_pivot[1])
-		position_in_house = pivot + (position_in_house - pivot).rotated(Vector3.UP, float(delta[3])) + Vector3(delta[0], 0, delta[1])
-		angles.y += float(delta[3])
+	var position_in_house: Vector3
+	var angles: Vector3
+	var scale_vec: Vector3
+	var head_value: Variant = null
+	if placement.has("position"):
+		position_in_house = _vector(placement.get("position"))
+		angles = _vector(placement.get("rotation"))
+		scale_vec = _vector(placement.get("scale"))
+		head_value = placement.get("head")
+	else:
+		position_in_house = _vec(sample.position) if floor_position == null else Vector3(floor_position)
+		angles = _vec(sample.rotation)
+		scale_vec = _vec(sample.scale)
+		if sample.has("head"):
+			head_value = _vec(sample.head)
+		if adjustment.has("delta"):
+			var delta: Array = adjustment.delta
+			var pivot := Vector3(_data.sofa_pivot[0], 0, _data.sofa_pivot[1])
+			position_in_house = pivot + (position_in_house - pivot).rotated(Vector3.UP, float(delta[3])) + Vector3(delta[0], 0, delta[1])
+			angles.y += float(delta[3])
 	sprite.rotation_order = EULER_ORDER_YXZ
 	sprite.rotation = angles
-	sprite.scale = _vec(sample.scale)
+	sprite.scale = scale_vec
 	sprite.position = position_in_house
-	if sample.has("head"):
-		sprite.set_meta("head", _vec(sample.head))
+	if head_value != null:
+		sprite.set_meta("head", head_value)
 	elif sprite.has_meta("head"):
 		sprite.remove_meta("head")
 	_active[id] = {"grid": grid, "texture": texture_key, "crop": float(sample.crop),
@@ -229,3 +461,19 @@ static func _list(value: Variant) -> Array:
 
 static func _vec(value: Array) -> Vector3:
 	return Vector3(value[0], value[1], value[2])
+
+static func _truth(value: Variant) -> bool:
+	if value is bool:
+		return value
+	if value is int:
+		return value != 0
+	if value is float:
+		return not is_zero_approx(value)
+	return false
+
+static func _vector(value: Variant) -> Vector3:
+	if value is Vector3:
+		return value
+	if value is Array and value.size() >= 3:
+		return Vector3(float(value[0]), float(value[1]), float(value[2]))
+	return Vector3.ZERO

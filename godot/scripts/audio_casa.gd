@@ -3,7 +3,8 @@ extends Node
 ##
 ## Synthesizes the original src/sonido.js AudioCasa.fx recipes, the terrorVista07.js efecto() recipes
 ## and the anomaliasVista07.js ruido() sounds, drives the ambient layer of AudioCasa.update(), and plays
-## the original synthesized PCM scores (src/sonido07.js) requested from the Node bridge.
+## the original synthesized PCM scores (src/sonido07.js + src/sonidoViego08.js) requested from the
+## Node bridge plus the local mp3 score tracks from local-media/musica/*.mp3.
 ##
 ## Recipes use the browser event shape [frequency, gain, lowpass, delay, duration, endFrequency] of
 ## AudioCasa.source(hz, vol, filter, time, len, end): frequency > 0 is a sine with an exponential bend
@@ -11,9 +12,17 @@ extends Node
 ## cutoff in Hz. Like scripts/foley.gd, buffers are 24 kHz 16-bit mono with the browser bus gain 0.56
 ## baked in; the browser's AudioContext rate only changes buffer length resolution.
 ##
-## Score tracks that exist only as mp3 (local-media/musica: "dia", "noche", "persecucion", "final",
-## "monoco", ...) or as src/musica.js sequencer ids are not in this sparse checkout. tema() ignores
-## those ids (no-op), matching the fact that no file can be loaded.
+## Score playback mirrors src/sonido.js tema() + src/musica.js cambiar():
+##   1. synthesized originals (THEME_IDS) go through the bridge worker as s16le PCM;
+##   2. otherwise ids listed in window.temasCasa (local-media/ost.js) play their mp3;
+##   3. anything else is a no-op (the scene id is still recorded, like this.escena = key).
+## Level 0.39 for original scores, 0.24 for viego, 0.28 for viegoRomantico (which does not loop and
+## on finish switches to 'viego' while keeping the requested scene) and 0.32 for local mp3 tracks.
+##
+## MP3 asset decision: local-media/musica holds ~100 MB of read-only source media that must stay in
+## sync with the browser build, so it is NOT copied into godot/assets/music. _load_mp3() reads the
+## bytes directly from res://../local-media/musica/<id>.mp3 (with an optional res://assets/music/
+## override first, should an exporter ever populate it). No exporter/--check tool is shipped.
 
 signal tema_ready(id: String, stream: AudioStreamWAV)
 
@@ -23,8 +32,10 @@ const RATE := 24000
 const MIX_GAIN := 0.56
 const BUS_GAIN := 0.56
 const THEME_RATE := 22050
-# musica.js starts the score at 0.39 inside musicGain (ajustes.musica) -> musicDuck (1) -> bus (0.56).
+# musica.js cambiar() start gain inside musicGain (ajustes.musica) -> musicDuck (1) -> bus (0.56).
 const THEME_GAIN := 0.39
+const VIEGO_GAINS := {"viego": 0.24, "viegoRomantico": 0.28}
+const LOCAL_GAIN := 0.32
 const MUSIC_DEFAULT := 24.0
 const VOICE_DEFAULT := 100.0
 const VOICE_GAIN := 0.56  # Owned by speech.gd; kept here only to mirror ajustes and its 0.56 bus.
@@ -33,10 +44,13 @@ const BRIDGE_OP := "audio_theme"
 const FX_KEYS := ["teleRota", "ecoRitual", "arrastre", "balas", "carga", "disparo", "atrapado", "door", "can"]
 const STEP_KEYS := ["tile", "wood"]
 const EFFECT_KEYS := ["puerta07", "respiracion07", "crujido07", "impacto07", "pasos07", "pulso07", "reloj07",
-	"interferencia07", "reforma07", "atasco07"]
+	"interferencia07", "reforma07", "atasco07", "destello08"]
 const RUIDO_KEYS := ["eco", "telefono", "pasos"]
 const THEME_IDS := ["persecucion07", "muerte07-astolfo", "muerte07-pablo", "muerte07-switchboy",
-	"muerte07-isma"]
+	"muerte07-isma", "viego", "viegoRomantico"]
+# window.temasCasa from local-media/ost.js (same order); asserted against the source file in tests.
+const LOCAL_TRACK_IDS := ["dia", "noche", "final", "monoco", "astolfo", "gabri", "isma", "juan", "pablo",
+	"switchboy", "persecucion"]
 
 # [frequency, gain, lowpass, delay, duration, endFrequency]; identical to godot/bridge/audio.mjs.
 const FX_RECIPES := {
@@ -96,6 +110,8 @@ const EFFECT_RECIPES := {
 		[157, 0.08, 0, 0.34, 0.19, 304], [83, 0.08, 0, 0.51, 0.19, 355],
 		[120, 0.08, 0, 0.68, 0.19, 202], [157, 0.08, 0, 0.85, 0.19, 253],
 		[83, 0.08, 0, 1.02, 0.19, 304]],
+	# terrorVista07.js 0.8 katana flash effect.
+	"destello08": [[0, 0.23, 1200, 0, 0.37, 0], [704, 0.18, 0, 0.05, 0.22, 214]],
 }
 
 # anomaliasVista07.js ruido(sound, player, x, z, tipo). Gains are per unit of the positional
@@ -179,10 +195,13 @@ class ThemeLoader extends RefCounted:
 
 var auto_play := true
 var _cache: Dictionary = {}
+var _mp3_cache: Dictionary = {}
 var _music: AudioStreamPlayer
 var _loader := ThemeLoader.new()
 var _serial := 0
 var _escena := ""
+var _wanted_id := ""
+var _theme_gain := THEME_GAIN
 var _music_percent := MUSIC_DEFAULT
 var _music_muted := false
 var _voice_percent := VOICE_DEFAULT
@@ -200,6 +219,7 @@ var _ambient_rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	add_child(_music)
+	_music.finished.connect(_on_music_finished)
 	_apply_music_level()
 
 func _process(_delta: float) -> void:
@@ -334,10 +354,26 @@ func _receive(id: String, clip: Variant) -> void:
 	if stream == null:
 		return
 	tema_ready.emit(id, stream)
-	if auto_play and id == _escena and DisplayServer.get_name() != "headless":
+	if auto_play and id == _wanted_id and _music != null:
 		_music.stream = stream
 		_apply_music_level()
-		_music.play()
+		if DisplayServer.get_name() != "headless":
+			_music.play()
+
+## src/musica.js cambiar() onended: viegoRomantico does not loop and, once finished, changes to the
+## looping 'viego' score without changing the requested scene (so a repeated request is ignored).
+func _on_music_finished() -> void:
+	if _escena != "viegoRomantico" or _wanted_id != "viegoRomantico":
+		return
+	_serial += 1
+	_loader.clear()
+	_wanted_id = "viego"
+	_theme_gain = float(VIEGO_GAINS["viego"])
+	_apply_music_level()
+	if _music != null:
+		_music.stop()
+		_music.stream = null
+	_loader.enqueue("viego", _serial)
 
 ## Decodes the bridge reply {id, rate, format:"s16le", base64}. Null when it is not usable PCM.
 func decode_theme(clip: Variant) -> AudioStreamWAV:
@@ -355,15 +391,45 @@ func decode_theme(clip: Variant) -> AudioStreamWAV:
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = rate
 	stream.data = data
-	# musica.js loops every score buffer (src.loop = true).
-	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	stream.loop_begin = 0
-	stream.loop_end = data.size() / 2
+	# musica.js loops every score buffer except viegoRomantico (src.loop = !romantico).
+	if str(clip.get("id", "")) == "viegoRomantico":
+		stream.loop_mode = AudioStreamWAV.LOOP_DISABLED
+	else:
+		stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		stream.loop_begin = 0
+		stream.loop_end = data.size() / 2
 	return stream
 
-## Plays the synthesized score for id, looping, through the bridge. Switching to the current scene
-## is ignored, null/empty stops the score, and ids without synthesized PCM (mp3 tracks, musica.js
-## ids) are a no-op because those files are absent.
+## Loads a local mp3 score without copying it into the project. Prefers godot/assets/music/<id>.mp3
+## when present (optional exporter output), otherwise reads the read-only browser media tree via
+## res://../local-media/musica/<id>.mp3. Returns null when the file is missing or unreadable.
+func _load_mp3(key: String) -> AudioStreamMP3:
+	if _mp3_cache.has(key):
+		return _mp3_cache[key]
+	var path := "res://assets/music/%s.mp3" % key
+	if not FileAccess.file_exists(path):
+		path = ProjectSettings.globalize_path("res://../local-media/musica/%s.mp3" % key)
+		if not FileAccess.file_exists(path):
+			return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var bytes := file.get_buffer(file.get_length())
+	file.close()
+	if bytes.is_empty():
+		return null
+	var stream := AudioStreamMP3.new()
+	stream.data = bytes
+	stream.loop = true
+	# Keep the two most recent decoded tracks to bound memory (~100 MB for the whole set).
+	if _mp3_cache.size() >= 2:
+		_mp3_cache.erase(_mp3_cache.keys()[0])
+	_mp3_cache[key] = stream
+	return stream
+
+## Plays the score for id following src/sonido.js tema(): synthesized originals through the bridge
+## (worker thread), then local mp3 tracks listed in window.temasCasa, else no-op. Switching to the
+## current scene is ignored and null/empty stops the score.
 func tema(id: Variant) -> void:
 	var key := "" if id == null else str(id)
 	if key == _escena:
@@ -371,15 +437,36 @@ func tema(id: Variant) -> void:
 	_escena = key
 	_serial += 1
 	_loader.clear()
+	_wanted_id = ""
 	if _music != null:
 		_music.stop()
 		_music.stream = null
-	if key == "" or not THEME_IDS.has(key):
+	if key == "":
 		return
-	_loader.enqueue(key, _serial)
+	if THEME_IDS.has(key):
+		_wanted_id = key
+		_theme_gain = float(VIEGO_GAINS.get(key, THEME_GAIN))
+		_apply_music_level()
+		_loader.enqueue(key, _serial)
+		return
+	if LOCAL_TRACK_IDS.has(key):
+		var mp3 := _load_mp3(key)
+		if mp3 == null:
+			return
+		_wanted_id = key
+		_theme_gain = LOCAL_GAIN
+		_apply_music_level()
+		if _music != null:
+			_music.stream = mp3
+			if auto_play and DisplayServer.get_name() != "headless":
+				_music.play()
+		return
 
 func current_theme() -> String:
 	return _escena
+
+func current_theme_gain() -> float:
+	return _theme_gain
 
 ## Test seam: replace the bridge session script used by the theme loader. Call before tema().
 func set_bridge_factory(factory: Callable) -> void:
@@ -411,10 +498,10 @@ func levels() -> Dictionary:
 		"voz": {"volumen": _voice_percent, "silencio": _voice_muted},
 	}
 
-## Music gain reaching the master bus: level * 0.39 (musica.js) * 0.56 (bus). No voice ducking.
+## Music gain reaching the master bus: level * per-theme gain (musica.js) * 0.56 (bus).
 func music_gain() -> float:
 	var level := 0.0 if _music_muted else _music_percent * 0.01
-	return level * THEME_GAIN * BUS_GAIN
+	return level * _theme_gain * BUS_GAIN
 
 func _apply_music_level() -> void:
 	if _music != null:

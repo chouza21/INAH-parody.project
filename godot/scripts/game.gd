@@ -11,6 +11,8 @@ const Terror := preload("res://scripts/terror.gd")
 const Anomalies := preload("res://scripts/anomalies.gd")
 const AudioCasa := preload("res://scripts/audio_casa.gd")
 const BridgeAdapter := preload("res://scripts/bridge_adapter.gd")
+const SocialVista := preload("res://scripts/social_vista.gd")
+const SwitchVista := preload("res://scripts/switch_vista.gd")
 const HOUSE_DATA := "res://assets/house.json"
 const HOUSE_MESH := "res://assets/house.glb"
 const RULES_BRIDGE := "res://bridge/session.gd"
@@ -41,6 +43,11 @@ var _audio: Node
 var _acecho: Node3D
 var _terror: Node3D
 var _anomalies: Node3D
+var _social: RefCounted
+var _switch_vista: Node3D
+var _baseline: Dictionary = {}
+var _dialogue_musica := ""
+var _house_speaker := ""
 var _from_controller := false
 var _game_over_active := false
 var _syncing := false
@@ -51,10 +58,19 @@ var _pages_index := 0
 var _pages_channel := ""
 var _pages_title := ""
 var _pages_last_text := ""
+var _pages_done := Callable()
+var _open_pages_channel_used := ""
 var _panel_image_path := ""
 var _step_distance := 0.0
 var _fridge_hinge: Node3D
-var _fridge_cans: Array[Node3D] = []
+var _fridge_cans: Array = []
+var _fridge_cafe_root: Node3D
+var _fridge_cafe_ids: Array = []
+var _retrato_nodes: Array = []
+var _retrato_originals: Array = []
+var _retrato_zones: Array = []
+var _retratos_isolde := false
+var _isolde_material: StandardMaterial3D
 var _environment: Environment
 var _ambient: Dictionary
 var _lights: Array[Dictionary] = []
@@ -114,6 +130,8 @@ func _ready() -> void:
 	_aim.configure(baseline.actions)
 	_setup_fridge()
 	_setup_lighting(baseline)
+	_baseline = baseline
+	_setup_retratos(baseline)
 	var script: Script = load(RULES_BRIDGE)
 	if script == null or not script.can_instantiate():
 		push_error("Godot port: could not instantiate original rules bridge")
@@ -391,6 +409,31 @@ func _setup_subsystems() -> void:
 	_anomalies.tv_mode_changed.connect(_on_tv_mode)
 	_anomalies.plano_requested.connect(_on_anomaly_plano)
 	_anomalies.save_requested.connect(save_game)
+	_terror.rescue_finished.connect(_on_rescue_finished)
+	_social = SocialVista.new()
+	_social.bind(_apply_live, residents, camera)
+	_social.state_setter = func() -> Dictionary: return state
+	_switch_vista = SwitchVista.new()
+	_switch_vista.name = "SwitchVista"
+	add_child(_switch_vista)
+	_switch_vista.bind(_apply_live, camera, residents, _renovation.solids, {
+		"session": _rules,
+		"chair_node": house.find_child("silla", true, false),
+		"renovation": _renovation,
+		"baseline": _baseline,
+		"door_sync": _sync_fridge,
+		"request_scene": _request_silla_scene,
+		"talk_open": _talk_open,
+		"close_talk": _close_talk,
+		"player_pos": _player_xz,
+		"reduced_motion": func() -> bool: return false,
+		"root_of": _resident_root,
+		"clear_keys": func() -> void: pass,
+		"invalidate_cb": func() -> void: pass,
+		"redraw_cb": func() -> void: pass,
+	})
+	_switch_vista.fx.connect(_on_switch_fx)
+	_switch_vista.save_requested.connect(save_game)
 
 ## RefCounted bridge façade for controllers that call bridge.apply().
 func apply(op: String, args: Dictionary = {}) -> Dictionary:
@@ -414,15 +457,38 @@ func _sync_subsystems() -> void:
 		_acecho.set_state(state)
 	if _terror != null and not state.is_empty():
 		_terror.set_state(state)
+	if _social != null and not state.is_empty():
+		_social.set_state(state)
+	if _switch_vista != null and not state.is_empty():
+		_switch_vista.set_state(state)
 	if _anomalies != null and bool(_anomalies.get("_bound")):
 		_anomalies.sync(state)
 	_syncing = false
 
+func _refresh_world() -> void:
+	if _rules == null:
+		return
+	var snapshot: Dictionary = _rules.apply("world")
+	if snapshot.get("ok") == true and snapshot.get("result") is Dictionary:
+		_world = snapshot.result
+
 func _sync_residents() -> void:
+	_refresh_world()
 	var presentation := state.duplicate(false)
 	presentation.poses = _world.get("poses", {})
 	presentation.speaking = dialogue_view.get("id") if dialogue_view.get("mode") == "casa" else null
 	residents.sync(presentation)
+	_apply_dialogue_speaking()
+
+func _apply_dialogue_speaking() -> void:
+	var view := dialogue_view
+	if view.get("open") == true and view.get("mode") == "casa" and view.get("id") is String \
+			and not (view.get("social") is Dictionary):
+		_house_speaker = str(view.id)
+		residents.hablar(str(view.id), str(view.get("speaker", "")) == str(view.id), view.get("expresion"))
+	elif not _house_speaker.is_empty():
+		residents.hablar(_house_speaker, false)
+		_house_speaker = ""
 
 func _blocked_point(x: float, z: float) -> bool:
 	return camera.blocked(Vector2(x, z))
@@ -483,6 +549,60 @@ func _on_cinematic_started(_guion: Dictionary) -> void:
 func _on_cinematic_finished() -> void:
 	hud.hide_terror_overlay()
 
+func _talk_close_dialogue() -> void:
+	hud.close_dialogue()
+
+func _close_talk() -> void:
+	if hud.dialogue_open():
+		hud.close_dialogue()
+
+func _player_xz() -> Vector2:
+	return Vector2(camera.position.x, camera.position.z)
+
+func _resident_root(id: String) -> Node3D:
+	return residents.root_of(id) if residents.has_method("root_of") else null
+
+func _request_silla_scene(channel: String, lines: Array, done: Callable) -> void:
+	_open_pages(channel, lines, done)
+
+func _on_switch_fx(name: String) -> void:
+	if _audio != null:
+		_audio.play("" if name == "pasos" else name)
+
+func _on_rescue_finished() -> void:
+	hud.hide_terror_overlay()
+	hud.set_hud_hidden(false)
+	residents.visible = true
+	_reset_escape_screen()
+	_sync_subsystems()
+	_refresh_world()
+	_sync_residents()
+	_update_music()
+
+func _reset_escape_screen() -> void:
+	# After a katana rescue the death movie was abandoned: restore the HUD state.
+	hud.show_revolver({"visible": false})
+
+func _persona_label(id: String) -> String:
+	match id:
+		"yo", "protagonista": return "Tú"
+		"relato": return ""
+		"switchboy": return "Switchboy"
+		"astolfo": return "Astolfo"
+		"vigo", "viego": return "Viego"
+		"arqueologo": return "Arqueólogo"
+		"vigia": return "La Vigía"
+		"plano": return "El Hombre del Plano"
+		"doble": return "Juan²"
+		"juan": return "Juan"
+		"pablo": return "Pablo"
+		"gabri": return "Gabri"
+		"isma": return "Isma"
+		"maxim": return "Maxim"
+		"gojo": return "Gojo"
+		"monoco": return "Monoco"
+	return id.capitalize() if not id.is_empty() else ""
+
 func _on_terror_game_over() -> void:
 	if not hud.end_visible():
 		_game_over()
@@ -522,16 +642,27 @@ func _on_anomaly_plano(panel: Dictionary) -> void:
 	_open_panel(str(panel.get("channel", "")), str(panel.get("title", "")), str(panel.get("text", "")),
 		[{"id": "close", "label": "Irse", "act": Callable()}], str(panel.get("image", "")))
 
-func _open_pages(channel: String, pages: Array) -> void:
+func _open_pages(channel: String, pages: Array, done: Callable = Callable()) -> void:
+	_open_pages_channel_used = channel
 	_pages_pages = pages.duplicate(true)
 	_pages_index = 0
 	_pages_channel = channel
 	_pages_title = channel
 	_pages_last_text = ""
+	_pages_done = done
 	_pages_active = true
 	dialogue_view = {}
 	speech.silence()
 	_refresh_pages()
+
+func _finish_pages() -> void:
+	_pages_active = false
+	_pages_pages = []
+	hud.close_dialogue()
+	var done := _pages_done
+	_pages_done = Callable()
+	if done.is_valid():
+		done.call()
 
 func _refresh_pages() -> void:
 	var view := {"open": true, "mode": "tv", "channel": _pages_channel, "title": "", "text": _pages_last_text,
@@ -539,7 +670,7 @@ func _refresh_pages() -> void:
 	if _pages_index < _pages_pages.size():
 		var page: Variant = _pages_pages[_pages_index]
 		_pages_last_text = str(page.get("text", "")) if page is Dictionary else str(page)
-		view.title = str(page.get("id", "")) if page is Dictionary else ""
+		view.title = _persona_label(str(page.get("id", ""))) if page is Dictionary else ""
 		view.text = _pages_last_text
 		view.hint = "%d / %d    ·    Enter   Continuar" % [_pages_index + 1, _pages_pages.size()]
 	else:
@@ -554,14 +685,10 @@ func _pages_key(event: InputEventKey) -> bool:
 				_pages_index += 1
 				_refresh_pages()
 			else:
-				_pages_active = false
-				_pages_pages = []
-				hud.close_dialogue()
+				_finish_pages()
 			return true
 		KEY_ESCAPE:
-			_pages_active = false
-			_pages_pages = []
-			hud.close_dialogue()
+			_finish_pages()
 			return true
 	return false
 
@@ -620,6 +747,51 @@ func _phase_visuals(night: bool) -> void:
 	if _fridge_light != null:
 		_fridge_light.light_energy = 0.22 * 0.72 * _fridge.angle
 
+func _setup_retratos(data: Dictionary) -> void:
+	# 0.8: the Viego day swaps every family portrait (retratosSalon08) for Isolde.
+	var texture := load("res://assets/props/isolde08.webp") as Texture2D
+	if texture != null:
+		_isolde_material = StandardMaterial3D.new()
+		_isolde_material.albedo_texture = texture
+		_isolde_material.roughness = 1.0
+	for entry: Variant in data.get("retratos", []):
+		var node := house.find_child(str(entry), true, false) as MeshInstance3D
+		if node == null or node.mesh == null:
+			continue
+		_retrato_nodes.append(node)
+		_retrato_originals.append(node.material_override)
+		var bounds: AABB = node.global_transform * node.get_aabb()
+		_retrato_zones.append(["retrato", bounds.get_center().snapped(Vector3.ONE * 0.0001),
+			(bounds.size + Vector3.ONE * 0.02)])
+
+func _retratos_activos() -> bool:
+	var raw: Variant = state.get("viego08", {}).get("retratos")
+	if raw == null:
+		return false
+	if raw is bool:
+		return raw
+	if raw is float or raw is int:
+		return raw != 0
+	return true
+
+func _sync_retratos() -> void:
+	var active: bool = _retratos_activos()
+	if active == _retratos_isolde:
+		return
+	_retratos_isolde = active
+	for i in _retrato_nodes.size():
+		var node: MeshInstance3D = _retrato_nodes[i]
+		if active and _isolde_material != null:
+			node.material_override = _isolde_material
+		else:
+			node.material_override = _retrato_originals[i]
+	_update_extra_zones()
+
+func _update_extra_zones() -> void:
+	if _aim == null or _fridge == null:
+		return
+	_aim.extra_zones = _fridge.zones() + (_retrato_zones if _retratos_isolde else [])
+
 func _setup_fridge() -> void:
 	_fridge_hinge = house.find_child("FridgeHinge", true, false) as Node3D
 	if _fridge_hinge == null:
@@ -627,7 +799,44 @@ func _setup_fridge() -> void:
 	camera.extra_collision = _fridge.hits
 	for i in Fridge.COUNT:
 		_fridge_cans.append(house.find_child("Can_%s" % i, true, false) as Node3D)
-	_aim.extra_zones = _fridge.zones()
+	_fridge_cafe_root = Node3D.new()
+	_fridge_cafe_root.name = "CafeCups"
+	house.add_child(_fridge_cafe_root)
+	_update_extra_zones()
+
+func _cafe_cup() -> Node3D:
+	# Original taza(): cup, rim, coffee and label pieces (src/nevera.js taza()).
+	var cup := Node3D.new()
+	var pieces := [
+		[0.053, 0.131, Color("#c69b6b"), Vector3(0, 0.068, 0)],
+		[0.059, 0.019, Color("#e6d9bc"), Vector3(0, 0.143, 0)],
+		[0.055, 0.061, Color("#603e37"), Vector3(0, 0.096, 0)],
+	]
+	for entry: Array in pieces:
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = entry[0]
+		cylinder.bottom_radius = entry[0]
+		cylinder.height = entry[1]
+		cylinder.radial_segments = 16
+		var material := StandardMaterial3D.new()
+		material.albedo_color = entry[2]
+		material.roughness = 1.0
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = cylinder
+		mesh.material_override = material
+		mesh.position = entry[3]
+		cup.add_child(mesh)
+	var label_box := BoxMesh.new()
+	label_box.size = Vector3(0.045, 0.036, 0.004)
+	var label_material := StandardMaterial3D.new()
+	label_material.albedo_color = Color("#f2dcab")
+	label_material.roughness = 1.0
+	var label := MeshInstance3D.new()
+	label.mesh = label_box
+	label.material_override = label_material
+	label.position = Vector3(0, 0.098, 0.052)
+	cup.add_child(label)
+	return cup
 
 func _sync_fridge() -> void:
 	if _fridge_hinge == null:
@@ -636,7 +845,18 @@ func _sync_fridge() -> void:
 	for i in _fridge_cans.size():
 		if _fridge_cans[i] != null:
 			_fridge_cans[i].visible = _fridge.slots[i] != null
-	_aim.extra_zones = _fridge.zones()
+	_fridge.sync_cafe(state.get("capuchinos", []))
+	if _fridge_cafe_root != null and _fridge_cafe_ids != _fridge.cafe_ids:
+		_fridge_cafe_ids = _fridge.cafe_ids.duplicate()
+		for child in _fridge_cafe_root.get_children():
+			_fridge_cafe_root.remove_child(child)
+			child.free()
+		for i in _fridge.cafe_ids.size():
+			var cup := _cafe_cup()
+			cup.position = _fridge.cafe_positions[i]
+			cup.scale = Vector3.ONE * _fridge.cafe_scale
+			_fridge_cafe_root.add_child(cup)
+	_update_extra_zones()
 
 func _start() -> void:
 	if not ready_to_play or state.get("final") == "fin":
@@ -746,6 +966,10 @@ func _input(event: InputEvent) -> void:
 	if not _playing:
 		return
 	if _terror != null and _terror.bloquea():
+		if event is InputEventKey and event.pressed and not event.echo:
+			var tcode := _terror_key_code(event.keycode)
+			if not tcode.is_empty() and _terror.tecla(tcode):
+				get_viewport().set_input_as_handled()
 		return
 	if _terror != null and _terror.scene_open():
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -789,6 +1013,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if state.get("final") != null:
 		return
+	if _switch_vista != null and _switch_vista.bloquea():
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if _acecho != null and not _danger_blocked():
 			_acecho.click()
@@ -818,6 +1044,13 @@ func _input(event: InputEvent) -> void:
 func _danger_blocked() -> bool:
 	return _terror != null and _terror.bloquea()
 
+func _terror_key_code(key: Key) -> String:
+	match key:
+		KEY_K: return "K"
+		KEY_ENTER: return "Enter"
+		KEY_KP_ENTER: return "NumpadEnter"
+	return ""
+
 func _dialogue_code(key: Key) -> String:
 	match key:
 		KEY_UP: return "ArrowUp"
@@ -829,13 +1062,23 @@ func _dialogue_code(key: Key) -> String:
 	return ""
 
 func _physics_process(delta: float) -> void:
-	if not _playing or hud.dialogue_open():
+	if not _playing:
 		return
 	_clock += delta
+	if _terror != null and _terror.tick(delta):
+		return
+	if _switch_vista != null:
+		var talking: bool = hud.dialogue_open() or _panel_active or _pages_active
+		var social_on: bool = _social != null and _social.is_active()
+		if _switch_vista.tick(delta, {
+			"reposicion": _mode == "" and not talking and not social_on,
+			"cinematica": _mode == "" and not talking and state.get("visita") == null and not _danger() and not social_on,
+		}):
+			return
 	if _mode != "":
 		_mode_tick(delta)
 		return
-	if _terror != null and _terror.tick(delta):
+	if hud.dialogue_open():
 		return
 	if _audio != null:
 		_audio.sync_ambient(delta, camera.position.x, camera.position.z, state.get("noche", false) == true, camera.rotation.y)
@@ -860,13 +1103,15 @@ func _physics_process(delta: float) -> void:
 		_fridge_hinge.rotation.y = _fridge.angle
 		if _fridge_light != null:
 			_fridge_light.light_energy = 0.22 * 0.72 * _fridge.angle
-		_aim.extra_zones = _fridge.zones()
+		_update_extra_zones()
 	if not is_equal_approx(_fridge.angle, _last_fridge_angle):
 		_last_fridge_angle = _fridge.angle
 		if _acecho != null:
 			_acecho.invalidate_grid()
 	var target := _target()
 	hud.set_prompt(_caption(target))
+	_update_stock()
+	_update_music()
 	if _investigation != null:
 		_investigation.tick(delta, state, target)
 	if _props != null:
@@ -968,8 +1213,10 @@ func advance(op: String, args: Dictionary = {}) -> Dictionary:
 				previous.get("capitulo063") != state.get("capitulo063") or \
 				previous.get("seis") != state.get("seis"):
 			_sync_renovation()
-		if previous.get("latas") != state.get("latas"):
+		if previous.get("latas") != state.get("latas") or previous.get("capuchinos") != state.get("capuchinos"):
 			_sync_fridge()
+		if rescene or previous.get("viego08") != state.get("viego08"):
+			_sync_retratos()
 		if previous.is_empty() or previous.get("noche") != state.get("noche"):
 			_phase_visuals(state.get("noche", false))
 			if state.get("noche", false):
@@ -1026,6 +1273,8 @@ func _caption_raw(id: String) -> String:
 		var investigation_label: String = _investigation.aim_label_for(id, state)
 		if not investigation_label.is_empty():
 			return investigation_label
+	if id == "retrato":
+		return "Examinar el retrato de Isolde" if _retratos_activos() else ""
 	match id:
 		"door": return "Mirar por la mirilla"
 		"tv": return "Examinar la tele rota" if state.get("novedades062", {}).get("tele", false) and state.get("vistos", {}).get("boletin", false) else "Ver las noticias"
@@ -1037,6 +1286,8 @@ func _caption_raw(id: String) -> String:
 		"fridge": return "Cerrar nevera" if _fridge.goal > 0 else "Abrir nevera"
 	if id.begins_with("can_"):
 		return "Beber cerveza"
+	if id.begins_with("cafe_"):
+		return "Beber capuchino"
 	if id.begins_with("resident:"):
 		return "Hablar con " + id.trim_prefix("resident:").capitalize()
 	return ""
@@ -1068,6 +1319,15 @@ func interact(id: String) -> void:
 		if _anomalies != null and not _danger():
 			_anomalies.examine(id.trim_prefix("anomaly:"))
 		return
+	if id == "retrato":
+		if _retratos_activos() and not _danger():
+			var lines_reply: Dictionary = advance("viego_inspeccion")
+			var pages: Array = lines_reply.get("result", []) if lines_reply.get("ok", false) else []
+			if not pages.is_empty():
+				_open_pages("Salón / Retratos", pages, func() -> void:
+					advance("inspeccionar_retratos_viego")
+					save_game())
+		return
 	if id == "bed" and _danger():
 		if _acecho != null:
 			_acecho.recoger()
@@ -1098,8 +1358,55 @@ func interact(id: String) -> void:
 				if slot != null and _accepted(advance("drink", {"id": slot})):
 					_play_foley("can")
 					save_game()
+			elif id.begins_with("cafe_") and not _danger():
+				if _fridge.angle > Fridge.DRINK_ANGLE and \
+						_accepted(advance("drink_cafe", {"id": id.trim_prefix("cafe_").to_int()})):
+					_play_foley("can")
+					save_game()
 			elif id.begins_with("resident:") and not _danger():
-				_open_dialogue("resident", id.trim_prefix("resident:"))
+				var resident_id := id.trim_prefix("resident:")
+				if _switch_vista != null and _switch_vista.interactuar(resident_id):
+					return
+				_open_dialogue("resident", resident_id)
+
+func _update_music() -> void:
+	# 0.8 track selection mirroring main.js frame(): dialogue musica08 overrides
+	# the global ambient track; panic/no-track cases stay silent.
+	if _audio == null:
+		return
+	if _terror != null and _terror.bloquea():
+		return
+	var track := ""
+	if not _dialogue_musica.is_empty():
+		track = _dialogue_musica
+	elif state.get("finPersecucion") == true:
+		track = ""
+	elif state.get("final") == "fin":
+		track = "final"
+	elif _mode != "":
+		track = ""
+	elif hud.dialogue_open() and not (_panel_active or _pages_active or _investigation != null and _investigation.panel_open()):
+		if dialogue_view.get("mode") == "casa" and dialogue_view.get("id") is String and not (dialogue_view.get("social") is Dictionary):
+			var speaker_id := str(dialogue_view.id)
+			track = "calvo" if speaker_id == "maxim" and bool(state.get("vino", false)) else speaker_id
+	else:
+		var activa: Variant = state.get("persecucion", {}).get("activa")
+		var visto: bool = activa is Dictionary and bool((activa as Dictionary).get("visto", false))
+		if visto:
+			track = "persecucion07"
+		elif state.get("noche", false) == true:
+			track = "monoco" if state.get("visita") == "monoco" else "noche"
+		else:
+			track = "dia"
+	_audio.tema(track)
+
+func _update_stock() -> void:
+	# 0.8 fridge stock readout: shown while the fridge is open and close enough.
+	var text := ""
+	if _mode == "" and not _blocked() and _fridge.angle >= Fridge.DRINK_ANGLE and \
+			Vector2(camera.position.x - 3.13, camera.position.z - 1.885).length() <= 2.35:
+		text = "CAPUCHINOS %d · CERVEZAS %d" % [_fridge.cafe_ids.size(), (state.get("latas", []) as Array).size()]
+	hud.set_stock(text)
 
 func _sleep() -> void:
 	if _danger():
@@ -1147,6 +1454,25 @@ func _show_dialogue(view: Dictionary) -> void:
 		return
 	dialogue_view = view
 	hud.show_story_panel(view)
+	var musica: Variant = view.get("musica")
+	_dialogue_musica = str(musica) if musica is String and view.get("open") == true else ""
+	var social: Variant = view.get("social")
+	if _social != null:
+		if social is Dictionary and view.get("open") == true:
+			if not _social.is_active():
+				_social.iniciar({
+					"k": str(social.get("k", "")),
+					"participantes": social.get("participantes", []),
+					"lugar": social.get("lugar"),
+					"encuadre": social.get("encuadre"),
+					"musica": social.get("musica"),
+				})
+			var soc_speaker: Variant = social.get("speaker")
+			_social.hablar(str(soc_speaker) if soc_speaker is String else "", social.get("expresion"))
+		elif _social.is_active():
+			_social.cerrar()
+	if view.get("open") == true and view.get("mode") == "casa" and view.get("id") is String:
+		_house_speaker = str(view.id)
 	if view.get("open") == true and view.get("mode") == "porche" and view.get("portrait") is Dictionary \
 			and _investigation != null and _rules != null:
 		if _investigation.has_camera(state):
@@ -1155,7 +1481,7 @@ func _show_dialogue(view: Dictionary) -> void:
 			_rules.apply("dialogue_portrait_photo", {"id": str(view.portrait.get("id", "")), "imagen": image_data})
 	if changed_line and DisplayServer.get_name() != "headless":
 		if view.get("speaker") is String and view.get("text") is String:
-			speech.request(view.speaker, view.text)
+			speech.request(view.speaker, view.text, str(view.get("vozId")) if view.get("vozId") is String else "")
 		else:
 			speech.silence()
 	if view.get("open") == true and not was_open and view.get("mode") == "casa" and view.get("id") is String:
@@ -1170,6 +1496,7 @@ func _show_dialogue(view: Dictionary) -> void:
 		_before_dialogue_view = null
 	if view.get("save") == true:
 		save_game()
+	_update_music()
 
 func _load_voice_settings() -> void:
 	var settings := ConfigFile.new()

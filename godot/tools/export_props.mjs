@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // From the repo root: node godot/tools/export_props.mjs [--check]
-// Copies original recorte assets used by native props (vigilia silhouette).
+// Copies original recorte assets used by native props (vigilia silhouette, Isolde portrait).
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
@@ -11,11 +11,11 @@ const check = args.length === 1;
 const root = new URL('../../', import.meta.url);
 const out = new URL('../assets/props/', import.meta.url);
 globalThis.window = {};
-for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07']) {
+for (const pack of ['sprites', 'nuevos', 'seis', 'sprites07', 'sprites08']) {
   await import(new URL(`local-media/${pack}.js`, root));
 }
 const expected = new Map();
-for (const name of ['vigilia']) {
+for (const name of ['vigilia', 'isolde08']) {
   const url = window.recortes[name];
   assert.ok(url, `missing recorte ${name}`);
   const match = /^data:image\/(webp);base64,([A-Za-z0-9+/=]+)$/.exec(url);

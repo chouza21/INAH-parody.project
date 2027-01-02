@@ -78,6 +78,7 @@ func _ready() -> void:
 	_make_dialogue()
 	_make_terror()
 	_make_revolver()
+	_make_stock()
 	_make_end()
 	set_menu(true, false, false)
 
@@ -116,7 +117,7 @@ func _make_menu() -> void:
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 19)
 	center.add_child(body)
-	_version = _label("0.7   /   Algo se mueve en la oscuridad", 18, BRASS)
+	_version = _label("0.8   /   Convivencia, amistades y absoluto caos", 18, BRASS)
 	_version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(_version)
 	var title := _label("La casa", 86)
@@ -321,7 +322,7 @@ func set_menu(open: bool, resumed: bool, has_save: bool, day: int = 1) -> void:
 		_version.text = "Pausa   /   Día %s" % day
 		_start.text = "Continuar"
 	else:
-		_version.text = "0.7   /   Algo se mueve en la oscuridad"
+		_version.text = "0.8   /   Convivencia, amistades y absoluto caos"
 		_start.text = "Despertar"
 	if open:
 		_start.grab_focus()
@@ -543,6 +544,9 @@ var _terror_clock: Label
 var _terror_box: VBoxContainer
 var _terror_who: Label
 var _terror_line: Label
+var _terror_eleccion_panel: PanelContainer
+var _terror_eleccion: Label
+var _terror_destello: TextureRect
 var _revolver: Control
 var _revolver_label: Label
 var _revolver_bar: ProgressBar
@@ -599,6 +603,43 @@ func _make_terror() -> void:
 	_terror_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_terror_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_terror_box.add_child(_terror_line)
+	_terror_destello = TextureRect.new()
+	_terror_destello.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_terror_destello.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_terror_destello.stretch_mode = TextureRect.STRETCH_SCALE
+	var flash := Gradient.new()
+	flash.set_color(0, Color(0, 0, 0, 0))
+	flash.set_color(1, Color(0, 0, 0, 0))
+	flash.add_point(0.42, Color(0, 0, 0, 0))
+	flash.add_point(0.48, Color("#b4d2ec"))
+	flash.add_point(0.51, Color("#fff5ce"))
+	flash.add_point(0.57, Color(0, 0, 0, 0))
+	var flash_texture := GradientTexture2D.new()
+	flash_texture.gradient = flash
+	flash_texture.width = 128
+	flash_texture.height = 128
+	flash_texture.fill = GradientTexture2D.FILL_LINEAR
+	flash_texture.fill_from = Vector2(0.0, 0.0)
+	flash_texture.fill_to = Vector2(1.0, 1.0)
+	_terror_destello.texture = flash_texture
+	_terror_layer.add_child(_terror_destello)
+	_terror_destello.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_terror_destello.modulate = Color(1, 1, 1, 0)
+	_terror_eleccion_panel = PanelContainer.new()
+	_terror_eleccion_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_terror_eleccion_panel.add_theme_stylebox_override("panel", _style(Color("#080704eb"), Color.TRANSPARENT, 4))
+	_terror_layer.add_child(_terror_eleccion_panel)
+	_terror_eleccion_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_terror_eleccion_panel.offset_top = -300
+	_terror_eleccion_panel.offset_bottom = -228
+	_terror_eleccion_panel.offset_left = 160
+	_terror_eleccion_panel.offset_right = -160
+	_terror_eleccion = _label("", 19, Color("#ffe4ad"))
+	_terror_eleccion.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_terror_eleccion.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_terror_eleccion.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_terror_eleccion_panel.add_child(_terror_eleccion)
+	_terror_eleccion_panel.hide()
 	_terror_layer.hide()
 
 func show_terror_overlay(view: Dictionary, subtitle: Dictionary = {}) -> void:
@@ -621,10 +662,22 @@ func show_terror_overlay(view: Dictionary, subtitle: Dictionary = {}) -> void:
 	var vig := clampf(float(view.get("vignette", 0.0)) / 34.0, 0.0, 1.0)
 	_terror_vignette.modulate.a = vig
 	_terror_vignette.visible = vig > 0.01
+	var eleccion := str(view.get("eleccion", ""))
+	_terror_eleccion.text = eleccion
+	_terror_eleccion_panel.visible = not eleccion.is_empty()
+	var destello := clampf(float(view.get("destello", 0.0)), 0.0, 1.0)
+	_terror_destello.modulate = Color(1, 1, 1, destello)
+	_terror_destello.visible = destello > 0.01
+	if _terror_destello.visible:
+		_terror_layer.move_child(_terror_destello, _terror_layer.get_child_count() - 1)
 
 func hide_terror_overlay() -> void:
 	if _terror_layer != null:
 		_terror_layer.hide()
+	if _terror_eleccion_panel != null:
+		_terror_eleccion_panel.hide()
+	if _terror_destello != null:
+		_terror_destello.visible = false
 
 func _make_revolver() -> void:
 	_revolver = Control.new()
@@ -668,3 +721,36 @@ func show_revolver(view: Dictionary) -> void:
 	var progress_visible: bool = view.get("progress_visible", false) == true
 	_revolver_bar.visible = progress_visible
 	_revolver_bar.value = clampf(float(view.get("progress", 0.0)), 0.0, 1.0)
+
+
+# --- Fridge stock readout (0.8: CAPUCHINOS n · CERVEZAS n) ---------------------
+
+var _stock_panel: PanelContainer
+var _stock_label: Label
+
+func _make_stock() -> void:
+	_stock_panel = PanelContainer.new()
+	_stock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stock_panel.add_theme_stylebox_override("panel", _style(Color("#151713ce"), Color.TRANSPARENT, 6))
+	add_child(_stock_panel)
+	_stock_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_stock_panel.offset_left = -340
+	_stock_panel.offset_right = -48
+	_stock_panel.offset_top = -104
+	_stock_panel.offset_bottom = -44
+	_stock_label = Label.new()
+	_stock_label.add_theme_font_size_override("font_size", 13)
+	_stock_label.add_theme_color_override("font_color", Color("#e8e2d0"))
+	_stock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stock_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_stock_panel.add_child(_stock_label)
+	_stock_panel.hide()
+
+func set_stock(text: String) -> void:
+	if _stock_panel == null:
+		return
+	if text.is_empty():
+		_stock_panel.hide()
+		return
+	_stock_panel.show()
+	_stock_label.text = text

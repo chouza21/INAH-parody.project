@@ -3,7 +3,12 @@ extends Node3D
 ##
 ## The parent game loop calls:
 ##   - tick(dt) at the very top of each gameplay step; while it returns true the world is frozen
-##     (death cinematic or gabri atasco scene). It also returns true while the gabri scene is open.
+##     (death cinematic, katana rescue or gabri atasco scene). It also returns true while the gabri
+##     scene is open.
+##   - tecla(code) with "K" / "Enter" / "NumpadEnter" while the katana choice overlay is visible:
+##     "K" calls the bridge op consumir_katana and, when it succeeds, starts the rescue cinematic;
+##     "Enter"/"NumpadEnter" sets terror07.muerte.katanaRechazada = true and resumes the death movie.
+##     Returns true only when the key was consumed.
 ##   - actualizar() every active gameplay frame (clogged-bath notice).
 ##   - gabri_key(code) with "Enter"/"NumpadEnter" to advance the gabri scene (parent dialogue input).
 ##   - pantalla()/game_over_text() when state.final == "fin" to fill the end screen.
@@ -12,12 +17,21 @@ extends Node3D
 ##
 ## Signals:
 ##   fx(name)                   efecto(sound, clave): puerta07, respiracion07, crujido07, impacto07,
-##                              pasos07, pulso07, reloj07, interferencia07, reforma07, atasco07
+##                              pasos07, pulso07, reloj07, interferencia07, reforma07, atasco07,
+##                              destello08 (Audio.mjs owns the recipe; this controller emits the name)
 ##   music(name)                sound.tema(k): guion pistas ('persecucion07','muerte07-astolfo',...) and "" = null
-##   subtitle(view)             death-cinematic subtitle: {speaker_id, speaker, text, space}
-##   voice(speaker_id, text, space)  sound.speak(text, id) equivalent; space is the original line gap
-##   overlay(view)              {visible, black, subtitle_box, clock, clock_text, vignette} every frame
+##   subtitle(view)             cinematic subtitle: {speaker_id, speaker, text, space}; rescue star
+##                              emits an empty-text subtitle to clear the previous line
+##   voice(speaker_id, text, space)  sound.speak(text, id); the rescue 'relato' line is not voiced
+##   overlay(view)              every frame:
+##                              {visible, black, subtitle_box, clock, clock_text, vignette,
+##                               eleccion, destello}
+##                              eleccion: "" or the katana choice text
+##                                "[K] Usar la katana de Maxim (un solo uso) · [Enter] No usarla"
+##                              destello: 0..1 diagonal flash opacity (rescue movie; 0 elsewhere)
 ##   cinematic_started(guion), cinematic_finished, game_over (acabar()), save_requested
+##   rescue_finished            katana rescue ended: parent must re-show HUD, residents and player
+##                              (state is already final=null, muerte=null, rescate=null) and re-sync
 ##   clear_keys, hide_residents, voice_stop
 ##   scene_view(view)           gabri atasco story panel: {open, mode, channel, title, text, speaker_id,
 ##                              index, total, hint}
@@ -38,10 +52,22 @@ signal hide_residents
 signal voice_stop
 signal scene_view(view: Dictionary)
 signal gabri_finished
+signal rescue_finished
 
 const Acecho := preload("res://scripts/acecho.gd")
 const NOMBRES := {"protagonista": "Tú", "astolfo": "Astolfo", "pablo": "Pablo", "isma": "Isma", "switchboy": "Switchboy"}
 const FALLBACK_SUBTITLE_SPACE := 0.0
+const ATAQUES_KATANA08 := ["astolfo-ultimatum", "astolfo-noche", "switchboy", "isma"]
+const PERDIDA_KATANA08 := "Has sobrevivido. Katana de Maxim perdida."
+const ELECCION_KATANA08 := "[K] Usar la katana de Maxim (un solo uso) · [Enter] No usarla"
+const RESCATE08_GUION := {
+	"id": "rescate08", "duracion": 3.9, "fundido": 3.9, "pistas": [],
+	"efectos": [[0.71, "destello08"], [1.13, "pasos07"]],
+	"lineas": [
+		{"t": 1.75, "id": "protagonista", "text": "Se ha ido."},
+		{"t": 2.55, "id": "relato", "text": "Has sobrevivido. Katana de Maxim perdida."},
+	],
+}
 
 var apply_op: Callable
 var session: RefCounted
@@ -62,8 +88,13 @@ var _guion: Dictionary = {}
 var _actor: MeshInstance3D
 var _actor_spec: Dictionary = {}
 var _overlay: Dictionary = {"visible": false, "black": 0.0, "subtitle_box": 1.0, "clock": 1.0,
-	"clock_text": "", "vignette": 0.0}
+	"clock_text": "", "vignette": 0.0, "eleccion": "", "destello": 0.0}
 var _subtitle: Dictionary = {}
+var _clave := ""
+var _waiting := false           # katana choice pause active
+var _espera := 0.0              # movie time where the choice appears
+var _tiempo := 0.0
+var _choice_visible := false
 var _scene_index := -1
 var _scene_title := ""
 var _scene_lines: Array = []
@@ -186,7 +217,17 @@ func tick(dt: float) -> bool:
 			if not script is Dictionary:
 				return false
 			iniciar(script)
-		_movie_step(dt)
+		var paso := dt
+		if _waiting:
+			paso = minf(dt, maxf(0.0, _espera - _tiempo))
+		_tiempo += paso
+		if paso > 0.0:
+			_movie_step(paso)
+		if _waiting and _tiempo >= _espera - 1e-6 and not _choice_visible:
+			_choice_visible = true
+			_overlay["eleccion"] = ELECCION_KATANA08
+			overlay.emit(_overlay)
+			voice_stop.emit()
 		return true
 	var gabri: Variant = _gabri()
 	if gabri == null or state.get("final") != null:
@@ -202,15 +243,45 @@ func tick(dt: float) -> bool:
 		_start_gabri_scene()
 	return true
 
+func _katana_rechazada() -> bool:
+	var muerte: Variant = _muerte()
+	return muerte is Dictionary and muerte.get("katanaRechazada", false) == true
+
+func _tiene_katana() -> bool:
+	return apply("tiene_katana").get("result") == true
+
+func _resume_rescue() -> bool:
+	var regalos: Variant = state.get("regalos08")
+	if not (regalos is Dictionary):
+		return false
+	var rescate: Variant = regalos.get("rescate")
+	if not (rescate is Dictionary):
+		return false
+	var dia := int(state.get("dia", 0))
+	return str(rescate.get("clave", "")) == _clave and int(rescate.get("dia", -1)) == dia and int(regalos.get("katanaUsada", -1)) == dia
+
+## Writes local state mutations back to the worker so every later op (and the parent save)
+## observes them. Falls back to the local mutation if the bridge rejects the round trip.
+func _commit_state() -> void:
+	if not apply_op.is_valid() and session == null:
+		return
+	apply("load", {"state": state})
+
 func iniciar(script: Dictionary) -> void:
 	load_textos()
 	clear_keys.emit()
 	voice_stop.emit()
 	music.emit("")
 	_overlay = {"visible": true, "black": 0.0, "subtitle_box": 1.0, "clock": 1.0,
-		"clock_text": "", "vignette": 0.0}
+		"clock_text": "", "vignette": 0.0, "eleccion": "", "destello": 0.0}
 	_subtitle = {}
 	_guion = script.duplicate(true)
+	_waiting = false
+	_espera = 0.0
+	_tiempo = 0.0
+	_choice_visible = false
+	var muerte: Variant = _muerte()
+	_clave = str(muerte.get("clave", "")) if muerte is Dictionary else ""
 	if str(script.get("id", "")) != "intoxicacion":
 		hide_residents.emit()
 		if _catalog.is_empty():
@@ -221,9 +292,67 @@ func iniciar(script: Dictionary) -> void:
 			_actor = built.node
 			_actor_spec = built
 			add_child(_actor)
+	var compatible := _clave in ATAQUES_KATANA08
+	if compatible and _resume_rescue():
+		_rescatar()
+		return
+	if compatible and not _katana_rechazada() and _tiene_katana():
+		var accion := float(script.get("accion", 0.0))
+		var fundido := float(script.get("fundido", 0.0))
+		_espera = accion + minf(1.05, (fundido - accion) * 0.35)
+		_waiting = true
 	save_requested.emit()
 	_movie = {"t": 0.0, "next": 0, "done": false, "events": _build_timeline(script)}
 	cinematic_started.emit(script)
+
+func _rescatar() -> void:
+	_waiting = false
+	_espera = 0.0
+	_choice_visible = false
+	_overlay["eleccion"] = ""
+	_overlay["clock_text"] = ""
+	_overlay["clock"] = 1.0
+	_overlay["vignette"] = 0.0
+	_overlay["destello"] = 0.0
+	_subtitle = {"speaker_id": "", "speaker": "", "text": "", "space": 0.0}
+	_guion = RESCATE08_GUION.duplicate(true)
+	voice_stop.emit()
+	music.emit("")
+	subtitle.emit(_subtitle)
+	cinematic_started.emit(_guion)
+	var regalos: Dictionary = {}
+	if state.get("regalos08") is Dictionary:
+		regalos = state.regalos08
+	else:
+		state["regalos08"] = regalos
+	regalos["rescate"] = {"dia": int(state.get("dia", 0)), "clave": _clave}
+	_commit_state()
+	save_requested.emit()
+	_movie = {"t": 0.0, "next": 0, "done": false, "events": _build_timeline(_guion)}
+	_movie_step(0.0)
+
+## Katana choice input. Returns true only when the key was consumed.
+func tecla(code: String) -> bool:
+	if not _choice_visible:
+		return false
+	if code == "K":
+		if apply("consumir_katana").get("result") == true:
+			_rescatar()
+			return true
+		return false
+	if code != "Enter" and code != "NumpadEnter":
+		return false
+	var muerte: Variant = _muerte()
+	if not (muerte is Dictionary):
+		return false
+	muerte["katanaRechazada"] = true
+	_waiting = false
+	_choice_visible = false
+	_overlay["eleccion"] = ""
+	overlay.emit(_overlay)
+	_commit_state()
+	save_requested.emit()
+	return true
 
 func _build_timeline(script: Dictionary) -> Array:
 	var events: Array = []
@@ -279,27 +408,58 @@ func _movie_step(dt: float) -> void:
 func _emit_line(line: Dictionary, space: float):
 	var speaker := str(line.get("id", ""))
 	var text := str(line.get("text", ""))
-	_subtitle = {"speaker_id": speaker, "speaker": str(_nombres.get(speaker, speaker)), "text": text,
+	_subtitle = {"speaker_id": speaker, "speaker": str(_nombres.get(speaker, "")), "text": text,
 		"space": space}
 	subtitle.emit(_subtitle)
-	voice.emit(speaker, text, space)
+	if speaker != "relato":
+		voice.emit(speaker, text, space)
 
-func _finish() -> void:
+func _limpiar_pelicula() -> void:
 	if _actor != null and is_instance_valid(_actor):
 		remove_child(_actor)
 		_actor.queue_free()
 	_actor = null
 	_actor_spec = {}
+	_waiting = false
+	_espera = 0.0
+	_choice_visible = false
 	_overlay["visible"] = false
+	_overlay["eleccion"] = ""
+	_overlay["destello"] = 0.0
 	overlay.emit(_overlay)
-	_movie = {}
-	_guion = {}
 	voice_stop.emit()
 	music.emit("")
+
+func _finish() -> void:
+	var rescue := str(_guion.get("id", "")) == "rescate08"
+	_limpiar_pelicula()
+	_movie = {}
+	_guion = {}
+	if rescue:
+		_terminar_rescate()
+		return
 	apply("terror_terminar")
 	save_requested.emit()
 	cinematic_finished.emit()
 	game_over.emit()
+
+func _terminar_rescate() -> void:
+	if _clave == "astolfo-ultimatum":
+		if apply("apto", {"id": "astolfo"}).get("result") == true:
+			apply("retirar", {"id": "astolfo", "motivo": "expulsado"})
+	var regalos: Variant = state.get("regalos08")
+	if regalos is Dictionary:
+		regalos["rescate"] = null
+	state["final"] = null
+	state["finPersecucion"] = false
+	var terror: Variant = state.get("terror07")
+	if terror is Dictionary:
+		terror["muerte"] = null
+	_commit_state()
+	save_requested.emit()
+	notice.emit(PERDIDA_KATANA08)
+	cinematic_finished.emit()
+	rescue_finished.emit()
 
 # ---------------------------------------------------------------------------------------------
 # Cinematic camera direction (terrorVista07.dirigir).
@@ -324,6 +484,9 @@ func _roll(angle: float) -> void:
 		camera.rotate_object_local(Vector3(0, 0, 1), angle)
 
 func _direct(t: float) -> void:
+	if str(_guion.get("id", "")) == "rescate08":
+		_direct_rescate(t)
+		return
 	var astolfo: bool = str(_guion.get("id", "")) == "astolfo"
 	var pablo: bool = str(_guion.get("id", "")) == "pablo"
 	var switchboy: bool = str(_guion.get("id", "")) == "switchboy"
@@ -396,6 +559,27 @@ func _direct(t: float) -> void:
 	_overlay["black"] = maxf(maxf(fin, clampf(oscuro, 0.0, 1.0)), 1.0 - _curva(t / 0.75))
 	_overlay["subtitle_box"] = 1.0 - fin
 	_overlay["clock"] = 1.0 - fin
+	_overlay["destello"] = 0.0
+	_overlay["eleccion"] = ELECCION_KATANA08 if _choice_visible else ""
+	overlay.emit(_overlay)
+
+## Katana rescue direction (terrorVista07.dirigirRescate08).
+func _direct_rescate(t: float) -> void:
+	var llegada: float = _curva(t / 0.75)
+	var retirada: float = _curva((t - 0.97) / 1.95)
+	var z: float = 0.55 + 1.15 * llegada - 3.8 * retirada
+	if _actor != null:
+		_actor.position = Vector3(0.13 + 1.82 * retirada, 0.885, z)
+		_actor.rotation = Vector3(0.0, retirada * 2.7, 0.0)
+	_set_camera(Vector3(0.0, 1.59, 2.72))
+	_look_at(Vector3(0.13 + retirada * 0.46, 1.24, z))
+	var fuerza: float = 0.15 if reduced_motion else 0.79
+	_overlay["destello"] = fuerza * _curva((t - 0.56) / 0.17) * (1.0 - _curva((t - 0.75) / 0.48))
+	_overlay["black"] = maxf(maxf(0.12, 0.79 * (1.0 - _curva(t / 0.5))), _curva((t - 3.1) / 0.8))
+	_overlay["subtitle_box"] = 1.0 - _curva((t - 3.64) / 0.26)
+	_overlay["clock"] = 1.0
+	_overlay["vignette"] = 0.0
+	_overlay["eleccion"] = ELECCION_KATANA08 if _choice_visible else ""
 	overlay.emit(_overlay)
 
 # ---------------------------------------------------------------------------------------------

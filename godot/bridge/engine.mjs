@@ -20,6 +20,8 @@ import { renovationView, commitRenovation, tickRenovation, renovationId } from '
 import { anomalyOperations } from './anomalies.mjs';
 import { pursuitOperations } from './pursuit.mjs';
 import { theme as audioTheme } from './audio.mjs';
+import { v08Operations } from './v08.mjs';
+import { packCafe08 } from '../../src/cafe08.mjs';
 
 let state = partida();
 let investigation = investigationHost(state);
@@ -173,7 +175,11 @@ function inventory() {
 
 function phone() {
   const status = state.estadoHerramientasObra07();
+  const cafe = state.cafe08;
   return { money: state.dinero, cans: state.latas.length, ammo: state.municion,
+    cafe: { count: (state.capuchinos ?? []).length, units: packCafe08.unidades, price: packCafe08.precio,
+      financed: !!cafe?.financiada, pending: !!cafe?.pedido,
+      can_order: !!cafe?.financiada && !cafe?.pedido && state.dinero >= packCafe08.precio },
     beer: { count: 6, price: 2, pending: !!state.pedido, can_order: !state.pedido && state.dinero >= 2 },
     ammunition: { count: reglas061.pack, price: reglas061.precio,
       pending: !!state.pedidoMunicion, can_order: !state.pedidoMunicion && state.dinero >= reglas061.precio },
@@ -218,7 +224,11 @@ const operations = new Map([
   ['dialogue_listen', [{}, () => dialogueStep(() => dialogue.listen())]],
   ['dialogue_portrait_photo', [{ id: text, imagen: value => value === '' || validInvestigationImage(value) },
     args => { portraitPhoto = { id: args.id, imagen: args.imagen }; return null; }]],
-  ['voice', [{ id: id => text(id) && id.length <= 64, text: line => text(line) && line.length <= 6000 }, args => voice(args.id, args.text)]],
+  ['voice', [
+    { id: id => text(id) && id.length <= 64, text: line => text(line) && line.length <= 6000 },
+    args => voice(args.id, args.text, args.vozId),
+    { vozId: value => value === undefined || (typeof value === 'string' && value.length <= 64) },
+  ]],
   ['investigation_status', [{}, () => investigation.status()]],
   ['investigation_capture', [
     { tipo: validInvestigationType, id: validInvestigationId, clara: bool },
@@ -256,6 +266,7 @@ const operations = new Map([
 for (const [name, entry] of anomalyOperations(() => state)) operations.set(name, entry);
 for (const [name, fields, run, optional] of pursuitOperations(() => state)) operations.set(name, [fields, run, optional]);
 operations.set('audio_theme', [{ id: id => typeof id === 'string' && id.length <= 64 }, args => audioTheme(args.id)]);
+for (const [name, fields, run, optional] of v08Operations(() => state)) operations.set(name, [fields, run, optional]);
 
 const reply = (ok, result) => ({ ok, state, result });
 const fail = (code, message) => reply(false, { code, message });

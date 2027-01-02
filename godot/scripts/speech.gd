@@ -47,7 +47,12 @@ class Decoder extends RefCounted:
 				break
 			if job.is_empty():
 				continue
-			var reply := session.apply("voice", {"id":job.id, "text":job.text})
+			var args := {"id": job.id, "text": job.text}
+			# Optional stable line key (src/charla.js voice line vozId); omitted when empty so the
+			# original two-field voice op shape keeps working.
+			if str(job.get("vozId", "")) != "":
+				args["vozId"] = str(job.vozId)
+			var reply := session.apply("voice", args)
 			if reply.get("ok") != true or not reply.get("result") is Dictionary:
 				continue
 			lock.lock()
@@ -73,10 +78,12 @@ func _ready() -> void:
 	_player = AudioStreamPlayer.new()
 	add_child(_player)
 
-func request(id: String, text: String) -> void:
+## request(id, text, voz_id). voz_id is the original 0.8 stable line key (src/charla.js vozId,
+## e.g. "VGPUERTA01.01"); empty keeps the 0.7 id|text lookup.
+func request(id: String, text: String, voz_id: String = "") -> void:
 	silence()
 	if not id.is_empty() and not text.is_empty():
-		_decoder.enqueue({"id":id, "text":text, "serial":_serial})
+		_decoder.enqueue({"id":id, "text":text, "vozId":voz_id, "serial":_serial})
 
 func silence() -> void:
 	_serial += 1
