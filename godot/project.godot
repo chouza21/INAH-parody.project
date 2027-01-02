@@ -1,0 +1,29 @@
+; Engine configuration file.
+config_version=5
+
+[application]
+config/name="La Casa"
+run/main_scene="res://main.tscn"
+config/custom_user_dir_name="La Casa - Godot Port"
+config/use_custom_user_dir=true
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.04, 0.04, 0.045, 1)
+
+[input]
+move_left={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":65)]}
+move_right={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":68)]}
+move_forward={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":87)]}
+move_back={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":83)]}
+move_fast={"deadzone": 0.5, "events": [Object(InputEventKey,"keycode":4194325)]}
+interact={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":69)]}
+wait_night={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":78)]}
+open_inventory={"deadzone": 0.5, "events": [Object(InputEventKey,"physical_keycode":73)]}

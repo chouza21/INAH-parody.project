@@ -1,0 +1,89 @@
+{
+  "format": 1,
+  "images": {
+    "cuadro_normal": {
+      "file": "cuadro_normal.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 400669,
+      "sha256": "f8160628c0917ee43c49b2259b25b816e705c15d7ba2a689ffde54121f57b8f2"
+    },
+    "cuadro_dos": {
+      "file": "cuadro_dos.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 21392,
+      "sha256": "5ce538ea5cfabc3eae9cc8e40cb5e3d9d6cc7a5ac55497e9f2dd339cbebedc2b"
+    },
+    "cuadro_una": {
+      "file": "cuadro_una.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 18739,
+      "sha256": "e76bff938041b95d331580613a0a611da9e20c844257defc38f4cc39c53e4c97"
+    },
+    "cuadro_ninguna": {
+      "file": "cuadro_ninguna.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 16057,
+      "sha256": "a3cdccdae2a1fb9f05e9a100a25b4ecacaacec215bb9125f7c8ee5bb0a95ec4a"
+    },
+    "cuadro_cuatro": {
+      "file": "cuadro_cuatro.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 19853,
+      "sha256": "6fd6a29560d26dc4dd73516a7b69839fb5500958eddf960266c7143dc687c489"
+    },
+    "cuadro_vigila": {
+      "file": "cuadro_vigila.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 20589,
+      "sha256": "f1955a388d31a66adb5b540c2d8b33e51887f20f4b659d31e1e9da50939c1f29"
+    },
+    "foto_ap05": {
+      "file": "foto_ap05.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 399932,
+      "sha256": "f6a9137b6fac0f1873affe26815bbf32337b1ec3c8e5d6583951313320703608"
+    },
+    "espectro": {
+      "file": "espectro.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 67122,
+      "sha256": "413fb8811a2e7db211f9940dd65e9d09c0ad75d28cfb58d3ed99b026764a12f7"
+    },
+    "vigia": {
+      "file": "vigia.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 57723,
+      "sha256": "8bdd5b0a7b19481bb045ebcf9d85d6c911e4e7cf703df35d6774f4d3d528061d"
+    },
+    "plano": {
+      "file": "plano.png",
+      "width": 680,
+      "height": 460,
+      "bytes": 19278,
+      "sha256": "53bd9a5963d104f3814d222b7de1e7157564a69b06d4f1ca59387cb12e6858ab"
+    },
+    "tv_estatica": {
+      "file": "tv_estatica.png",
+      "width": 320,
+      "height": 240,
+      "bytes": 11578,
+      "sha256": "2346332a3b25558d73886ef9a55d095b4f942bdcb2163edc9cf058a7c778f0ab"
+    },
+    "tv_casa": {
+      "file": "tv_casa.png",
+      "width": 320,
+      "height": 240,
+      "bytes": 20405,
+      "sha256": "d4a7d84e5694dcae192dac0a6efccfde8b2e52c5d0ce29ce804ce812f63aa286"
+    }
+  }
+}
