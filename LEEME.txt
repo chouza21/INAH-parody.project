@@ -1,10 +1,11 @@
-LA CASA    /    0.7 — ALGO SE MUEVE EN LA OSCURIDAD
+LA CASA    /    0.8 — CONVIVENCIA, AMISTADES Y ABSOLUTO CAOS
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
 Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualquier momento. Ahora, cada noche, alguien cruza el bosque para llegar hasta mi puerta.
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: iniciar una interacción. Esc: pausa.
+A partir de la 0.8 la nevera empieza con dos capuchinos. Switchboy puede pedir permiso para tomarlos, o financiar un pack de tres por $5 desde el teléfono cuando lo indique. Demasiada cafeína provoca estados cómicos de vibración y desorden; el estado máximo dura tres días y se calma con el tiempo.
 A partir de la noche 5 hay una tirada del 25 % por noche si hay algún impostor apto. Oír pasos no confirma un ataque. Durante un encuentro puedes esquivarlo, volver al dormitorio o buscar el revólver debajo de la cama grande con E. Pulsa R para cargar (6 a 12 segundos); si caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el personaje si tienes oportunidad. Empiezas con dos balas; puedes pedir otras dos por $12 en el teléfono.
 N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N.
 E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo.
@@ -25,6 +26,7 @@ Empiezas con $20. Apunta al teléfono junto a la puerta y pulsa E. Un paquete cu
 Pulsa I para consultar los objetos. Termina la primera conversación con Pablo para recibir su carta. Si aceptas el regreso de Juan, escucha el relato completo para recibir el colmillo. Enseña la carta a Switchboy y el colmillo a Pablo. Puedes conservarlos y decidir más adelante.
 
 Esc abre los ajustes de voces y música. Pablo tiene un tercer grupo de diálogo: «Dime algo importante». Tras conseguir la cámara, F toma fotos fuera de conversaciones. La opción de la mirilla permite fotografiar a visitantes con Enter. Consulta las evidencias desde el inventario; hacen falta tres fenómenos distintos.
+Las conversaciones del día crean amistades y enemistades. Maxim puede aceptar la habitación libre si está disponible; Pablo y Maxim pueden jugar al ajedrez; Isma y Maxim tienen su propia rivalidad por «Frolop». Con amistad máxima, Switchboy, Maxim y Pablo pueden entregar sus cascos, katana y restos arqueológicos. La katana se consume al salvar una vez de una muerte física compatible. Viego aparece por primera vez a partir de la noche 5 y vuelve dos noches después; sus retratos de Isolde pueden alterar el salón.
 
 Para cumplir un encargo de Isma, acéptalo, acércate al mueble y pulsa E; confirma el cambio con Enter y luego infórmale. Tras los seis encargos, el teléfono vende herramientas de construcción por $35. Llegan al día siguiente. Al entregarlas a Isma empiezan los preparativos de la ampliación; la segunda planta aún no es accesible.
 

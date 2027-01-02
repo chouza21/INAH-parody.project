@@ -14,6 +14,7 @@ const v = window.locuciones;
 const faltan = new Set();
 const isma = new Set(Object.keys(v).filter((k) => k.startsWith("isma|")));
 await import('./local-media/voz06.js');
+await import('./local-media/voz08.js');
 function check({ id, text }) {
   if (text === "..." || text === "…") return; // Pausa sin locución.
   const k = id + "|" + text;

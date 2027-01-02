@@ -10,6 +10,7 @@ import {
 import { duelo } from "./duelo.js";
 import { escenas, extras, textos } from "./extra.js";
 import { sociales as pistas } from "./sociales.js";
+import { antecedentesSocial08, candidatosSocial08, participanteSocial08, prioridadSocial08, resolverSocial08, tonoDuelo08 } from "./social08.mjs";
 const sociales = {
   ...escenas,
   GP15: pistas.GP13,
@@ -354,6 +355,7 @@ function candidatas(s) {
   const v = s.seis;
   return [
     ...[gagTV(s)].filter(Boolean),
+    ...candidatosSocial08(s),
     ...compatibles(s),
     ...grupos.filter(({ k, participantes }) => {
       if (!participantes.every((id) => s.apto(id))) return false;
@@ -375,13 +377,15 @@ function candidatas(s) {
         return false;
       return true;
     }),
-  ].filter((r) => !s.vistos[r.k]);
+  ].filter((r) => !s.vistos[r.k] && participanteSocial08(s,r));
 }
 export function generarSocial(s, rng = Math.random) {
   const v = s.seis;
+  antecedentesSocial08(s);
   const pool = candidatas(s);
+  const porClave = new Map(pool.map(r=>[r.k,r]));
   const agenda = v.agenda.filter(
-    (r) => r.dia === s.dia && pool.some((x) => x.k === r.k),
+    (r) => r.dia === s.dia && porClave.has(r.k),
   );
   const add = (r) => {
     if (r && !agenda.some((i) => i.k === r.k))
@@ -399,17 +403,29 @@ export function generarSocial(s, rng = Math.random) {
     ...v.cubiertos,
     ...agenda.flatMap((r) => r.participantes),
   ]);
+  const prioridad = k => prioridadSocial08(k,porClave.get(k));
+  if (v.cubiertos.length === 0 && !agenda.some(r=>prioridad(r.k)>0 && prioridad(r.k)<7)) {
+    const importante=pool.filter(r=>prioridad(r.k)>0 && prioridad(r.k)<7).sort((a,b)=>prioridad(b.k)-prioridad(a.k))[0];
+    if (importante) {
+      add(importante);
+      importante.participantes.forEach(id=>cubiertos.add(id));
+    }
+  }
+  for (const r of pool.filter(r=>prioridad(r.k)>0).sort((a,b)=>prioridad(b.k)-prioridad(a.k))) {
+    if (r.participantes.every(id=>cubiertos.has(id))) continue;
+    add(r);
+    r.participantes.forEach(id=>cubiertos.add(id));
+  }
   for (const id of s.casa) {
     if (cubiertos.has(id)) continue;
     const a = pool.filter((r) => r.participantes.includes(id));
     if (!a.length) continue;
-    const recientes = a.filter((r) => grupos.some((g) => g.k === r.k));
+    const recientes = a.filter((r) => r.k.startsWith('social08:') || /^VG/.test(r.k) || grupos.some((g) => g.k === r.k));
     const elecciones = recientes.length && rng() < 0.66 ? recientes : a;
-    const r = elecciones[Math.floor(rng() * elecciones.length)];
+    const r = elecciones[Math.min(elecciones.length-1,Math.floor(rng() * elecciones.length))];
     add(r);
     r.participantes.forEach((i) => cubiertos.add(i));
   }
-  const prioridad = k => k === "18.1" ? 2 : k.startsWith("gagTV062:") ? 1 : 0;
   agenda.sort((a, b) => prioridad(b.k) - prioridad(a.k));
   v.agenda = agenda;
   s.diaSocial = s.dia;
@@ -427,7 +443,11 @@ export function espontanea(s) {
 export function completarSocial(s, k) {
   let v = s.seis;
   const r = v.agenda.find((r) => r.k === k);
-  if (!r) return;
+  if (!r) {
+    if (k === 'torcido' || k === 'cafe08:historia') resolverSocial08(s,k);
+    return;
+  }
+  resolverSocial08(s,k);
   if (k === "18.1") v.frolop = s.dia;
   if (k.startsWith("gagTV062:")) {
     const n=s.novedades062, quien=r.participantes[0];
@@ -549,5 +569,7 @@ export function reaccion(s, id) {
       id: "relato",
       text: `${s.dia === muerte.dia + 1 ? "Anoche elegiste" : "Elegiste"} eliminar a ${personas[muerte.id].nombre}.`,
     });
+  const tono = tonoDuelo08(s,id,muerte.id);
+  if (tono) inicio.push({id,text:tono,literal:true});
   return { evento, inicio };
 }

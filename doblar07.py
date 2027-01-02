@@ -17,8 +17,14 @@ p=argparse.ArgumentParser(description=__doc__)
 p.add_argument('manifest',type=Path); p.add_argument('voices',type=Path)
 p.add_argument('output',type=Path)
 p.add_argument('--cache',type=Path,default=Path.home()/'.cache/inah/voz07')
+p.add_argument('--voz',action='append',default=[],metavar='ID=VOICE',help='Asigna o sustituye una voz del registro para este lote')
 a=p.parse_args()
 voices=dict(re.findall(r'^([^:\r\n]+):\s*([a-zA-Z0-9]{20})\s*$',a.voices.read_text(encoding="utf-8-sig"),re.M)); voices['isma']=voices.get('isma', voices.get('ismael'))
+for asignacion in a.voz:
+    if '=' not in asignacion: sys.exit('--voz espera ID=VOICE')
+    speaker, voice = asignacion.split('=',1)
+    if not re.fullmatch(r'[a-zA-Z0-9]{20}', voice): sys.exit('ID de voz no válido: '+speaker)
+    voices[speaker]=voice
 # Voz estándar del protagonista empleada en la 0.6.1/0.6.2.
 voices['protagonista']='pNInz6obpgDQGcFmaJgB'
 sin_asignar={'astolfo','Voz desconocida','vigia','plano'}
@@ -26,7 +32,7 @@ lineas=json.loads(a.manifest.read_text(encoding='utf-8-sig'))
 pendientes={x['id'] for x in lineas if x.get('text','').strip()}-sin_asignar
 faltan=pendientes-{k for k,v in voices.items() if v}
 if faltan: sys.exit('Faltan voces asignadas en el registro: '+', '.join(sorted(faltan)))
-rows=list(dict.fromkeys((x['id'],x['text']) for x in lineas if x['id'] in pendientes and x.get('text','').strip()))
+rows=list(dict.fromkeys((x.get('clave') or f"{x['id']}|{x['text']}", x['id'], x['text']) for x in lineas if x['id'] in pendientes and x.get('text','').strip()))
 key=dotenv_values(Path.home()/'.hermes/.env').get('ELEVENLABS_API_KEY')
 if not key: sys.exit('Falta ELEVENLABS_API_KEY en el entorno privado de Hermes')
 a.cache.mkdir(parents=True,exist_ok=True)
@@ -34,7 +40,7 @@ stop=Event()
 model='eleven_multilingual_v2'
 
 def gen(k):
-    speaker,text=k; voice=voices[speaker]
+    clave,speaker,text=k; voice=voices[speaker]
     h=hashlib.sha256(f'{voice}|{model}|es|{text}'.encode()).hexdigest()
     clip=a.cache/(h+'.ogg')
     if clip.is_file():
@@ -62,8 +68,9 @@ def gen(k):
 
 with ThreadPoolExecutor(max_workers=2) as pool:
     generated={}
-    for i,((speaker,text),blob) in enumerate(zip(rows,pool.map(gen,rows)),1):
-        if blob: generated[f'{speaker}|{text}']=base64.b64encode(blob).decode()
+    for i,(fila,blob) in enumerate(zip(rows,pool.map(gen,rows)),1):
+        clave,speaker,text=fila
+        if blob: generated[clave]=base64.b64encode(blob).decode()
         if i%20==0: print('Voicing:',i,'/',len(rows),flush=True)
 print('Clips confirmados:',len(generated),'de',len(rows))
 if len(generated)!=len(rows): sys.exit(2)

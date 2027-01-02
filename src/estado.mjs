@@ -9,13 +9,21 @@ import {
 import { economia } from "./economia.js";
 import { guardarPersecucion } from "./persecucion061.mjs";
 import { dia062, extra062 } from "./historia062.js";
-import { extra063, reparto063, registrarCerveza063 } from "./capitulo063.mjs";
+import { extra063, reparto08, registrarCerveza063 } from "./capitulo063.mjs";
 import { generarSocial } from "./relatos.js";
 import { datosSocial07 } from "./social07.mjs";
 import { extensionAnomalias07, esVisitanteAnomalia07 } from "./anomalias07.mjs";
 import { extensionTerror07 } from "./terror07.mjs";
 import { extensionInvestigacion07 } from "./investigacion07.mjs";
 import { extensionObra07 } from "./obra07.mjs";
+import { extensionRelaciones08 } from "./relaciones08.mjs";
+import { extensionCafe08 } from "./cafe08.mjs";
+import { extensionPrecios08 } from "./precios08.mjs";
+import { extensionSilla08 } from "./silla08.mjs";
+import { extensionViego08, visitasViego08, poseViego08, amanecerViego08 } from "./viego08.mjs";
+import { extensionMaxim08, posturaMaxim08 } from "./maxim08.mjs";
+import { extensionRegalos08 } from "./regalos08.mjs";
+import { extensionArqueologo08, esArqueologo08 } from "./arqueologo08.mjs";
 export const reglas = {
   max: 100,
   coste: 35,
@@ -38,6 +46,7 @@ const naturaleza = {
   astolfo: "impostor",
   monoco: "desconocido",
   gojo: "especial",
+  viego: "humano",
 };
 function calendario(s, rng) {
   let lista = [];
@@ -74,7 +83,7 @@ export function partida(raw, rng = Math.random) {
   const ids = Array.from({ length: reglas.reserva }, (_, i) => i);
   const perfil = { ...naturaleza };
   const variables = [...nuevos, "isma"];
-  const extra = s?.naturaleza ? [] : reparto063(variables, rng);
+  const extra = s?.naturaleza ? [] : reparto08(variables, rng);
   for (const id of variables) {
     const previo = s?.naturaleza?.[id];
     perfil[id] = ["humano", "impostor"].includes(previo)
@@ -95,6 +104,14 @@ export function partida(raw, rng = Math.random) {
     ...extensionAnomalias07(s),
     ...extensionInvestigacion07(s),
     ...extensionObra07(s),
+    ...extensionRelaciones08(s),
+    ...extensionCafe08(s),
+    ...extensionPrecios08(s),
+    ...extensionSilla08(s),
+    ...extensionViego08(s),
+    ...extensionMaxim08(s),
+    ...extensionRegalos08(s),
+    ...extensionArqueologo08(s),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
@@ -192,7 +209,8 @@ export function partida(raw, rng = Math.random) {
           pablo: "pasillo",
           switchboy: "tumbado",
         }[id];
-      const nueva = pose06(this, id);
+      const nueva = this.posturaSilla08(id) ?? (id === 'maxim' ? posturaMaxim08(this) : undefined) ??
+        pose06(this, id) ?? this.posturaCafe08(id) ?? poseViego08(this,id);
       if (nueva) return nueva;
       switch (id) {
         case "maxim":
@@ -250,13 +268,14 @@ export function partida(raw, rng = Math.random) {
     },
     anochecer(rng = Math.random) {
       if (this.noche) return;
+      this.atardecerCafe08(rng);
       this.noche = true;
       this.tiempo = 0;
       const lista=calendario(this, rng);
       // Reponer primeras visitas aplazadas por un desmayo, sin duplicarlas.
       const aplazadas=this.capitulo063.visitasAplazadas.filter(id =>
         !this.casa.includes(id) && !['muerto','expulsado','rechazado'].includes(this.estados[id]));
-      this.pendientes = [...new Set([...aplazadas, ...noche06(this, lista, rng)])];
+      this.pendientes = visitasViego08(this,[...new Set([...aplazadas, ...noche06(this, lista, rng)])],rng);
       this.capitulo063.visitasAplazadas=[];
       this.siguiente = reglas.espera;
       this.atendida = !this.pendientes.length;
@@ -286,11 +305,14 @@ export function partida(raw, rng = Math.random) {
           reglas.umbral,
           this.energia - (dt * (reglas.max - reglas.umbral)) / reglas.cansancio,
         );
+      this.ofrecerArqueologo08();
     },
     resolver(si) {
       let id = this.visita;
       if (!id || this.bloqueada() || this.decisiva()) return false;
       if (esVisitanteAnomalia07(id)) return this.resolverVisitante07();
+      if (id === 'viego') return this.resolverViego08();
+      if (esArqueologo08(id)) return this.resolverArqueologo08(si);
       if (id === "gojo" || id === "monoco" || temporal(id)) {
         if (temporal(id)) this.seis.hechos[id] = true;
         this.estados[id] = "ausente";
@@ -342,7 +364,7 @@ export function partida(raw, rng = Math.random) {
       c.suelo = this.dia + 1;
       if (this.dia===3 && !this.vistos.boletin) c.boletinAplazado=true;
       const pendientes=this.noche?[this.visita,...this.pendientes]:[...c.visitasAplazadas,...calendario(this,rng)];
-      c.visitasAplazadas=[...new Set(pendientes.filter(id => id && !temporal(id) && !esVisitanteAnomalia07(id) && id!=='monoco'))];
+      c.visitasAplazadas=[...new Set(pendientes.filter(id => id && !temporal(id) && !esVisitanteAnomalia07(id) && !esArqueologo08(id) && id!=='monoco'))];
       if (this.visita && this.estados[this.visita] === 'visitante') {
         this.estados[this.visita] = 'no descubierto';
         this.presentados = this.presentados.filter(id => id !== this.visita);
@@ -360,6 +382,7 @@ export function partida(raw, rng = Math.random) {
       this.atendida = false;
       this.dia++;
       this.recibir();
+      this.recibirCafe08();
       this.recibirHerramientasObra07();
       for (const id of this.casa)
         if (
@@ -382,6 +405,7 @@ export function partida(raw, rng = Math.random) {
       this.actualizar();
       this.generarPremios(rng);
       this.amanecerInvestigacion07();
+      amanecerViego08(this);
       amanecer(this, rng);
       dia062(this);
       generarSocial(this, rng);
@@ -434,10 +458,17 @@ export function partida(raw, rng = Math.random) {
   game.rutinas();
   game.actualizar();
   game.amanecerInvestigacion07();
+  amanecerViego08(game);
   amanecer(game, rng);
   dia062(game);
   if (!game.noche) generarSocial(game, rng);
-  if (game.noche) game.anochecerAnomalias07();
+  if (game.noche) {
+    if (game.viego08.regreso && !game.viego08.entrada && game.dia >= game.viego08.regreso && game.visita !== 'viego') {
+      game.pendientes=visitasViego08(game,game.pendientes,rng);
+      if (game.pendientes.length) game.atendida=false;
+    }
+    game.anochecerAnomalias07();
+  }
   else game.amanecerAnomalias07();
   return game;
 }

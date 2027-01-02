@@ -1,6 +1,7 @@
 import * as T from "three";
 import {
   box,
+  actions,
   cyl,
   solid,
   tag,
@@ -65,15 +66,6 @@ export function fridge(state, save, sfx, notice) {
     ).rotation.z = x;
   for (let i = 0; i < 4; i++) {
     bottle(2.84 + i * 0.174, 0.605, 1.48, i % 2 ? green : red);
-    box(
-      2.816 + i * 0.19,
-      1.504,
-      1.48,
-      0.168,
-      0.218,
-      0.26,
-      i % 2 ? cream : green,
-    );
     cyl(2.84 + i * 0.18, 0.24, 1.5, 0.085, 0.24, cream);
   }
   const stock = new Map();
@@ -116,7 +108,49 @@ export function fridge(state, save, sfx, notice) {
     parts.forEach((o) => o.removeFromParent());
     return slot;
   });
+  const repisaCafe = new T.Group();
+  repisaCafe.name = "capuchinos08";
+  scene.add(repisaCafe);
+  const cafes = new Map();
+  function taza(id) {
+    const grupo = new T.Group();
+    const beber = () => {
+      if (angle < 1.53 || !state.beberCafe08(id)) return;
+      sync();
+      save();
+      sfx("can");
+    };
+    cyl(0, .068, 0, .053, .131, "#c69b6b", .037, grupo);
+    cyl(0, .143, 0, .059, .019, cream, .056, grupo);
+    cyl(0, .096, 0, .055, .061, "#603e37", .046, grupo);
+    box(0,.098,.052,.045,.036,.004,"#f2dcab",null,0,grupo);
+    for (const pieza of grupo.children)
+      tag(pieza, () => angle > 1.53 ? "Beber capuchino" : "", beber);
+    repisaCafe.add(grupo);
+    return grupo;
+  }
+  function syncCafe() {
+    const ids = new Set(state.capuchinos ?? []);
+    for (const [id, grupo] of cafes) {
+      if (ids.has(id)) continue;
+      grupo.children.forEach(pieza => { actions.delete(pieza); pieza.geometry.dispose(); });
+      grupo.removeFromParent();
+      cafes.delete(id);
+    }
+    for (const id of ids) if (!cafes.has(id)) cafes.set(id,taza(id));
+    const columnas = Math.max(6, Math.ceil(Math.sqrt(ids.size*1.65)));
+    const filas = Math.max(3, Math.ceil(ids.size / columnas));
+    const pasoX = .76 / columnas, pasoZ = .43 / filas;
+    const escala = Math.min(1, pasoX/.126, pasoZ/.126);
+    let i = 0;
+    for (const grupo of cafes.values()) {
+      grupo.position.set(2.75 + pasoX * (i % columnas + .5), 1.394, 1.74 - pasoZ * (Math.floor(i / columnas) + .5));
+      grupo.scale.setScalar(escala);
+      i++;
+    }
+  }
   function sync() {
+    syncCafe();
     const ids = new Set(state.latas);
     for (const slot of slots) {
       if (slot.id === null || ids.has(slot.id)) continue;
@@ -139,6 +173,8 @@ export function fridge(state, save, sfx, notice) {
   return {
     hits,
     stock,
+    cafes,
+    toggle,
     sync,
     update(dt, x, z) {
       if (angle === goal) return;

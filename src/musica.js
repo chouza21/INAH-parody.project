@@ -1,4 +1,7 @@
 import { componer07, frecuencia07, temaOriginal07 } from "./sonido07.js";
+import { componerViego08, temaOriginalViego08 } from "./sonidoViego08.js";
+
+export const temaOriginal = key => temaOriginal07(key) || temaOriginalViego08(key);
 
 // Tempo, fundamental, color, bajo por compás y motivo en corcheas (- = silencio).
 const temas = {
@@ -19,6 +22,7 @@ const temas = {
   gojo: [73, 165, 0.36, [0, 1, -5, -1], "0 - 13 - - 7 8 - 15 - - 11 6 - 1 -"],
 };
 export function componer(key) {
+  if (temaOriginalViego08(key)) return componerViego08(key);
   if (temaOriginal07(key)) return componer07(key);
   if (!Object.hasOwn(temas, key)) return;
   const [tempo, root, h, bass, seq] = temas[key],
@@ -59,7 +63,7 @@ export function cambiar(audio, key) {
     src.stop(at);
     audio.loop = null;
   }
-  const original = temaOriginal07(key);
+  const original = temaOriginal(key);
   let buffer = audio.bancoMusica07?.get(key);
   if (!buffer) {
     const data = componer(key);
@@ -70,8 +74,9 @@ export function cambiar(audio, key) {
   }
   const src = c.createBufferSource(),
     g = c.createGain();
+  const romantico = key === "viegoRomantico";
   src.buffer = buffer;
-  src.loop = true;
+  src.loop = !romantico;
   if (!audio.musicGain) {
     audio.musicGain = c.createGain();
     audio.musicDuck = c.createGain();
@@ -80,7 +85,17 @@ export function cambiar(audio, key) {
   }
   src.connect(g).connect(audio.musicGain);
   g.gain.setValueAtTime(0, at);
-  g.gain.linearRampToValueAtTime(original ? 0.39 : 0.32, at + (key === "persecucion07" ? 0.12 : 0.45));
+  const nivel = temaOriginalViego08(key) ? (romantico ? 0.28 : 0.24) : original ? 0.39 : 0.32;
+  g.gain.linearRampToValueAtTime(nivel, at + (key === "persecucion07" || romantico ? 0.12 : 0.45));
+  src.onended = () => {
+    src.disconnect();
+    g.disconnect();
+    if (romantico && audio.loop?.src === src && audio.escena === key) {
+      audio.loop = null;
+      // Conservar la petición de la escena evita que el siguiente frame repita la señal.
+      cambiar(audio, "viego");
+    }
+  };
   src.start(at);
   audio.loop = { src, g };
 }

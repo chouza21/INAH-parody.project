@@ -3,6 +3,13 @@ import { opcionesIsmaObra07 } from "./obra07.mjs";
 import { planInvestigacionPablo07 } from "./investigacion07.mjs";
 import { reaccionesAnomalia07 } from "./visitantes07.mjs";
 import { opcionBano07 } from "./terror07.mjs";
+import { escenaViego08, opcionesViego08 } from './viego08.mjs';
+import { escenaArqueologo08 } from './arqueologo08.mjs';
+import { opcionesMaxim08 } from './maxim08.mjs';
+import { opcionesRegalos08 } from './regalos08.mjs';
+import { ampliarCafe08, planCafe08 } from './cafe08.mjs';
+import { opcionesSilla08 } from './silla08.mjs';
+import { planPrecios08 } from './precios08.mjs';
 import { escogerDespido07, gabriMarcha07, opcionesSocial07 } from "./social07.mjs";
 import { banco06 as b } from "./banco06.js";
 import { disponibles, nuevos, espontanea } from "./relatos.js";
@@ -371,7 +378,7 @@ function eventos(s, id, o) {
 export function plan06(s, id, fuera, p) {
   const v = s.seis;
   if (!p) {
-    if (fuera) return puerta06(s, id);
+    if (fuera) return escenaViego08(s,id) ?? escenaArqueologo08(s,id) ?? puerta06(s, id);
     if (id === "juan" && s.visita === "doble" && v.doble === "dentro")
       return puerta06(s, "doble");
     if (id === S && s.debeSalir())
@@ -384,7 +391,8 @@ export function plan06(s, id, fuera, p) {
           s.expedicion(id);
         }),
       ]);
-    return null;
+    if (id === 'viego') return {id,porche:false,inicio:[],musica:'viego',opciones:opcionesViego08(s,id)};
+    return planCafe08(s,id,fuera);
   }
   if (fuera) return p;
   const o = p.opciones.filter(
@@ -433,5 +441,6 @@ export function plan06(s, id, fuera, p) {
   o.push(...reaccionesAnomalia07(s,id));
   const bano = opcionBano07(s,id);
   if (bano) o.push(bano);
-  return planInvestigacionPablo07(s,id,fuera,{ ...p, opciones: o });
+  o.push(...opcionesSilla08(s,id,fuera),...opcionesMaxim08(s,id),...opcionesViego08(s,id),...opcionesRegalos08(s,id));
+  return planPrecios08(s,id,fuera,ampliarCafe08(s,id,fuera,planInvestigacionPablo07(s,id,fuera,{ ...p, opciones: o })));
 }

@@ -1,6 +1,10 @@
-# Audio · La Casa 0.7
+# Audio · La Casa 0.8
 
 La 0.7 usa un tema de persecución original y cuatro variantes de muerte sintetizadas por `src/sonido07.js`. Los efectos de pasos, puertas, crujidos, interferencias, golpes en cristales y respiración forman parte de la nueva ambientación; el encuentro no letal de Gabri no activa el tema hostil. La voz reduce temporalmente la música. Las pistas autorizadas de las versiones anteriores se conservan; no se consultó ni descargó música nueva de Drive para esta actualización.
+
+La 0.8 añade `local-media/voz08.js` con 919 clips de ElevenLabs: los 500 precios del catálogo de la Nintendo Switch (con la voz de Switchboy), los diálogos nuevos de cafeína, silla, amistades, Maxim, Pablo, regalos, investigación y la versión de crisis de Gabri. `src/sonidoViego08.js` añade su tema solemne y una señal romántica breve, ambas originales y reproducidas con el control de música independiente.
+
+La voz de Viego (Diego) se incorporó después con el identificador de ElevenLabs `aQwZYy0RdZAS8eGEmr9K` en `local-media/vozViego08.js`: 256 clips para las 256 líneas de Viego del banco, con sus identificadores estables `VG…` y los 256 clips decodificados con señal. Las líneas del protagonista y de otros personajes dentro de las escenas de Viego conservan sus voces anteriores; el arqueólogo sigue sin voz asignada.
 
 ## Doblaje 0.7
 

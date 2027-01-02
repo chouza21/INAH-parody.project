@@ -4,7 +4,11 @@ import { residentes, ready } from "./figuras.js";
 import { charla } from "./charla.js";
 import * as T from "three";
 import { cuadro06 } from "./cuadro06.js";
-import { scene, batch, actions, tag, block, mueblesMovibles } from "./taller.js";
+import { scene, batch, actions, tag, block, mueblesMovibles, solids } from "./taller.js";
+import { escenaSocial08 } from './escenaSocial08.js';
+import { switchVista08 } from './switchVista08.js';
+import { retratosSalon08 } from './decoracion.js';
+import { inspeccionViego08 } from './viego08.mjs';
 import { house } from "./arquitectura.js";
 import { living, bedrooms, kitchen, bath } from "./muebles.js";
 import { contacts, daylight } from "./luces.js";
@@ -137,6 +141,7 @@ for (let obj of bedrooms()) tag(obj,
 const models = residentes(
     state,
     (id) => {
+      if (switchVista.interactuar(id)) return;
       talk.visita(id);
       let m = models.models[id];
       cam.lookAt(
@@ -205,6 +210,15 @@ function invalidar() {
 }
 const casaNueva = casa062(state, player, tv, notice, sound, save, invalidar);
 const obra = obraVista07({ state, player, door, talk, models, renderer, sound, notice, save });
+const socialVista=escenaSocial08(state,models,cam);
+talk.social08(socialVista);
+const switchVista=switchVista08({state,scene,cam,models,chair:mueblesMovibles.silla,solids,talk,player,sound,door,save,invalidar,redibujar:()=>revision++});
+const isolde8=new T.TextureLoader().load(window.recortes.isolde08,()=>invalidar());
+isolde8.colorSpace=T.SRGBColorSpace;
+for (const cuadro of retratosSalon08) tag(cuadro,()=>state.viego08.retratos?'Examinar el retrato de Isolde':'',()=>{
+  if (!state.viego08.retratos) return;
+  talk.escena07('Salón / Retratos',inspeccionViego08,()=>state.inspeccionarRetratosViego08());
+});
 telefono(talk.telefono);
 const actualizarCuadro = cuadro06(state, save, notice);
 const paranormal = anomaliasVista07({
@@ -260,7 +274,7 @@ document.onmousemove = (e) => {
   if (active && !mode && !talk.abierta && !terror.bloquea()) player.look(e.movementX, e.movementY);
 };
 window.onkeydown = (e) => {
-  if (!active || terror.bloquea()) return;
+  if (!active || terror.tecla(e) || terror.bloquea()) return;
   if (e.code === "Escape") return document.exitPointerLock();
   if (e.repeat) return;
   if (talk.abierta) {
@@ -274,7 +288,7 @@ window.onkeydown = (e) => {
     }
     return;
   }
-  if (mode || state.final) return;
+  if (mode || state.final || switchVista.bloquea()) return;
   if (paranormal.tecla(e) || investigacion.tecla(e)) {
     revision++;
     return;
@@ -311,6 +325,7 @@ renderer.domElement.addEventListener("mousedown", e => {
 });
 function step(dt) {
   if (terror.tick(dt)) return;
+  if (switchVista.tick(dt,{reposicion:!mode&&!socialVista.activa&&!!models.models.switchboy?.root?.material.map,cinematica:!mode&&!state.visita&&!state.persecucion.activa&&!socialVista.activa})) return;
   if (state.final === "fin" && !talk.abierta) {
     if (mode !== "fin" && !terror.bloquea()) acabar();
     return;
@@ -500,7 +515,7 @@ function frame(t) {
               ? "monoco"
               : "noche"
             : "dia";
-  if (!terror.bloquea()) sound.tema?.(track);
+  if (!terror.bloquea()) sound.tema?.(talk.musica08 ?? track);
   renderer.domElement.classList.toggle("mareo063", state.mareado063() && mode !== "desmayo");
   if (active) {
     while (dt > 0) {
@@ -516,7 +531,7 @@ function frame(t) {
       Math.hypot(player.x - nevera.x - 3.13, player.z - nevera.z - 1.885) > 2.35 ||
       !!mode;
     if (!$("stock").hidden)
-      $("stock").textContent = `CERVEZAS   ${state.latas.length}`;
+      $("stock").textContent = `CAPUCHINOS ${state.capuchinos.length} · CERVEZAS ${state.latas.length}`;
     let text = bloqueado || mode || talk.abierta ? "" : aim()?.label();
     $("caption").style.top = text === "Ver las noticias" ? "79%" : "56%";
     $("caption").textContent = text ? "[E] " + text : "";
@@ -533,7 +548,7 @@ function frame(t) {
   if (last !== pose || (active && (acecho.actual() || acecho.cayendo || hedor))) {
     mirror.visible = player.x > 1 && player.z > -2.1 && player.z < 1.1;
     if (
-      talk.abierta &&
+      talk.abierta && !socialVista.activa &&
       $("talk").classList.contains("casa") &&
       innerWidth > 620
     )
@@ -548,7 +563,11 @@ function frame(t) {
     else if (cam.view?.enabled) cam.clearViewOffset();
     actualizarCuadro();
     investigacion.actualizar();
-    renderer.render(scene, cam);
+    for (const cuadro of retratosSalon08) {
+      const mapa=state.viego08.retratos?isolde8:cuadro.userData.original08;
+      if (mapa!==cuadro.material.map) { cuadro.material.map=mapa; cuadro.material.needsUpdate=true; }
+    }
+    renderer.render(scene, socialVista.camara);
     last = pose;
     frames++;
   }

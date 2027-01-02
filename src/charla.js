@@ -13,6 +13,8 @@ import { entradaIsma063, puyasIsma063, egoIsma063, rimaIsma } from "./capitulo06
 import { precioHerramientas07 } from "./obra07.mjs";
 import { retratoVisitante07 } from "./visitantes07.mjs";
 import { inventarioInvestigacion07 } from "./investigacionVista07.js";
+import { registrarCharla08 } from "./relaciones08.mjs";
+import { packCafe08 } from './cafe08.mjs';
 const $ = (id) => document.getElementById(id);
 export function charla(s, renderer, guardar, modelos, sound) {
   const mirilla = exterior();
@@ -29,7 +31,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
     titulo = "",
     tv = false,
     alTerminar = null,
-    fotoPuerta07 = null, llamada07 = null, galeria07 = null;
+    fotoPuerta07 = null, llamada07 = null, galeria07 = null, social08=null, musica08=null, tema08=null;
   const irse = ["Irse", cerrar];
   function nombreUI(id) {
     $("who").replaceChildren(personas[id]?.nombre ?? id);
@@ -41,6 +43,15 @@ export function charla(s, renderer, guardar, modelos, sound) {
     }
   }
   function retrato(key, replica = false) {
+    if (voz==='arqueologo') {
+      const c=document.createElement('canvas'); c.width=c.height=720;
+      const g=c.getContext('2d');
+      g.fillStyle='#192025'; g.fillRect(0,0,720,720);
+      g.fillStyle='#74624c'; g.fillRect(182,238,356,42); g.fillRect(256,126,207,129);
+      g.fillStyle='#352920'; g.fillRect(248,287,223,236); g.fillRect(151,496,415,225);
+      g.fillStyle='#c2a062'; g.fillRect(280,335,59,15); g.fillRect(382,335,59,15);
+      $("portrait").src=c.toDataURL(); return;
+    }
     const especial = retratoVisitante07(voz);
     if (especial) { $("portrait").src = especial; return; }
     if (voz === "gojo" && s.dia >= 6) key = "serio";
@@ -64,8 +75,13 @@ export function charla(s, renderer, guardar, modelos, sound) {
     else nombreUI(f.id);
     $("line").textContent = f.text;
     $("line").scrollTop = 0;
-    sound.speak(f.text, f.id === 'doble' ? 'juan' : f.id);
-    if (!tv && !fuera && f.id === voz) modelos.habla(voz, true, f.expresion);
+    sound.speak(f.text, f.id === 'doble' ? 'juan' : f.id, f.vozId);
+    if (f.musica) musica08=f.musica;
+    if (fuera && voz==='viego' && f.expresionId==='viego') retrato(f.expresion);
+    else if (!tv && !fuera) {
+      if (social08?.activa) social08.hablar(f.expresionId ?? f.id,f.expresion);
+      else if (f.id===voz || f.expresionId===voz) modelos.habla(voz,true,f.expresion);
+    }
     listar();
   }
   // La última frase también debe confirmarse. Un menú nunca comparte la
@@ -105,6 +121,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
     avanzar();
   }
   function cerrar() {
+    social08?.cerrar();
+    musica08=tema08=null;
     $("portrait").removeAttribute("src");
     modelos.salida();
     sound.stopVoice();
@@ -222,6 +240,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
     tv = false;
     voz = id;
     fuera = porche;
+    musica08=tema08=plan.musica ?? (id==='viego'?'viego':null);
     if (porche) retrato();
     else modelos.habla(id, true);
     montar(
@@ -230,7 +249,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
       personas[id].nombre,
       "",
     );
-    if (!porche && id === "switchboy" && s.objetos.switch !== "yo")
+    if (plan.precioOferta) $("channel").textContent += `   ·   Oferta $${plan.precioOferta}`;
+    else if (!plan.ocultarPrecioBase && !porche && id === "switchboy" && s.objetos.switch !== "yo")
       $("channel").textContent += `   ·   $${s.dinero} / $${s.precio}`;
     const saludoIsma = id === 'isma' && porche && !s.vistos.perfilIsma063;
     const inicio = saludoIsma ? [{id:'isma',text:entradaIsma063},...frases(id,plan.inicio)] : plan.inicio;
@@ -277,6 +297,9 @@ export function charla(s, renderer, guardar, modelos, sound) {
     if (fuera && !plan.exclusivo)
       retrato(k === "pena" ? "pena" : k === "precio" ? "venta" : undefined, true);
     const respuesta = answer();
+    const escena08 = frases(voz, respuesta);
+    const participantes = [...new Set(escena08.map(l=>l.id).filter(id=>s.apto(id)&&!['yo','protagonista','relato'].includes(id)))];
+    if (!fuera && participantes.length>1 && social08?.iniciar({k,participantes,lineas:escena08})) $("talk").className='casa social08';
     const rep = s.veces.puyas063 ?? 0;
     const replica = voz === 'isma' && pregunta && k !== 'bano07' && !k?.startsWith('obra07:') && (!meta.mas || respuesta?.length);
     const palabras = !replica ? respuesta : [
@@ -286,6 +309,11 @@ export function charla(s, renderer, guardar, modelos, sound) {
       ...(rep % 3 === 0 ? [{id:'isma',text:egoIsma063[(rep/3)%egoIsma063.length]}] : []),
     ];
     secuencia(palabras, () => {
+      social08?.cerrar();
+      if ($( "talk").className==='casa social08') $("talk").className='casa';
+      musica08=tema08;
+      if (voz==='viego' && !fuera) modelos.habla(voz,true);
+      if (!fuera && !plan.exclusivo) registrarCharla08(s,voz,k,meta,frases(voz,respuesta));
       if (replica) s.veces.puyas063 = rep + 1;
       if (!plan.exclusivo && k === "comprar" && s.comprar())
         $("channel").textContent = "Nintendo Switch recibida  ·  $" + s.dinero;
@@ -463,12 +491,19 @@ export function charla(s, renderer, guardar, modelos, sound) {
     voz = null;
     const herramientas = s.estadoHerramientasObra07();
     const disponible = herramientas === "disponibles";
+    const cafe = s.cafe08;
     montar(
       "tv",
       "TELÉFONO   /   TIENDA COMARCAL",
       "Reparto a domicilio",
       `Saldo: $${s.dinero}    ·    Nevera: ${s.latas.length} cervezas    ·    Munición: ${s.municion}\n\n6 cervezas · $2    /    2 balas · $12${disponible ? `\nHerramientas de construcción · $${precioHerramientas07}` : ""}\nEntrega al despertar.${s.pedido ? " Cerveza en camino." : ""}${s.pedidoMunicion ? " Munición en camino." : ""}${herramientas === 'pedido' ? " Herramientas en camino." : herramientas === 'recibidas' ? " Herramientas recibidas: llévaselas a Isma." : ""}`,
     );
+    if (cafe?.financiada) {
+      $("line").textContent+=`\nCapuchinos: ${s.capuchinos.length} · Pack de ${packCafe08.unidades} por $${packCafe08.precio}.${cafe.pedido?' Pedido en camino.':''}`;
+      if (!cafe.pedido && s.dinero>=packCafe08.precio) opciones.push(['Pedir 3 capuchinos por $5',()=>{
+        if(s.pedirCafe08()) guardar(); telefono();
+      }]);
+    }
     if (!s.pedido && s.dinero >= 2)
       opciones.push([
         "Pedir 6 cervezas por $2",
@@ -527,6 +562,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
     fotoPuerta07(fn) { fotoPuerta07=fn; },
     llamada07(fn) { llamada07=fn; },
     galeria07(fn) { galeria07=fn; },
+    social08(adaptador) { social08=adaptador; },
+    get musica08() { return musica08; },
     cerrar,
     escuchar() {
       const escena = espontanea(s);
@@ -534,8 +571,13 @@ export function charla(s, renderer, guardar, modelos, sound) {
       tv = false;
       fuera = false;
       voz = escena.participantes[0];
-      montar("casa", "En casa   /   Conversación cercana", "", "");
+      const puesta=social08?.iniciar(escena);
+      musica08=tema08=escena.musica ?? null;
+      montar(puesta?'casa social08':'casa', "En casa   /   Conversación cercana", "", "");
       secuencia(escena.lineas, () => {
+        social08?.cerrar();
+        if ($("talk").className==='casa social08') $("talk").className='casa';
+        musica08=tema08=null;
         completar(escena.k);
         guardar();
         finalizar();

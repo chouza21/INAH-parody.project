@@ -12,10 +12,11 @@ import {
   decal,
   solid,
 } from "./taller.js";
+export const retratosSalon08=[];
 export function art(x, y, z, w, a = 0, family = false) {
   let h = w * 0.74;
   box(x, y, z, w, h, 0.055, dark, "madera").rotation.y = a;
-  return decal(
+  const m=decal(
     x + 0.032 * Math.sin(a),
     y,
     z + 0.032 * Math.cos(a),
@@ -66,6 +67,12 @@ export function art(x, y, z, w, a = 0, family = false) {
     },
     a,
   );
+  if (family) {
+    m.userData.retrato08 = true;
+    m.userData.original08=m.material.map;
+    retratosSalon08.push(m);
+  }
+  return m;
 }
 export function table(x, z, w, h, d) {
   solid(x, z, w, d);

@@ -7,7 +7,7 @@ const misiones = [
   ['pablo','Pablo: entregar y estudiar el colmillo de Juan', s => (s.objetos.colmillo === 'pablo' && !!s.vistos.examen) || (s.objetos.colmillo === 'juan' && sin(s,'juan'))],
   ['switchboy','Switchboy: venta de la consola o regreso del ritual', s => s.objetos.switch === 'yo' || !!s.seis.ritual],
   ['gabri','Gabri: volver de la obra', s => !!s.seis.despido],
-  ['maxim','Maxim: descubrir el asunto del vino y hablar de Frolov', s => !!s.vino && !!s.seis.frolop],
+  ['maxim','Maxim: resolver la convivencia y hablar de Frolov', s => !!(s.vino || s.maxim08?.cuarto) && !!s.seis.frolop],
   ['astolfo','Gojo y Astolfo: resolver el ultimátum', s => !!s.decision],
   ['monoco','Monoco: cerrar el trato del dólar', s => !!s.seis.dolar && !s.seis.envio],
   ['yorick','Yorick: resolver la visita del enterrador', s => !!s.seis.yorick || ['rechazado','expulsado'].includes(s.estados.astolfo)],
@@ -20,6 +20,17 @@ export function reparto063(variables, rng) {
   const bolsa = [...variables];
   const tomar = () => bolsa.splice(Math.min(bolsa.length - 1, Math.floor(rng() * bolsa.length)),1)[0];
   return dos ? [tomar(),tomar()] : [tomar()];
+}
+// 0.8: la probabilidad individual de Switchboy no cambia el cupo total.
+export function reparto08(variables, rng) {
+  const cupo = rng() < 1 / 3 ? 2 : 1;
+  const bolsa = variables.filter(id => id !== 'switchboy');
+  const elegidos = rng() < .2 ? ['switchboy'] : [];
+  while (elegidos.length < cupo) {
+    const i = Math.min(bolsa.length - 1, Math.floor(rng() * bolsa.length));
+    elegidos.push(bolsa.splice(i, 1)[0]);
+  }
+  return elegidos;
 }
 export const gabriLlamada063 = 'Eh, jefe, espera un segundo.';
 export const gabriAtasco063 = 'No corras, que no te voy a hacer nada. Hace un rato atasqué el baño. No tires de la cadena, que lo vas a poner peor.';

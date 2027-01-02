@@ -23,7 +23,7 @@ try {
       },
     }),
   });
-  for (const name of ["sprites", "nuevos", "seis", "sprites07"]) {
+  for (const name of ["sprites", "nuevos", "seis", "sprites07", "sprites08"]) {
     const url = new URL(`local-media/${name}.js`, import.meta.url);
     if (existsSync(url)) await page.addScriptTag({ url: url.href });
   }
@@ -139,8 +139,8 @@ try {
             for (const alt of Object.keys(f.poses)) {
               if (
                 (pos === "calvo" &&
-                  ["sofa", "compartido", "centro"].includes(alt)) ||
-                (pos === "tercero" && ["sofa", "centro"].includes(alt))
+                  ["sofa", "compartido", "centro", "cafeSiesta", "cafeSiestaAstolfo"].includes(alt)) ||
+                (pos === "tercero" && ["sofa", "centro", "cafeSiesta", "cafeSiestaAstolfo"].includes(alt))
               )
                 continue;
               poses[other] = alt;

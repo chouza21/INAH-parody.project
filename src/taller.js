@@ -173,7 +173,7 @@ export function tag(obj, label, act) {
 export function batch() {
   let groups = new Map();
   for (let m of [...fixed.children]) {
-    if (!m.isMesh || actions.has(m) || decoracion07.foto===m || decoracion07.libros.includes(m) ||
+    if (!m.isMesh || actions.has(m) || decoracion07.foto===m || decoracion07.libros.includes(m) || m.userData.retrato08 ||
         decoracion07.reloj.includes(m) || decoracion07.ventanas.some(w=>w.cristal===m)) continue;
     let key = m.material;
     if (!groups.has(key)) groups.set(key, []);

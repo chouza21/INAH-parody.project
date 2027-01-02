@@ -1,5 +1,4 @@
-import { temaOriginal07 } from "./sonido07.js";
-import { cambiar } from "./musica.js";
+import { cambiar, temaOriginal } from "./musica.js";
 import { tile } from "./arquitectura.js";
 export class AudioCasa {
   constructor() {
@@ -60,7 +59,7 @@ export class AudioCasa {
     this.escena = key;
     this.pista?.pause();
     this.pista = null;
-    const local = key && !temaOriginal07(key) && window.temasCasa?.includes(key);
+    const local = key && !temaOriginal(key) && window.temasCasa?.includes(key);
     cambiar(this, local ? null : key);
     if (!local) return;
     this.pista = (key === "persecucion" && this.pistaAcecho) || new Audio(
@@ -141,7 +140,7 @@ export class AudioCasa {
     old?.node?.stop();
     if (old) this.aplicar();
   }
-  async speak(text, id) {
+  async speak(text, id, vozId) {
     this.stopVoice();
     const voces = window.locuciones ?? {};
     const propia = id + "|" + text;
@@ -154,8 +153,9 @@ export class AudioCasa {
       "jugador",
       "relato",
       "pablo",
+      "viego",
     ].includes(id);
-    const key = soloPropia || voces[propia] ? propia : text;
+    const key = vozId && voces[vozId] ? vozId : soloPropia || voces[propia] ? propia : text;
     const encoded = voces[key];
     if (!encoded || !this.ctx) return;
     let token = (this.speaking = { text, id, key });

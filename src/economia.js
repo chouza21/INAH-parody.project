@@ -10,7 +10,9 @@ const importes = {
   maxim: 4,
   astolfo: 2,
 };
+import { objetosRegalos08 } from './regalos08.mjs';
 export const objetos = {
+  ...objetosRegalos08,
   plano: ["▧", "Plano de la cabaña", "P · Examinar la segunda planta", null],
   carta: [
     "❧",
@@ -137,6 +139,7 @@ export function economia(s = {}) {
         return false;
       this.dinero -= this.precio;
       this.objetos.switch = "yo";
+      this.cambiarRelacion08?.('switchboy','yo',8,'compraSwitch08');
       return true;
     },
     muerte(id, causa, pos = this.postura(id)) {
@@ -159,7 +162,7 @@ export function economia(s = {}) {
     },
     actualizar() {
       if (
-        !this.vino &&
+        !this.vino && !this.maxim08?.cuarto &&
         this.apto("maxim") &&
         this.dia - this.llegada.maxim >= 4
       )

@@ -65,14 +65,19 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
     }
     if (q.casa.includes("gabri") && q.postura("gabri") === "bano")
       assert.notEqual(q.postura("gojo"), "aseo");
-    if (q.casa.includes("switchboy"))
-      assert.equal(
-        q.postura("switchboy"),
-        q.dia%6===0?"tumbado":q.dia%4===0?"aura":["sofa","compartido"].includes(q.postura("juan")) || q.postura("isma")==="tercero" || q.postura("maxim")==="calvo" ? "extremo" : "centro",
-      );
+    if (q.casa.includes("switchboy")) {
+      const switchboy = q.postura("switchboy");
+      if (["cafeSiesta", "cafeSiestaAstolfo"].includes(switchboy))
+        assert.equal(q.cafeina08(), "baja");
+      else
+        assert.equal(
+          switchboy,
+          q.dia%6===0?"tumbado":q.dia%4===0?"aura":["sofa","compartido"].includes(q.postura("juan")) || q.postura("isma")==="tercero" || q.postura("maxim")==="calvo" ? "extremo" : "centro",
+        );
+    }
   }
   assert.equal(new Set(order).size, 3);
-  assert.equal(q.casa.length, 6);
+  assert.equal(q.casa.length, 6 + (q.viego08.entrada ? 1 : 0));
   assert(!q.casa.includes("monoco"));
   assert(q.monocos >= 1);
 }

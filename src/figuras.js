@@ -1,5 +1,7 @@
 import { despensa, reparacion } from "./muebles.js";
 import * as T from "three";
+import { poses08, transformarPose08 } from './switchVista08.js';
+import { variantesRegalos08 } from './regalos08.mjs';
 import { scene, tag } from "./taller.js";
 import { transformarOcupanteObra07 } from "./obra07.mjs";
 import { personas } from "./dialogos.js";
@@ -337,6 +339,14 @@ export const fichas = {
   doble: { puerta: "juan", ancho: 915, poses: {} },
   monoco: { puerta: "monoco", ancho: 860, offset: 12, top: -34, poses: {} },
 };
+for (const [id,poses] of Object.entries(poses08)) Object.assign(fichas[id].poses,poses);
+fichas.maxim.poses.cuartoMaxim08={...fichas.maxim.poses.muro,base:[4.18,.03,-5.27],yaw:-1.45};
+const viegoPose=(map,base,yaw)=>({map,base,yaw,width:.66,cabeza:.35,expresiones:{viego2:'viego2',viego5:'viego5'}});
+fichas.viego={puerta:'viego1',ancho:650,top:0,poses:{
+  pasillo:viegoPose('viego4',[.15,.04,-5.27],-.45),
+  pasilloAlt:viegoPose('viego4B',[.15,.04,-5.27],-.45),
+  estanteria:viegoPose('viego3',[-5.0,.04,.47],1.3),
+}};
 // La mirilla comparte el retrato elegido en puerta() hasta cerrar la visita.
 let retratoActual;
 export function residentes(state, hablar, notice) {
@@ -392,11 +402,14 @@ export function residentes(state, hablar, notice) {
     };
   }
   const limites = new Map();
+  let socialPoses=null;
   function set(id, talking, expression, muerte) {
     let model = models[id],
       { root, head, ficha } = model,
-      pos = muerte?.pos ?? state.postura(id),
-      cfg = ficha.poses[pos];
+      social = !muerte && socialPoses?.[id],
+      pos = social?.pose ?? muerte?.pos ?? state.postura(id),
+      cfg = ficha.poses[pos] ?? ficha.poses[state.postura(id)] ?? Object.values(ficha.poses)[0];
+    if (!cfg || !root) return;
     const caido = muerte || state.estados[id] === "inconsciente";
     if (caido) talking = false;
     if (caido && id === "switchboy") {
@@ -418,6 +431,10 @@ export function residentes(state, hablar, notice) {
       };
     let key =
       cfg.expresiones?.[expression] ?? ((talking && cfg.habla) || cfg.map);
+    const variantes=variantesRegalos08(state);
+    if (id==='maxim' && variantes.maximSinKatana && textures.maximSinKatana08) key='maximSinKatana08';
+    if (id==='switchboy' && variantes.switchboySinCascos && !caido && textures.switchSinCascos08) key='switchSinCascos08';
+    if (!textures[key]) key=cfg.map;
     if (
       id === "juan" &&
       state.estados.juan === "herido" &&
@@ -425,7 +442,7 @@ export function residentes(state, hablar, notice) {
     )
       key += "Herido";
     let tex = textures[key],
-      w = cfg.width,
+      w = social?.width ?? cfg.width,
       crop = cfg.crop ?? 1,
       h = (w * tex.image.height * crop) / tex.image.width;
     Object.assign(model, {
@@ -443,7 +460,8 @@ export function residentes(state, hablar, notice) {
     root.material.color.set(
       muerte ? 0x746061 : caido ? 0x8797bc : state.noche ? 0xc2bbb7 : 0xfff9f0,
     );
-    const pose = transformarOcupanteObra07(state, id, pos, cfg.base, cfg.yaw);
+    const especial=transformarPose08(state,pos,cfg);
+    const pose = social || (especial !== cfg ? especial : transformarOcupanteObra07(state, id, pos, cfg.base, cfg.yaw));
     root.position.set(...pose.base);
 
     if (caido && id === "pablo") {
@@ -606,6 +624,7 @@ export function residentes(state, hablar, notice) {
   );
   return {
     models,
+    social08(poses) { socialPoses=poses; this.place(); },
     get bolsa() {
       return bolsas.get(state.bolsa?.id) ?? bolsa;
     },

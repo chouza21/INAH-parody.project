@@ -58,7 +58,7 @@ let d = pick(plan("doble", true), /entrar/);
 assert(d.inicio.length >= 7);
 for (let r of [/dónde/, /bosque/, /colmillo/]) pick(d, r);
 assert(!s.casa.includes("doble"));
-s = load({ ...base, descuento: 0 });
+s = load({ ...base, descuento: 0, cafe08: { financiada: true, diaToma: 10, tomas: 1, diaPeticion: 10 } });
 for (const id of casa) {
   let p = plan(id);
   assert(
