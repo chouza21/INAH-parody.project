@@ -19,10 +19,10 @@ const rng = (...valores) => () => {
   return valores.shift();
 };
 
-test('la jornada selecciona uno de los siete AP y persiste un fallo exacto al 50 %', async () => {
-  for (let i = 0; i < 7; i++) {
+test('la jornada selecciona uno de los seis AP y persiste un fallo exacto al 50 %', async () => {
+  for (let i = 0; i < 6; i++) {
     const s = await juego();
-    s.amanecerAnomalias07(rng(0.4999, (i + 0.1) / 7, ...(i === 0 ? [0.8] : [])));
+    s.amanecerAnomalias07(rng(0.4999, (i + 0.1) / 6, ...(i === 0 ? [0.8] : [])));
     assert.deepEqual(s.anomaliasActivas07().map(a => a.key), [`AP0${i + 1}`]);
     const copia = await juego(JSON.parse(JSON.stringify(s)));
     copia.amanecerAnomalias07(rng());
@@ -34,53 +34,53 @@ test('la jornada selecciona uno de los siete AP y persiste un fallo exacto al 50
   assert.deepEqual(s.anomaliasActivas07(), []);
   s.dia++;
   s.amanecerAnomalias07(rng(0, 0.99));
-  assert.equal(s.anomaliasActivas07()[0].key, 'AP07');
+  assert.equal(s.anomaliasActivas07()[0].key, 'AP06');
 });
 
-test('la ventana tiene 30 % separado de la jornada y del resto de la noche', async () => {
+test('las seis anomalías interiores mantienen su tirada del 50 %', async () => {
   for (let i = 0; i < 6; i++) {
     const s = await juego();
     s.amanecerAnomalias07(rng(0.9));
     s.noche = true;
-    s.anochecerAnomalias07(rng(0.2999, 0, (i + 0.1) / 6, ...([2,5].includes(i) ? [0.2] : [])));
-    assert.deepEqual(s.anomaliasActivas07().map(a => a.key), ['AN01', `AN0${i + 2}`]);
+    s.anochecerAnomalias07(rng(0, (i + 0.1) / 6, ...([2,5].includes(i) ? [0.2] : [])));
+    assert.deepEqual(s.anomaliasActivas07().map(a => a.key), [`AN0${i + 2}`]);
     const copia = await juego(JSON.parse(JSON.stringify(s)), { noche: true });
     copia.anochecerAnomalias07(rng());
     assert.deepEqual(copia.anomaliasActivas07(), s.anomaliasActivas07());
   }
   const s = await juego({}, { noche: true });
-  s.anochecerAnomalias07(rng(0.3, 0.8));
+  s.anochecerAnomalias07(rng(0.5));
   assert.deepEqual(s.anomaliasActivas07(), []);
 });
 
 test('las escenas bloqueadas y los pedidos vigentes no disparan una anomalía incompatible', async () => {
   const s = await juego({}, { noche: true, bloqueada: () => true });
-  s.anochecerAnomalias07(rng(0.1, 0.9));
+  s.anochecerAnomalias07(rng(0.1, 0.9, 0.1));
   assert.deepEqual(s.anomaliasActivas07(), []);
   s.bloqueada = () => false;
-  assert.deepEqual(s.anomaliasActivas07().map(a => a.key), ['AN01']);
+  assert.deepEqual(s.anomaliasActivas07().map(a => a.key), ['AN07']);
   s.dia++;
   s.pedidoMunicion = s.dia + 1;
-  s.anochecerAnomalias07(rng(0.3, 0, 0.4));
+  s.anochecerAnomalias07(rng(0, 0.4));
   assert.equal(s.anomaliasActivas07().some(a => a.key === 'AN03'), false);
 });
 
 test('una anomalía viva se puede fotografiar antes de examinar y no se repone después', async () => {
   const s = await juego({}, { noche: true });
-  s.anochecerAnomalias07(rng(0.1, 0.9));
-  assert.equal(s.anomaliaActiva07('AN01')?.key, 'AN01');
+  s.anochecerAnomalias07(rng(0, .54));
+  assert.equal(s.anomaliaActiva07('AN05')?.key, 'AN05');
   assert.deepEqual(s.anomalias07.descubiertas, []);
-  assert.equal(s.examinarAnomalia07('AN01'), true);
-  assert.deepEqual(s.anomalias07.descubiertas, ['AN01']);
+  assert.equal(s.examinarAnomalia07('AN05'), true);
+  assert.deepEqual(s.anomalias07.descubiertas, ['AN05']);
   const copia = await juego(JSON.parse(JSON.stringify(s)), { noche: true });
   copia.anochecerAnomalias07(rng());
-  assert.equal(copia.anomaliaActiva07('AN01'), null);
-  assert.equal(copia.examinarAnomalia07('AN01'), false);
+  assert.equal(copia.anomaliaActiva07('AN05'), null);
+  assert.equal(copia.examinarAnomalia07('AN05'), false);
 });
 
 test('un episodio con duración se pausa en una escena prioritaria y no vuelve tras expirar', async () => {
   const s = await juego({}, { noche: true });
-  s.anochecerAnomalias07(rng(0.8, 0, 0.4, 0.1));
+  s.anochecerAnomalias07(rng(0, 0.4, 0.1));
   assert.equal(s.iniciarAnomalia07('AN04', 8), true);
   s.avanzarAnomalia07('AN04', 3);
   s.visita = 'yorick';
@@ -95,7 +95,7 @@ test('un episodio con duración se pausa en una escena prioritaria y no vuelve t
 
 test('una entrega futura no ocupa hoy el teléfono y una obligatoria sí', async () => {
   const s = await juego({}, { noche: true, obra07: { pedido: 0 }, capitulo063: { herramientas: 0 } });
-  s.anochecerAnomalias07(rng(0.8, 0, 0.2));
+  s.anochecerAnomalias07(rng(0, 0.2));
   assert.equal(s.anomaliaActiva07('AN03')?.key, 'AN03');
   s.pedidoMunicion = s.dia + 1;
   assert.equal(s.anomaliaActiva07('AN03'), null);
@@ -103,28 +103,22 @@ test('una entrega futura no ocupa hoy el teléfono y una obligatoria sí', async
   assert.equal(s.anomaliaActiva07('AN03')?.key, 'AN03');
 });
 
-test('la Vigía espera una de las dos noches siguientes y no adelanta una visita normal', async () => {
+test('Mari normal aparece la noche 5 y no antes', async () => {
   const s = await conVisitantes({}, { noche: true, tiempo: 20, estados: {}, casa: [] });
-  s.anochecerAnomalias07(rng(0, 0.9));
+  s.anochecerAnomalias07(rng(0.9));
   assert.equal(s.ofrecerVisitante07(), null);
-  assert.equal(s.examinarAnomalia07('AN01', rng(0)), true);
-  assert.equal(s.ofrecerVisitante07(), null);
-  s.dia++;
-  s.pendientes.push('yorick');
-  assert.equal(s.ofrecerVisitante07(), null);
-  s.dia++;
-  s.pendientes.length = 0;
+  s.dia = 5;
   assert.equal(s.ofrecerVisitante07(), 'vigia');
   assert.equal(s.visita, 'vigia');
-  const copia = await conVisitantes(JSON.parse(JSON.stringify(s)), { dia: 6, noche: true, tiempo: 20, visita: s.visita, estados: s.estados, casa: [] });
+  const copia = await conVisitantes(JSON.parse(JSON.stringify(s)), { dia: 5, noche: true, tiempo: 20, visita: s.visita, estados: s.estados, casa: [] });
   const { escenaVisitante07 } = await visitantes();
   const plan = escenaVisitante07(copia, 'vigia');
-  assert.equal(plan.inicio.at(-1).text, 'Ayer había una más');
-  assert.deepEqual(plan.opciones.find(o => o[0] === '¿Quieres entrar?')[1]().map(x => x.text), ['No', 'Todavía no']);
+  assert.match(plan.inicio.map((l) => l.text).join(' '), /gasolinera|pueblo/i);
+  assert.ok(plan.opciones.some((o) => o[0] === '¿De verdad no quieres pasar?'));
   plan.opciones.at(-1)[3].fin();
   assert.equal(copia.visita, null);
   assert.deepEqual(copia.casa, []);
-  assert.deepEqual(copia.visitantes07.vigiaVistas, [6]);
+  assert.deepEqual(copia.visitantes07.vigiaVistas, [5]);
   assert.equal(copia.ofrecerVisitante07(), null);
 });
 

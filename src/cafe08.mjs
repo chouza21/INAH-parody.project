@@ -124,6 +124,7 @@ export function extensionCafe08(s = {}) {
       roboGabri: !!previo.roboGabri, disputa: entero(previo.disputa),
       pos: sitiosCafe08.includes(previo.pos) ? previo.pos : null,
       negativa: entero(previo.negativa), diaPeticion: entero(previo.diaPeticion),
+      sillaEvento: entero(previo.sillaEvento), sillaPendiente: previo.sillaPendiente === true,
     },
     puedeFinanciarCafe08() {
       return this.apto(S) && !this.cafe08.financiada && this.dia >= this.llegada[S] + 2;
@@ -198,6 +199,7 @@ export function extensionCafe08(s = {}) {
     },
     moverCafe08(rng = Math.random) {
       const estado = this.cafeina08(), c = this.cafe08;
+      if (c.sillaPendiente) return false;
       const posibles = (estado === 'maxima' ? sitiosCafe08 : ['cafeSalon','cafeTele','cafeNevera'])
         .filter(p=>p !== c.pos && (p !== 'cafeSilla' || this.puedeOcuparSilla08?.()));
       if (estado !== 'maxima' && estado !== 'elevada') return false;
@@ -207,6 +209,10 @@ export function extensionCafe08(s = {}) {
     posturaCafe08(id) {
       if (id !== S || this.noche || !this.apto(S) || this.debeSalir?.()) return;
       const c = this.cafe08, estado = this.cafeina08();
+      if (c.sillaPendiente) {
+        if (this.apto(P) && this.silla08?.estado === 'intacta') return 'cafeSilla';
+        c.sillaPendiente = false;
+      }
       if (estado === 'maxima' || estado === 'elevada') {
         if (c.pos === 'cafeSilla' && (estado !== 'maxima' || !this.puedeOcuparSilla08?.())) return 'cafeSalon';
         return c.pos ?? 'cafeSalon';
@@ -222,7 +228,17 @@ function toma(s,n) {
   if (c.diaToma !== s.dia) c.tomas = 0;
   c.diaToma = s.dia;
   if (c.tomas < 3 && c.tomas+n >= 3) c.pos = null;
-  if (c.tomas < 6 && c.tomas+n >= 6) { c.diaMax = s.dia; c.pos = null; }
+  if (c.tomas < 6 && c.tomas+n >= 6) {
+    c.diaMax = s.dia;
+    c.pos = null;
+    if (!c.sillaEvento) {
+      c.sillaEvento = s.dia;
+      if (s.apto?.(P) && s.silla08?.estado === 'intacta') {
+        c.sillaPendiente = true;
+        c.pos = 'cafeSilla';
+      }
+    }
+  }
   c.tomas += n;
   return true;
 }

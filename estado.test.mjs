@@ -18,6 +18,9 @@ assert(p.noche);
 assert.equal(p.visita, "juan");
 assert(!p.dormir(()=>.99));
 p.resolver(true);
+p.tick(4);
+assert.equal(p.visita, "levy");
+assert(p.resolver(true));
 assert(p.dormir(()=>.99));
 assert.equal(p.postura("juan"), "sofa");
 assert.equal(p.latas.length, 3);
@@ -44,13 +47,19 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
       assert(!q.visita);
       q.tick(6);
     }
-    if (day === 1) assert.deepEqual(list, ["juan"]);
+    if (day === 1) assert.deepEqual(list, ["juan", "levy"]);
     if (day === 2) assert.deepEqual(list, ["astolfo", "monoco"]);
     if (day === 3) {
       assert.equal(list[1], "gojo");
       assert.equal(list[0], ["gabri", "pablo", "switchboy"][Math.floor(r * 3)]);
     }
     if (day >= 3 && day <= 5) order.push(list.find(x=>x!=="monoco"&&x!=="gojo"));
+    if (q.pendientePuerta082() && !q.visita && !q.pendientes.length) {
+      q.tick(10);
+      assert.equal(q.visita, "hellmari");
+      assert(q.resolverVisitante07());
+    }
+    if (q.hellmari081?.fase === "aparecida") assert(q.hellmariInteractuar081());
     assert(q.dormir(()=>.99));
     assert.equal(q.dia, day + 1);
     assert.equal(q.energia, 100);
@@ -77,7 +86,8 @@ for (let r of [0, 0.28, 0.52, 0.85]) {
     }
   }
   assert.equal(new Set(order).size, 3);
-  assert.equal(q.casa.length, 6 + (q.viego08.entrada ? 1 : 0));
+  assert(q.casa.includes("levy"));
+  assert.equal(q.casa.length, 7 + (q.viego08.entrada ? 1 : 0));
   assert(!q.casa.includes("monoco"));
   assert(q.monocos >= 1);
 }
@@ -86,6 +96,10 @@ r.tick(181);
 r.tick(50);
 r.resolver(false);
 assert(!r.casa.length);
+r.tick(4);
+assert.equal(r.visita,"levy");
+assert(r.resolver(false));
+assert(r.levy09.ventana);
 assert(r.dormir(()=>.99));
 assert.equal(
   partida(JSON.stringify({ noche: true, visita: "monoko" })).visita,

@@ -31,3 +31,7 @@ Desde esta carpeta, con Node 22.15 o posterior, `node doblaje.mjs` muestra lo pe
 Solo con autorización y saldo disponible, configura ELEVENLABS_API_KEY en el entorno privado de la terminal. No añadas claves a los archivos. `node doblaje.mjs pablo 1` solicita una frase pendiente y consume créditos. Sustituye `pablo` por el identificador de un personaje con frases pendientes y el número por el máximo de frases que quieras autorizar. No repite las ya descargadas en `local-media/sustituciones/`. Si se interrumpe, ejecuta `node doblaje.mjs` sin argumentos y recarga index.html. No compartas cambios locales del doblaje sin autorización.
 
 La utilidad anterior `audio-pablo.mjs` se conserva para importar el catálogo antiguo y MP3 autorizados, no para calcular la cobertura de 0.5.1. Las sustituciones de local.js tienen prioridad.
+### Hellmari (0.8.2)
+
+`local-media/sfx082.js` contiene `hellmari_encounter.mp3`, entregado por Gabriel en `INAH-project/SFXs`. MD5 `8d47a20928b0c04bd59f6cdcd656b217`, 5,256 s. Se conservan los bytes originales para reproducirlo en bucle sin conexión durante el encuentro de la mirilla y durante la persecución, hasta que te alcanza.
+La reacción del protagonista usa su voz habitual de ElevenLabs, con clave estable `082:protagonista:alucinando` en `local-media/voz082.js`.

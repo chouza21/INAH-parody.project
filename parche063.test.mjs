@@ -31,7 +31,7 @@ let primero=load({dia:1});
 for(let i=0;i<6;i++)assert(primero.beber(i));
 assert(primero.despertarSuelo063(()=>.99));
 primero=load(primero); primero.anochecer(()=>.99);
-assert.deepEqual(primero.pendientes,['juan','astolfo','monoco']);
+assert.deepEqual(primero.pendientes,['juan','levy','astolfo','monoco']);
 let boletin=load({dia:3});
 for(let i=0;i<6;i++)assert(boletin.beber(i));
 assert(boletin.despertarSuelo063(()=>.99));

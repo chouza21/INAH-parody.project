@@ -13,6 +13,11 @@ node_modules
 !/local-media/sprites.js
 !/local-media/sprites07.js
 !/local-media/sprites08.js
+!/local-media/sprites081.js
+!/local-media/sfx082.js
+!/local-media/voz082.js
+!/local-media/mediaLevy09.js
+!/local-media/vozLevy09.js
 !/local-media/voz08.js
 !/local-media/vozViego08.js
 !/local-media/voces.js

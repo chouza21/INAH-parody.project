@@ -48,37 +48,35 @@ export function puedeAcechar07(s, id) {
 }
 
 export function prioridadAcecho07(s) {
-  return !!(s.visita || s.pendientes?.length || s.capitulo063?.desmayo === s.dia || s.bloqueada?.() ||
+  return !!(s.soloDescanso082?.() || (s.noche && s.pendientePuerta082?.()) || s.visita || s.pendientes?.length || s.capitulo063?.desmayo === s.dia || s.bloqueada?.() ||
     s.debeSalir?.() || s.escena || s.terror07?.gabri);
 }
 
-// p.noche registra también un fallo de la tirada. Pendiente guarda una tirada
-// favorable que todavía no puede aparecer (p. ej., el habitante está a la vista).
+// Cada ronda vuelve a tirar por cada impostor apto. Solo un éxito se reserva.
 export function turno07(s, dt, rng = Math.random, visible = () => false, pausado = false) {
   const p = s.persecucion;
   if (pausado || !s.noche || s.dia < reglas07.primeraNoche || s.final || p.activa ||
-      prioridadAcecho07(s)) return null;
+      p.noche === s.dia || prioridadAcecho07(s)) return null;
   if (p.diaReloj !== s.dia) {
     p.diaReloj = s.dia;
     p.reloj = 0;
     p.pendiente = null;
   }
-  if (p.noche !== s.dia) {
-    p.reloj += dt;
-    if (p.reloj + 1e-8 < reglas07.espera) return null;
-    const candidatos = s.casa.filter(id => puedeAcechar07(s,id));
-    // Si aún no hay alguien apto, dejar la oportunidad abierta sin tirar.
-    if (!candidatos.length) return null;
-    p.noche = s.dia;
-    if (rng() >= reglas07.probabilidad) return null;
-    const i = Math.min(candidatos.length - 1, Math.floor(rng() * candidatos.length));
-    p.pendiente = { id:candidatos[i] };
+  if (p.pendiente && !puedeAcechar07(s,p.pendiente.id)) p.pendiente = null;
+  if (!p.pendiente) {
+    const candidatos = [...new Set(s.casa)].filter(id => puedeAcechar07(s,id));
+    if (!candidatos.length) { p.reloj = 0; return null; }
+    p.reloj += Math.max(0, dt);
+    while (!p.pendiente && p.reloj + 1e-8 >= reglas07.espera) {
+      p.reloj = Math.max(0,p.reloj - reglas07.espera);
+      const exitos = candidatos.filter(() => rng() < reglas07.probabilidad);
+      if (exitos.length) p.pendiente = {id: exitos.length === 1 ? exitos[0] : exitos[Math.min(exitos.length - 1,Math.floor(rng()*exitos.length))]};
+    }
   }
   const id = p.pendiente?.id;
-  if (!id) return null;
-  if (!puedeAcechar07(s, id)) { p.pendiente = null; return null; }
-  if (visible(id)) return null;
+  if (!id || visible(id)) return null;
   p.pendiente = null;
+  p.noche = s.dia;
   return id;
 }
 

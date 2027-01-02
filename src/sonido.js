@@ -59,12 +59,14 @@ export class AudioCasa {
     this.escena = key;
     this.pista?.pause();
     this.pista = null;
-    const local = key && !temaOriginal(key) && window.temasCasa?.includes(key);
+    const temaLevy = (key === "levyPuerta09" || key === "levyCasa09") && window.levyMedia09?.theme;
+    const local = temaLevy || (key && !temaOriginal(key) && window.temasCasa?.includes(key));
     cambiar(this, local ? null : key);
     if (!local) return;
     this.pista = (key === "persecucion" && this.pistaAcecho) || new Audio(
-      window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`,
+      temaLevy || (window.audioOST?.[key] ?? `local-media/musica/${key}.mp3`),
     );
+    if (key === "levyCasa09" && temaLevy) this.pista.currentTime = 8.58;
     if (key === "persecucion" && this.pistaAcecho) this.pista.currentTime = 0;
     this.pista.loop = true;
     this.aplicar();
@@ -183,6 +185,21 @@ export class AudioCasa {
       console.error(e);
     }
   }
+  ambienteHellmari082(activo, pausado = false) {
+    const src = window.sfx082?.hellmari_encounter;
+    if (!src || !this.ctx) return;
+    if (!activo || pausado) {
+      this.cue082?.pause();
+      if (!activo && this.cue082?.currentTime) this.cue082.currentTime = 0;
+      return;
+    }
+    if (!this.cue082) {
+      this.cue082 = new Audio(src);
+      this.cue082.volume = .65;
+      this.cue082.loop = true;
+    }
+    if (this.cue082.paused) this.cue082.play().catch(() => {});
+  }
   fx(key) {
     if (!this.ctx) return;
     let a = this.source.bind(this);
@@ -204,6 +221,9 @@ export class AudioCasa {
         a(940+197*i,.105,0,t,.091,730+130*i);
         a(0,.09,2200,t,.05);
       }
+    } else if (key === "hellmari081") {
+      a(0,.35,2250,0,.7); a(415,.20,0,.025,.42,110);
+      a(87,.24,0,0,.55,30); a(0,.10,330,.52,.45);
     } else if (key === "disparo" || key === "atrapado") {
       a(0,.58, key === "disparo" ? 1900 : 490,0,.21);
       a(101,.32,0,0,.31,28);

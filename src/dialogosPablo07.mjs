@@ -1,5 +1,6 @@
 const habla = (id, texto) => texto.split(' | ').map((text) => ({id, text}));
 const pablo = (texto) => habla('pablo', texto);
+const pabloVoz = (texto, vozId) => pablo(texto).map((l) => ({ ...l, vozId }));
 
 export const colmilloPablo07 = {
   reservado: pablo('Todavía no he obtenido resultados concluyentes | Necesitaré algo más de tiempo | Prefiero no formular hipótesis precipitadas'),
@@ -55,7 +56,7 @@ export const conversacionesPablo07 = {
   PC04: pablo('La fotografía permite conservar detalles que pueden pasar desapercibidos durante una observación rápida'),
   PC05: pablo('No todas las anomalías de esta vivienda parecen compartir un mismo origen'),
   PC06: pablo('He llegado a la conclusión de que necesitamos realizar una clasificación más precisa de las distintas entidades'),
-  PC07: pablo('La Vigía no presenta necesariamente las mismas características que Astolfo'),
+  PC07: pabloVoz('Mari no presenta necesariamente las mismas características que Astolfo', 'pablo|La Vigía no presenta necesariamente las mismas características que Astolfo'),
   PC08: pablo('La vivienda podría estar experimentando modificaciones que no podemos explicar mediante la presencia de impostores'),
   PC09: pablo('He considerado la posibilidad de que las criaturas aprendan de sus víctimas. | Lo cual explicaría la precisión de sus imitaciones'),
   PC10: pablo('El conocimiento de una amenaza no implica necesariamente que sea posible evitarla'),

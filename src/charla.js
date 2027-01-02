@@ -5,6 +5,7 @@ import { habla } from "./investigacion.js";
 import { banco } from "./archivo.js";
 import { encuentro } from "./encuentros.js";
 import { frases } from "./frases.mjs";
+import { planConfrontacion09 } from "./confrontacion09.mjs";
 import { personas, noticias } from "./dialogos.js";
 import { exterior } from "./figuras.js";
 import { plan06 } from "./seis.js";
@@ -16,7 +17,17 @@ import { inventarioInvestigacion07 } from "./investigacionVista07.js";
 import { registrarCharla08 } from "./relaciones08.mjs";
 import { packCafe08 } from './cafe08.mjs';
 const $ = (id) => document.getElementById(id);
-export function charla(s, renderer, guardar, modelos, sound) {
+const elogiosLevy09 = {
+  juan:"El tío te explica un problema sin hacerte sentir tonto. Eso vale más que saberse todas las aperturas.",
+  pablo:"Yo tardo cuarenta minutos en llegar a la conclusión. Levy llega en cinco y consigue que prestes atención. Respeto.",
+  maxim:"Me dio quince motivos para no sacrificar la torre. Lo hice igual. Aprendí dieciséis cosas.",
+  isma:"Levy vio el marco torcido antes que yo. Que conste: eso no se lo digo a casi nadie.",
+  gabri:"Jefe, le conté que no tenía plan y me dibujó tres. Ni siquiera me cobró la consultoría.",
+  switchboy:"Le puse la Switch delante y siguió calculando el mate sin mirar. Yo no hago eso ni con la calculadora.",
+  astolfo:"Levy me preguntó si había dormido. No tuve la impresión de que ya supiera la respuesta. Agradezco eso.",
+  viego:"Sabe distinguir silencio de indiferencia. No es una cualidad frecuente en esta casa.",
+};
+export function charla(s, renderer, guardar, modelos, sound, avisoTemporal = null) {
   const mirilla = exterior();
   const aviso = document.createElement("div");
   aviso.id = "avisoCharla";
@@ -33,6 +44,7 @@ export function charla(s, renderer, guardar, modelos, sound) {
     alTerminar = null,
     fotoPuerta07 = null, llamada07 = null, galeria07 = null, social08=null, musica08=null, tema08=null;
   const irse = ["Irse", cerrar];
+  let esperaOscura = null;
   function nombreUI(id) {
     $("who").replaceChildren(personas[id]?.nombre ?? id);
     if (id === "pablo") {
@@ -121,6 +133,8 @@ export function charla(s, renderer, guardar, modelos, sound) {
     avanzar();
   }
   function cerrar() {
+    esperaOscura = null;
+    $("options").hidden = false;
     social08?.cerrar();
     musica08=tema08=null;
     $("portrait").removeAttribute("src");
@@ -150,9 +164,22 @@ export function charla(s, renderer, guardar, modelos, sound) {
     tv = fuera = false;
     voz = null;
     montar("tv",canal,nombre,texto);
-    opciones=items.map(([label,fn])=>[label,fn,"amarillo",false,true]);
+    opciones=items.map(([label,fn,activo=true])=>[label,fn,activo ? "amarillo" : "gris",false,activo]);
     opciones.push(irse);
     listar();
+  }
+  // Conversaciones libres con opciones que pueden abrir una escena o un minijuego.
+  function dialogo09(id, porche, lineas, items, permiteSalir = true) {
+    tv = false; fuera = porche; voz = id;
+    musica08 = tema08 = id === "levy" ? (porche ? "levyPuerta09" : "levyCasa09") : null;
+    if (musica08) sound.tema(musica08);
+    if (porche && id === "levy") $("portrait").src = window.levyMedia09?.portrait ?? window.recortes.levyRetrato09;
+    else modelos.habla(id,true);
+    montar(porche?"porche":"casa", (porche?"Mirilla / Noche ":s.noche?"En casa / Noche ":"En casa / Día ")+s.dia,personas[id].nombre,"");
+    secuencia(lineas,()=>{
+      opciones=items.map(([label,fn])=>[label,fn,"amarillo",false,true]);
+      if (permiteSalir) opciones.push(irse);
+    });
   }
   function escena07(canal,lineas,fin) {
     tv = fuera = false;
@@ -221,11 +248,24 @@ export function charla(s, renderer, guardar, modelos, sound) {
       ? Object.assign(Object.create(s), { veces: { ...s.veces } })
       : s;
     return (
+      planConfrontacion09(s, id, porche) ??
       plan06(s, id, porche, null) ??
       plan06(s, id, porche, encuentro(vista, id, porche))
     );
   }
   function visita(id, porche = false) {
+    if (id === "hellmari") {
+      if (!porche || s.visita !== id || !s.pendientePuerta082()) return;
+      tv = false; fuera = true; voz = null; musica08 = tema08 = null;
+      montar("porche mari082", "Mirilla   /   Noche " + s.dia, "Mari?", "");
+      $("portrait").src = window.recortes.hellmari081;
+      $("options").replaceChildren();
+      $("options").hidden = true;
+      esperaOscura = 3;
+      sound.tema(null);
+      sound.ambienteHellmari082?.(true);
+      return;
+    }
     if (!porche && !s.apto(id)) return;
     iniciar(preparar(id, porche), id, porche);
   }
@@ -390,6 +430,18 @@ export function charla(s, renderer, guardar, modelos, sound) {
       },"amarillo",false,true]);
     }
     if (plan.exclusivo) return;
+    if (!porche && id === "isma" && s.levy09.ventana) opciones.unshift([
+      "Reparar la ventana del salón · $60", () => {
+        if (!s.repararVentanaLevy09()) { aviso.textContent="Hacen falta $60 y que Isma pueda hacer el trabajo."; return; }
+        guardar();
+        secuencia([{id:"isma",text:"Cristal nuevo, marco ajustado. A partir de ahora, las visitas por la puerta."}],()=>menu(plan));
+      },"amarillo",false,true]);
+    if (!porche && s.apto("levy") && id!=="levy" && !s.vistos[`elogioLevy09:${id}`]) opciones.push([
+      "¿Qué te parece Levy?",()=>{
+        s.vistos[`elogioLevy09:${id}`]=true;
+        guardar();
+        secuencia([{id,text:elogiosLevy09[id] ?? "Levy tiene una cabeza increíble. Y cuando toca ponerse serio, escucha de verdad."}],()=>menu(plan));
+      },"naranja",false,false]);
     if (personas[id].breve) {
       opciones = [
         [
@@ -597,11 +649,28 @@ export function charla(s, renderer, guardar, modelos, sound) {
       secuencia([{id,text:texto}], finalizar);
     },
     noticiasTV,
+    dialogo09,
     visita,
     get abierta() {
       return !$("talk").hidden;
     },
-    tick() {},
+    tick(dt) {
+      if (esperaOscura === null) return;
+      esperaOscura -= dt;
+      if (esperaOscura > 1e-8) return;
+      esperaOscura = null;
+      $("options").hidden = false;
+      opciones = [["Irse", () => {
+        if (!s.resolverVisitante07()) return;
+        cerrar();
+        sound.ambienteHellmari082?.(false);
+        sound.tema(null);
+        const frase = "creo que estoy alucinando, necesito descansar";
+        avisoTemporal?.(frase);
+        sound.speak(frase, "protagonista", "082:protagonista:alucinando");
+      }]];
+      listar();
+    },
     key(k) {
       if (k === "PageDown" || k === "PageUp") {
         const line = $("line");

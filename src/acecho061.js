@@ -3,7 +3,7 @@ import { box, scene, tag } from './taller.js';
 import { figuraAcecho } from './figuras.js';
 import { turno07, ruta, tramo, marcha07, iniciarCarga, avanzarCarga, disparar, contacto07, prioridadAcecho07, puedeAcechar07 } from './persecucion061.mjs';
 
-export function acecho061(s, player, cam, models, blocked, sound, notice, save) {
+export function acecho061(s, player, cam, models, blocked, sound, notice, save, hellmari) {
   const hud = document.getElementById('revolver061');
   const texto = hud.querySelector('span');
   const barra = hud.querySelector('progress');
@@ -17,14 +17,14 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
   const escondite = new T.Group();
   escondite.position.set(-3.59,.05,-4.22);
   escondite.rotation.y = -.25;
-  const hallazgo = () => actual() && !s.revolver ? 'Recoger revólver debajo de la cama' : '';
+  const hallazgo = () => (actual() || hellmari?.disponible()) && !s.revolver ? 'Recoger revólver debajo de la cama' : '';
   // Una silueta parcialmente metida en el hueco; también se puede buscar al mirar la cama.
   for (const [x,y,z,w,h,d,c] of [
     [.065,0,0,.24,.055,.086,0x35373a],[-.055,0,0,.12,.064,.091,0x222326],[-.135,-.015,.057,.12,.048,.095,0x3d2923],
   ]) tag(box(x,y,z,w,h,d,c,null,.006,escondite), hallazgo, recoger);
 
   function refrescar() {
-    const a=actual();
+    const a=actual() ?? (hellmari?.disponible() ? s.hellmari081 : null);
     if (hallazgo()) {
       if (!escondite.parent) scene.add(escondite);
     } else escondite.removeFromParent();
@@ -58,8 +58,15 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     figura.root.geometry.dispose();
     figura = null;
   }
-  function empezar(id) {
-    if (actual() || s.final || !s.noche || s.dia < 5 || prioridadAcecho07(s) || !puedeAcechar07(s,id)) return false;
+  const validoDebug = id => ['astolfo','gabri','pablo','switchboy','isma'].includes(id) &&
+    s.casa.includes(id) && s.apto(id) && s.naturaleza[id] === 'impostor';
+  const valido = a => a.debug ? validoDebug(a.id) : s.dia >= 5 && puedeAcechar07(s,a.id);
+  const debugDisponible = id => !!(s.noche && !s.final && !actual() && !prioridadAcecho07(s) && validoDebug(id) && models.models[id]?.root);
+  function debug(id) {
+    return debugDisponible(id) && empezar(id, true);
+  }
+  function empezar(id, debug = false) {
+    if (actual() || s.final || !s.noche || prioridadAcecho07(s) || !valido({id,debug})) return false;
     const pos = models.models[id]?.root?.position;
     if (!pos) return false;
     const puntos = [[0,-2.36],[0,3.54],[0,-.42],[2,-3.56],[-2,3.5],[1.94,-.38]]
@@ -73,7 +80,8 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     for (const [x,z] of puntos.slice(0,55)) {
       if (!ruta([x,z],[player.x,player.z],libre).length) continue;
       s.persecucion.activa={id,v:7,fase:"observar",x,z,t:0,visto:false,jugador:[player.x,player.z]};
-      s.persecucion.noche=s.dia;
+      if (debug) Object.assign(s.persecucion.activa,{debug:true,fase:'seguir',t:2.1,alerta:0});
+      else s.persecucion.noche=s.dia;
       sprite();
       sound.fx('door');
       refrescar();
@@ -101,7 +109,7 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     }
     const a=actual();
     if (a) {
-      if (!s.noche || s.dia<5 || prioridadAcecho07(s) || !puedeAcechar07(s,a.id)) return retirar();
+      if (!s.noche || prioridadAcecho07(s) || !valido(a)) return retirar();
       if (a.v!==7) Object.assign(a,{v:7,fase:'seguir',alerta:a.t});
     }
     if (!a) return;
@@ -156,14 +164,15 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
       const id=turno07(s,dt,rng,veAlResidente);
       if (s.persecucion.pendiente) esperaVista=.09;
       if (id && !empezar(id)) {
-        s.persecucion.pendiente={id};
+        p.noche=antes; // todavía no se ha iniciado ninguna persecución
+        p.pendiente={id};
         esperaVista=.4;
       }
       if (!actual() && (p.noche!==antes || pendiente!==p.pendiente)) save();
       return;
     }
     const a=actual();
-    if (!s.noche || prioridadAcecho07(s) || !puedeAcechar07(s,a.id)) return retirar();
+    if (!s.noche || prioridadAcecho07(s) || !valido(a)) return retirar();
     if (!figura) sprite();
     const b=[player.x,player.z], d=()=>Math.hypot(a.x-b[0],a.z-b[1]);
     a.jugador=b;
@@ -171,6 +180,8 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     const mirar = fase!=='seguir' || (b[0]<-1.65 && b[1]<-1.45);
     const plan=marcha07(a,dt,b,mirar && d()<5.5 && tramo([a.x,a.z],b,libre));
     if (plan.retirar) {
+      // Una persecución en fase de seguimiento solo acaba así al perderte a cubierto.
+      if (fase === 'seguir') s.registrarHuida09?.(a);
       notice('Los pasos se alejan.');
       return retirar();
     }
@@ -209,7 +220,7 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
       esperaVista=.09;
       if (ve()) {
         a.visto=true;
-        sound.tema('persecucion07');
+        if (!hellmari?.silencio()) sound.tema('persecucion07');
         notice(s.revolver ? 'Pulsa R para cargar. Clic para disparar.' : 'El revólver está bajo la cama. También puedes esconderte.');
         save();
       }
@@ -223,8 +234,9 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     refrescar();
   }
   function recoger() {
-    if (!actual() || s.revolver) return;
-    s.revolver=true;
+    if (s.revolver) return;
+    if (actual()) s.revolver=true;
+    else if (!hellmari?.disponible() || !s.hellmariRecoger081()) return;
     notice('Revólver recogido. Pulsa R para cargar.');
     refrescar();
     save();
@@ -241,7 +253,8 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     if (!a?.lista || !enMira() || !disparar(s,a.id)) return false;
     limpiar();
     sound.stopVoice();
-    sound.tema(s.visita==='monoco'?'monoco':'noche');
+    if (s.hellmari081) { s.hellmari081.lista = false; s.hellmari081.carga = null; }
+    if (!hellmari?.silencio()) sound.tema(s.visita==='monoco'?'monoco':'noche');
     sound.fx('disparo');
     models.place();
     const obj=models.bolsa;
@@ -259,5 +272,5 @@ export function acecho061(s, player, cam, models, blocked, sound, notice, save) 
     ray.setFromCamera(centro,cam);
     return ray.intersectObjects(scene.children,true).find(mirable)?.object === figura.root;
   }
-  return { figuraAcecho, finGabri07, colocarGuardado, paso, recoger, cargar, click, enMira, empezar, actual, visible: veAlResidente, get sprite(){return figura?.root}, get cayendo(){return !!cai} };
+  return { figuraAcecho, finGabri07, colocarGuardado, paso, recoger, cargar, click, enMira, empezar, retirar, debug, debugDisponible, refrescar, actual, visible: veAlResidente, get sprite(){return figura?.root}, get cayendo(){return !!cai} };
 }

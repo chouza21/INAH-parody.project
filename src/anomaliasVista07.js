@@ -9,14 +9,12 @@ const etiquetas = {
   AP04: ['Comprobar el reloj', 'Se oye el tictac, pero las agujas no avanzan.'],
   AP05: ['Mirar la fotografía', 'Ha vuelto a mirar al objetivo.'],
   AP06: ['Examinar la silla', '¿Quién se sentaría aquí para mirar la pared?'],
-  AP07: ['Observar el reflejo', 'Al volver a mirar, estás solo.'],
   AN02: ['Escuchar los pasos', 'Se han callado. No hay nadie en tu habitación.'],
   AN03: ['Contestar la llamada', ''],
   AN04: ['Examinar las interferencias', 'La señal no viene del canal de noticias.'],
   AN05: ['Abrir la puerta', 'No hay nadie dentro.'],
   AN06: ['Observar la silueta', 'Ni siquiera se mueve.'],
   AN07: ['Seguir la voz', 'La voz de Juan venía de una habitación vacía.'],
-  AN01: ['Examinar la ventana', 'Ya no hay nadie al otro lado del cristal.'],
 };
 function figura(nombre, ancho, alto, x, y, z, angulo = 0) {
   const map = paint((g, n) => pintarFigura07(g, n, n, nombre));
@@ -198,18 +196,12 @@ export function anomaliasVista07({
     original = deco.foto.material.map,
     variantes = new Map();
   const silla = sillaCocina(player);
-  const reflejo = figura('espectro', 0.5, 0.92, 3.18, 1.76, -1.759);
-  reflejo.material.opacity = 0.68;
   zona('AP01', -1.05, 1.52, -0.65, 0.018, 0.5, 0.71, deco.cuadro.parent);
   zona('AP02', -4.2, 1.16, -0.31, 2.7, 2.1, 0.02);
   zona('AP03', -2.2, 0.98, 1.68, 0.016, 0.84, 1.21, mueblesMovibles.televisor.grupo);
   zona('AP04', -1.48, 1.92, 1.719, 0.016, 0.62, 0.62);
   zona('AP05', -5.06, 1.556, -0.339, 0.48, 0.36, 0.016);
   zona('AP06', 4.46, 0.54, 5.5, 0.52, 1.06, 0.53);
-  zona('AP07', 3.04, 1.77, -1.75, 1.18, 0.97, 0.01);
-  const ventana = deco.ventanas.find((v) => v.x < 0 && v.z > 0);
-  const vigia = figura('vigia', 0.73, 1.44, ventana.x + 0.25, 1.54, ventana.z - 0.069, Math.PI);
-  zona('AN01', ventana.x, 1.55, ventana.z - 0.118, 1.43, 1.5, 0.015);
   const puerta = hoja(),
     colision = [0, 0, 0.29, 0.86];
   const sombras = figura('espectro', 0.94, 1.98, 0, 1, -5.43);
@@ -295,8 +287,6 @@ export function anomaliasVista07({
         }
       }
     presencia(puerta, scene, hay('AN05'));
-    presencia(reflejo, scene, hay('AP07'));
-    presencia(vigia, scene, hay('AN01'));
     for (const [key, { m, parent }] of zonas) presencia(m, parent, hay(key) && !hay(key).examinada);
     invalidar();
   }
@@ -389,25 +379,10 @@ export function anomaliasVista07({
     s.ofrecerVisitante07();
     for (const a of s.anomaliasActivas07()) {
       if (a.resta && s.avanzarAnomalia07(a.key, dt)) continue;
-      if (s.noche && a.key !== 'AN01') nocturna(a, dt);
+      if (s.noche) nocturna(a, dt);
     }
     actualizar();
     reloj();
-    const a = s.anomaliaActiva07('AP07');
-    if (a) {
-      const centro = mirror.position.clone().project(cam);
-      const mira =
-        player.x > 1.2 &&
-        player.z < 1 &&
-        player.z > -2 &&
-        centro.z < 1 &&
-        centro.z > -1 &&
-        Math.abs(centro.x) < 0.8 &&
-        Math.abs(centro.y) < 0.85;
-      if (mira && a.mirada === 2) examinar('AP07');
-      else if (mira) a.mirada = 1;
-      else if (a.mirada === 1) a.mirada = 2;
-    }
   }
   function tecla(e) {
     if (

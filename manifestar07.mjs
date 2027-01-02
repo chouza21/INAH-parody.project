@@ -5,7 +5,7 @@ import {vocesObra07} from './src/obra07.mjs';
 import {vocesSocial07} from './src/social07.mjs';
 import {writeFileSync} from 'node:fs';
 export const intervenciones07=[...vocesPablo07,...vocesTerror07,...vocesParanormales07(),...vocesObra07,...vocesSocial07].filter(l=>l.text?.trim());
-export const claves07=new Map(intervenciones07.map(({id,text})=>[id+'|'+text,{id,text}]));
+export const claves07=new Map(intervenciones07.map(l=>[l.vozId||l.id+'|'+l.text,{id:l.id,text:l.text}]));
 if(import.meta.main){
  globalThis.window={recortes:{}};
  for(const name of ['voces','nuevos','pablo','local','seis','voz06','voz061','voz062','voz063']) await import(`./local-media/${name}.js`);

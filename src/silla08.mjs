@@ -28,11 +28,14 @@ export function extensionSilla08(s={}) {
         !(this.apto(G) && ['movil','pabloSilla08'].includes(this.postura(G)));
     },
     puedeRomperSilla08(id) {
-      return id===S && this.apto(S) && this.cafeina08?.()==='maxima' && this.puedeOcuparSilla08() && this.postura(S)==='cafeSilla';
+      if (id!==S || !this.apto(S) || this.silla08.estado!=='intacta' || !this.apto(P)) return false;
+      if (this.cafe08?.sillaPendiente === true) return this.postura(S)==='cafeSilla';
+      return this.cafeina08?.()==='maxima' && this.puedeOcuparSilla08() && this.postura(S)==='cafeSilla';
     },
     romperSilla08() {
       if (!this.puedeRomperSilla08(S)) return false;
       Object.assign(this.silla08,{estado:'rota',rotura:this.dia});
+      if (this.cafe08) this.cafe08.sillaPendiente=false;
       this.cambiarRelacion08(P,S,-24,'silla08:rotura');
       return true;
     },
@@ -60,6 +63,8 @@ export function extensionSilla08(s={}) {
     },
     posturaSilla08(id) {
       if (this.planoSilla08?.[id]) return this.planoSilla08[id];
+      if (id===P && this.cafe08?.sillaPendiente === true && this.silla08.estado==='intacta' && this.apto(P))
+        return 'pabloEntra08';
       if (id!==P || this.noche || !this.apto(P) || this.silla08.estado!=='rota') return;
       const fecha=this.silla08.fracaso || this.silla08.rotura;
       return (this.dia-fecha)%2 ? 'pasillo':'pabloRestos08';

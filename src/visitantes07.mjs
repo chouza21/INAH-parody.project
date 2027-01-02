@@ -1,8 +1,10 @@
 export const llamadaAnonima07 = { id: 'Voz desconocida', text: '¿Hay alguien más contigo?', literal: true };
 export const ecoJuan07 = { saludo: "What's up?", perdido: 'Mierda, tío, no sé dónde estoy' };
-export const esVisitanteAnomalia07 = (id) => id === 'vigia' || id === 'plano';
+export const esVisitanteAnomalia07 = (id) => id === 'vigia' || id === 'mari' || id === 'plano' || id === 'hellmari';
 export const paranaturalLibre07 = (s) =>
   !s.final &&
+  !s.soloDescanso082?.() &&
+  s.visita !== "hellmari" &&
   !s.escena &&
   !s.bloqueada?.() &&
   !s.persecucion?.activa &&
@@ -33,11 +35,13 @@ export function extensionVisitantes07(raw) {
       planoCerrado: positivo(v?.planoCerrado),
       planoRecibido: positivo(v?.planoRecibido),
     },
-    programarVigia07(rng = Math.random) {
+    prepararMari07() {
       const v = this.visitantes07;
-      if (v.vigiaConversaciones >= 1 + avisos.length || v.vigiaHasta >= this.dia) return false;
-      v.vigiaDesde = this.dia + (rng() < 0.5 ? 1 : 2);
-      v.vigiaHasta = this.dia + 2;
+      if (this.noche !== true || this.dia !== 5 || this.hellmari081?.primerDia === 5) return false;
+      if (['vigia', 'mari'].includes(this.visita) || this.pendientes?.some(id => ['vigia', 'mari'].includes(id))) return false;
+      this.pendientes ??= [];
+      this.pendientes.push('vigia');
+      this.atendida = false;
       return true;
     },
     ofrecerVisitante07() {
@@ -46,21 +50,21 @@ export function extensionVisitantes07(raw) {
         !this.noche ||
         this.visita ||
         this.pendientes?.length ||
-        !paranaturalLibre07(this) ||
+        (this.pendientePuerta082?.() ? (this.final || this.escena || this.persecucion?.activa || this.terror07?.muerte || this.terror07?.gabri || this.capitulo063?.desmayo) : !paranaturalLibre07(this)) ||
         this.tiempo < Math.max(this.siguiente ?? 0, 4)
       )
         return null;
-      const vigia =
-        v.vigiaDesde &&
-        this.dia >= v.vigiaDesde &&
-        this.dia <= v.vigiaHasta &&
+      const mari =
+        this.dia === 5 &&
+        this.hellmari081?.primerDia !== 5 &&
         !v.vigiaVistas.includes(this.dia);
       const plano =
         !v.planoCerrado && v.planoDia !== this.dia && new Set(this.anomalias07?.descubiertas ?? []).size >= 3;
-      const id = vigia ? 'vigia' : plano ? 'plano' : null;
+      const oscuro = this.pendientePuerta082?.() === true;
+      const id = oscuro ? 'hellmari' : mari ? 'vigia' : plano ? 'plano' : null;
       if (!id) return null;
-      if (vigia) v.vigiaVistas.push(this.dia);
-      else v.planoDia = this.dia;
+      if (mari) v.vigiaVistas.push(this.dia);
+      else if (id === "plano") v.planoDia = this.dia;
       this.visita = id;
       if (this.estados) this.estados[id] = 'visitante';
       this.atendida = false;
@@ -77,9 +81,12 @@ export function extensionVisitantes07(raw) {
       const id = this.visita;
       if (!esVisitanteAnomalia07(id)) return false;
       const v = this.visitantes07;
-      if (id === 'vigia') {
+      if (id === 'hellmari') {
+        if (!this.resolverPuerta082?.()) return false;
+      } else if (id === 'vigia' || id === 'mari') {
         v.vigiaConversaciones++;
         v.vigiaDesde = v.vigiaHasta = 0;
+        this.habilitarHellmari081?.();
       } else v.planoCerrado = this.dia;
       if (this.estados) this.estados[id] = 'ausente';
       this.visita = null;
@@ -117,46 +124,66 @@ export function escenaVisitante07(s, id) {
       onInicio: () => s.recibirPlano07(),
       opciones: [irse],
     };
-  const visitas = s.visitantes07.vigiaConversaciones;
+  const visitas = s.dia !== 5 && s.visitantes07.vigiaConversaciones;
+  if (id === 'vigia' || id === 'mari') {
+    // Mari normal: agradable, asustada y todavía no quiere entrar en la casa.
+    const lineas = visitas
+      ? [
+          linea(id, 'Hola... ¿Todo bien?'),
+          linea(id, 'Sigo por aquí cerca. Todavía no me atrevo a entrar.'),
+        ]
+      : [
+          linea(id, 'Hola... Perdona. ¿Puedo preguntarte una cosa?'),
+          linea('protagonista', 'Claro.'),
+          linea(id, '¿Hay alguna gasolinera o algún pueblo cerca? Llevo un rato caminando y no encuentro nada.'),
+          linea('protagonista', 'No hay mucho por aquí. ¿Estás bien? ¿Quieres entrar?'),
+          linea(id, 'No, gracias... Todavía no. Prefiero no entrar.'),
+          linea(id, 'Solo quería saber si había alguien cerca. Me da un poco de miedo estar sola por el bosque.'),
+          linea('protagonista', '¿Seguro que no quieres que llame a alguien?'),
+          linea(id, 'No hace falta. Gracias de verdad. Me quedaré por aquí cerca, por si acaso.'),
+        ];
+    const marcar = (arr) => arr.map((l) => ({ ...l, sinVoz: true }));
+    const escenaMari = {
+      ...base,
+      inicio: marcar(lineas),
+      opciones: [
+        ...(visitas
+          ? []
+          : [
+              opcion(
+                '¿De verdad no quieres pasar?',
+                id,
+                ['No... todavía no. Gracias.'],
+                'mariEntrar',
+              ),
+              opcion(
+                '¿Cómo te llamas?',
+                id,
+                ['Mari.'],
+                'mariNombre',
+              ),
+              opcion(
+                '¿Necesitas ayuda?',
+                id,
+                ['No hace falta. Gracias de verdad.'],
+                'mariAyuda',
+              ),
+            ]),
+        irse,
+      ],
+    };
+    escenaMari.opciones = escenaMari.opciones.map((o) => {
+      const textos = o[1];
+      return [o[0], () => marcar(textos()), o[2], o[3]];
+    });
+    return escenaMari;
+  }
   return {
     ...base,
-    inicio: visitas
-      ? [linea(id, avisos[visitas - 1] ?? avisos.at(-1))]
-      : [
-          linea(id, 'Me has visto'),
-          linea('protagonista', '¿Eras tú la que estaba en la ventana?'),
-          linea(id, 'Sí'),
-          linea('protagonista', '¿Qué querías?'),
-          linea(id, 'Contar las ventanas'),
-          linea('protagonista', '¿Para qué?'),
-          linea(id, 'Ayer había una más'),
-        ],
-    opciones: [
-      ...(visitas
-        ? []
-        : [
-            opcion(
-              '¿Qué estás diciendo?',
-              id,
-              ['Tu casa está cambiando', 'Aunque tú no siempre lo ves'],
-              'vigiaCasa',
-            ),
-            opcion(
-              '¿Por qué me observas?',
-              id,
-              ['No te observaba a ti', 'Observaba lo que estaba detrás de ti'],
-              'vigiaObserva',
-            ),
-            opcion(
-              '¿Eres una de esas criaturas?',
-              id,
-              ['No todas las cosas que viven en el bosque son iguales'],
-              'vigiaBosque',
-            ),
-            [...opcion('¿Quieres entrar?', id, ['No', 'Todavía no'], 'vigiaEntrar'), irse[3]],
-          ]),
-      irse,
+    inicio: [
+      linea(id, 'Buenas noches'),
     ],
+    opciones: [irse],
   };
 }
 
@@ -205,7 +232,7 @@ export function reaccionesAnomalia07(s, id) {
 }
 
 export function reaccionFotoVisitante07(id) {
-  if (id === 'vigia') return [linea('relato', 'El destello ilumina la puerta. La Vigía no parpadea.')];
+  if (id === 'vigia' || id === 'mari') return [linea('relato', 'El destello ilumina la puerta. Mari parpadea y sonríe con timidez.')];
   if (id === 'plano') return [linea(id, 'Perdona, ¿querías fotografiar el plano?')];
   return null;
 }
@@ -397,6 +424,7 @@ export function pintarFigura07(g, ancho, alto, id) {
 const retratos = new Map();
 export function retratoVisitante07(id) {
   if (!esVisitanteAnomalia07(id)) return null;
+  if (id !== "plano" && globalThis.window?.recortes?.mari081) return window.recortes.mari081;
   if (retratos.has(id)) return retratos.get(id);
   const c = document.createElement('canvas');
   c.width = c.height = 720;
@@ -512,7 +540,7 @@ export function vocesParanormales07() {
     for (const o of reaccionesAnomalia07(s, id)) lineas.push(...o[1]());
   return [
     ...new Map(
-      lineas.filter((l) => l.id !== 'relato').map(({ id, text }) => [id + '|' + text, { id, text }]),
+      lineas.filter((l) => l.id !== 'relato' && !l.sinVoz).map(({ id, text }) => [id + '|' + text, { id, text }]),
     ).values(),
   ];
 }

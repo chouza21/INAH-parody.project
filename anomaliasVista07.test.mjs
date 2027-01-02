@@ -11,12 +11,13 @@ function fixture(raw = {}) {
     extensionVisitantes07(raw),
   );
 }
-test('la mirilla usa el plan exclusivo; la negativa de la Vigía cierra su visita', () => {
+test('la mirilla usa el plan exclusivo; la negativa de Mari cierra su visita', () => {
   const s = fixture();
   s.visita = 'vigia';
   const p = puerta06(s, 'vigia');
   assert.ok(p?.exclusivo);
-  const fin = p.opciones.find((o) => o[0] === '¿Quieres entrar?')[3];
+  assert.match(p.inicio.map((l) => l.text).join(' '), /gasolinera|pueblo/i);
+  const fin = p.opciones.find((o) => o[0] === 'Irse')[3];
   assert.ok(fin.salir);
   fin.fin();
   assert.equal(s.visita, null);
@@ -90,7 +91,7 @@ function accion() {
 function evidencia(id) {
   assert.deepEqual(vista.objetivoFoto(), { tipo: 'anomalia', id, clara: true }, id);
 }
-test('la Vigía solo se fotografía ante el cristal, desaparece con E y programa su visita', async () => {
+test('una partida antigua no vuelve a dibujar ni permite fotografiar la figura de la ventana', async () => {
   const { anomaliasVista07 } = await import('./src/anomaliasVista07.js');
   house();
   living();
@@ -116,17 +117,9 @@ test('la Vigía solo se fotografía ante el cristal, desaparece con E y programa
   });
   taller.batch();
   taller.scene.updateMatrixWorld(true);
-  apuntar(0, 0, -3.35, 1.65, 5.78);
+  apuntar(-3.35, 4.4, -3.35, 1.65, 5.78);
   activar('AN01');
   assert.equal(vista.objetivoFoto(), null);
-  apuntar(-3.35, 4.4, -3.35, 1.65, 5.78);
-  evidencia('AN01');
-  accion().act();
-  assert.equal(vista.objetivoFoto(), null);
-  assert.ok(state.visitantes07.vigiaDesde > state.dia);
-  state.estados.astolfo = 'muerto';
-  apuntar(-5.24, -2.62, -5.24, 1.31, -1.75);
-  assert.deepEqual(vista.objetivoFoto(), { tipo: 'cuadro', id: 'cuadroYorick', clara: true });
 });
 test('AP01–AP06: E, encuadre y restauración en la geometría fusionada', () => {
   const d = taller.decoracion07,
@@ -184,18 +177,6 @@ test('AP01–AP06: E, encuadre y restauración en la geometría fusionada', () =
   vista.tick(8);
   assert.ok(!taller.block(4.46, 5.5));
   assert.ok(taller.block(2.336, 3.976));
-});
-test('AP07 se ve una vez y desaparece al volver la mirada, aun tras recargar', () => {
-  apuntar(3, 0, 3.04, 1.7, -1.76);
-  activar('AP07');
-  evidencia('AP07');
-  apuntar(3, 0, 3, 1.7, 1);
-  vista.tick(0.25);
-  Object.assign(state, extensionAnomalias07(JSON.parse(JSON.stringify(state))));
-  apuntar(3, 0, 3.04, 1.7, -1.76);
-  vista.tick(0.02);
-  assert.equal(vista.objetivoFoto(), null);
-  assert.ok(state.anomalias07.descubiertas.includes('AP07'));
 });
 test('AN02: los pasos tienen procedencia, se detienen al entrar y no suenan en escenas', () => {
   apuntar(0, -2.38, -1.2, 1.3, -2.38);
@@ -281,7 +262,7 @@ test('AN07: el doble habla desde una sala vacía sin desplazar a Juan', () => {
     assert.deepEqual(models.models.juan.root.position, { x: 3, z: -3 });
   }
 });
-test('ventana simultánea no multiplica timbrazos ni adelanta los eventos narrativos', () => {
+test('una ventana de un guardado antiguo no multiplica timbrazos', () => {
   state.tiempo = 20;
   state.visita = null;
   state.anomalias07.ventana = { key: 'AN01' };
@@ -317,11 +298,14 @@ test('el manifiesto recoge las dos voces imitadas, todas las advertencias y reac
   assert.ok(voces.some((l) => l.id === 'vigia' && l.text === 'No construyas demasiado rápido'));
   assert.ok(voces.some((l) => l.id === 'isma' && l.text.includes('escaleras')));
 });
-test('el estado paranormal incluye la agenda, persiste y ofrece la visita desde el reloj libre', () => {
+test('el estado paranormal incluye la agenda, persiste y ofrece la visita de Mari la noche 5', () => {
   const a = extensionAnomalias07({ visitantes07: { vigiaDesde: 8, vigiaHasta: 9 } });
   assert.equal(a.visitantes07?.vigiaDesde, 8);
   Object.assign(state, a);
+  state.dia = 5;
   state.visita = null;
+  state.visitantes07.vigiaConversaciones = 0;
+  state.visitantes07.vigiaVistas = [];
   state.tiempo = 30;
   state.pendientes = ['juan'];
   vista.tick(0.01);

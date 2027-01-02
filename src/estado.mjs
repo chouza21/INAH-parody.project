@@ -8,6 +8,7 @@ import {
 } from "./ciclo06.js";
 import { economia } from "./economia.js";
 import { guardarPersecucion } from "./persecucion061.mjs";
+import { extensionConfrontacion09 } from "./confrontacion09.mjs";
 import { dia062, extra062 } from "./historia062.js";
 import { extra063, reparto08, registrarCerveza063 } from "./capitulo063.mjs";
 import { generarSocial } from "./relatos.js";
@@ -24,6 +25,8 @@ import { extensionViego08, visitasViego08, poseViego08, amanecerViego08 } from "
 import { extensionMaxim08, posturaMaxim08 } from "./maxim08.mjs";
 import { extensionRegalos08 } from "./regalos08.mjs";
 import { extensionArqueologo08, esArqueologo08 } from "./arqueologo08.mjs";
+import { extensionHellmari081 } from "./hellmari081.mjs";
+import { extensionLevy09 } from "./levy09.mjs";
 export const reglas = {
   max: 100,
   coste: 35,
@@ -37,6 +40,7 @@ export const reglas = {
 };
 export const nuevos = ["gabri", "pablo", "switchboy"];
 const naturaleza = {
+  levy: "humano",
   maxim: "humano",
   isma: "humano",
   juan: "humano",
@@ -50,7 +54,7 @@ const naturaleza = {
 };
 function calendario(s, rng) {
   let lista = [];
-  if (s.dia === 1) lista = ["juan"];
+  if (s.dia === 1) lista = ["juan", "levy"];
   else if (s.dia === 2) lista = ["astolfo", "monoco"];
   else {
     const pool = (s.dia === 3 ? nuevos : [...nuevos, "maxim", "isma"]).filter(
@@ -97,6 +101,7 @@ export function partida(raw, rng = Math.random) {
     ...extension(s),
     ...economia(s ?? {}),
     ...guardarPersecucion(s),
+    ...extensionConfrontacion09(s),
     ...extra062(s),
     ...extra063(s),
     ...extensionTerror07(s),
@@ -112,6 +117,8 @@ export function partida(raw, rng = Math.random) {
     ...extensionMaxim08(s),
     ...extensionRegalos08(s),
     ...extensionArqueologo08(s),
+    ...extensionHellmari081(s),
+    ...extensionLevy09(s),
     dia: Number.isSafeInteger(s?.dia) && s.dia > 0 ? s.dia : 1,
     energia: Number.isFinite(s?.energia)
       ? Math.max(0, Math.min(reglas.max, s.energia))
@@ -199,6 +206,7 @@ export function partida(raw, rng = Math.random) {
       this.muerte(id, "impostor");
     },
     postura(id) {
+      if (id === "levy") return "cuadros";
       if (id === "pablo" && this.pabloAislado07()) return "aislado";
       let edad = this.dia - this.llegada[id],
         par = edad % 2 === 0;
@@ -268,6 +276,8 @@ export function partida(raw, rng = Math.random) {
     },
     anochecer(rng = Math.random) {
       if (this.noche) return;
+      // 0.8.1: el revólver se recoge y recarga en cada noche distinta.
+      this.revolver = false;
       this.atardecerCafe08(rng);
       this.noche = true;
       this.tiempo = 0;
@@ -276,10 +286,12 @@ export function partida(raw, rng = Math.random) {
       const aplazadas=this.capitulo063.visitasAplazadas.filter(id =>
         !this.casa.includes(id) && !['muerto','expulsado','rechazado'].includes(this.estados[id]));
       this.pendientes = visitasViego08(this,[...new Set([...aplazadas, ...noche06(this, lista, rng)])],rng);
+      this.prepararMari07?.();
       this.capitulo063.visitasAplazadas=[];
       this.siguiente = reglas.espera;
       this.atendida = !this.pendientes.length;
       this.anochecerAnomalias07();
+      this.hellmariAnochecer081?.(rng);
     },
     tick(dt) {
       if (this.final) return;
@@ -287,6 +299,10 @@ export function partida(raw, rng = Math.random) {
       if (!this.noche) {
         if (this.tiempo >= reglas.diaSeg) this.anochecer();
         return;
+      }
+      if (this.dia === 1 && !this.visita && !this.pendientes.length && this.presentados.includes("juan") && !this.presentados.includes("levy")) {
+        this.pendientes.push("levy");
+        this.atendida = false;
       }
       if (
         !this.visita &&
@@ -305,7 +321,8 @@ export function partida(raw, rng = Math.random) {
           reglas.umbral,
           this.energia - (dt * (reglas.max - reglas.umbral)) / reglas.cansancio,
         );
-      this.ofrecerArqueologo08();
+      if (this.pendientePuerta082()) this.ofrecerVisitante07();
+      else if (!this.soloDescanso082()) this.ofrecerArqueologo08();
     },
     resolver(si) {
       let id = this.visita;
@@ -313,7 +330,9 @@ export function partida(raw, rng = Math.random) {
       if (esVisitanteAnomalia07(id)) return this.resolverVisitante07();
       if (id === 'viego') return this.resolverViego08();
       if (esArqueologo08(id)) return this.resolverArqueologo08(si);
-      if (id === "gojo" || id === "monoco" || temporal(id)) {
+      if (id === "levy") {
+        if (!this.resolverLevy09(si)) return false;
+      } else if (id === "gojo" || id === "monoco" || temporal(id)) {
         if (temporal(id)) this.seis.hechos[id] = true;
         this.estados[id] = "ausente";
         if (id === "gojo") this.vistos["aviso" + this.dia] = true;
@@ -337,15 +356,21 @@ export function partida(raw, rng = Math.random) {
       this.siguiente = this.tiempo + reglas.intervalo;
       return true;
     },
+    avisoNevera09() {
+      // riesgo() fecha el vaciado con el día que empieza, no con la noche anterior.
+      return !this.noche && this.alcohol?.dia === this.dia ? "Alguien vació la nevera." : "";
+    },
     beber(i) {
-      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || !this.latas.includes(i)) return false;
+      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || this.soloDescanso082() || !this.latas.includes(i)) return false;
       this.latas = this.latas.filter((n) => n !== i);
       this.energia = Math.max(0, this.energia - reglas.coste);
       registrarCerveza063(this);
       return true;
     },
     dormir(rng = Math.random) {
-      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || this.bloqueada()) return false;
+      if (this.final || this.persecucion.activa || this.capitulo063.desmayo || (!this.soloDescanso082() && this.bloqueada()) || this.hellmariBloqueaSueño081()) return false;
+      if (this.pendientePuerta082()) return false;
+      this.prepararMari07(); // Recupera la visita al cargar un guardado antiguo de la noche 5.
       if (
         !this.noche ||
         !this.atendida ||
@@ -361,6 +386,12 @@ export function partida(raw, rng = Math.random) {
       if (this.capitulo063.desmayo !== this.dia || this.final || this.persecucion.activa) return false;
       const c=this.capitulo063;
       c.desmayo = 0;
+      // El desmayo no sustituye al descanso si queda una presencia ni salta la visita de Mari.
+      if (this.hellmariBloqueaSueño081() || this.pendientePuerta082() || (this.dia === 5 && this.hellmari081.primerDia !== 5)) {
+        c.suelo = this.dia;
+        if (this.noche) this.prepararMari07();
+        return true;
+      }
       c.suelo = this.dia + 1;
       if (this.dia===3 && !this.vistos.boletin) c.boletinAplazado=true;
       const pendientes=this.noche?[this.visita,...this.pendientes]:[...c.visitasAplazadas,...calendario(this,rng)];
@@ -410,6 +441,7 @@ export function partida(raw, rng = Math.random) {
       dia062(this);
       generarSocial(this, rng);
       this.amanecerAnomalias07();
+      this.hellmariAmanecer081?.();
       return true;
     },
   };
@@ -470,5 +502,11 @@ export function partida(raw, rng = Math.random) {
     game.anochecerAnomalias07();
   }
   else game.amanecerAnomalias07();
+  if (game.visita === "hellmari" && !game.pendientePuerta082()) {
+    game.visita = null;
+    game.estados.hellmari = "ausente";
+    game.atendida = !game.pendientes.length;
+  }
+  if (!game.noche) game.hellmariAmanecer081?.();
   return game;
 }

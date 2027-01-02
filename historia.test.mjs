@@ -32,7 +32,7 @@ for (const final of ["astolfo","rechazar"]) {
       assert(!s.casa.includes("gojo"));
       s.tick(5);
     }
-    if (d === 1) assert.deepEqual(cola, ["juan"]);
+    if (d === 1) assert.deepEqual(cola, ["juan", "levy"]);
     if (d === 2) assert.deepEqual(cola, ["astolfo", "monoco"]);
     if (d === 3) assert.deepEqual(cola, ["switchboy", "gojo"]);
     if (d === 5) assert(s.regreso && cola.includes("juan"));

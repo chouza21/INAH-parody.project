@@ -6,6 +6,15 @@ const cargar = (o) => partida(JSON.stringify(o), () => 0.9),
     s.noche = true;
     s.atendida = true;
     s.energia = 0;
+    if (s.prepararMari07()) {
+      s.pendientes = s.pendientes.filter(id => id !== "vigia");
+      s.visita = "vigia";
+      assert(s.resolverVisitante07());
+    }
+    if (s.pendientePuerta082()) {
+      s.visita = "hellmari";
+      assert(s.resolverVisitante07());
+    }
     assert(s.dormir(() => 0.99));
   };
 let s = cargar({});

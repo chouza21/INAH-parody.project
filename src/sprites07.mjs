@@ -2,6 +2,7 @@
 const mirilla07 = {
   gabriVuelta07: { ancho: 606, offset: 75, top: 21 },
   ismaSonrisa07: { ancho: 568, offset: 0, top: -19 },
+  viego2: { ancho: 1215, offset: 165, top: 80 },
 };
 
 export function spritePuerta07(id, estado, anterior, replica = false) {

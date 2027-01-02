@@ -3,7 +3,7 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>La casa · 0.8</title>
+  /><title>La casa · 0.9</title>
   <style>
     * {
       box-sizing: border-box;
@@ -271,6 +271,14 @@
     #end small{color:#c48a70;letter-spacing:.35em}
     #end p{max-width:34em;margin:0 auto 2.5rem;color:#bea997;font-style:italic;line-height:1.6}
     #again{justify-self:center}
+    #talk.mari082 #lens { background:#160e19; }
+    #talk.mari082 #portrait { object-fit:contain; }
+    #talk #options[hidden] { display:none; }
+    #hellmari081 { position:fixed; inset:0; z-index:9; pointer-events:none; background:#08050bd9; overflow:hidden; }
+    #hellmari081[hidden] { display:none; }
+    #hellmari081 img { position:absolute; width:100%; height:100%; object-fit:contain; opacity:.2; transform:translate(var(--susto-x,0),var(--susto-y,0)) scale(1.35); }
+    #hellmari081.impacto081 img { opacity:1; }
+    #hellmari081 span { position:absolute; bottom:14%; width:100%; text-align:center; font-size:clamp(20px,4vw,36px); color:#f6ead9; }
   </style>
   <link rel="stylesheet" href="seis.css">
   <div id="shade"></div>
@@ -309,8 +317,9 @@
     </article>
   </section>
   <div id="black" style="opacity: 0"></div>
+  <div id="hellmari081" hidden aria-live="polite"><img alt=""><span>¿Qué cojones ha sido eso...?</span></div>
   <div id="menu">
-    <small id="version">0.8　 /　 Convivencia, amistades y absoluto caos</small>
+    <small id="version">0.9　 /　 Jaque en el pasillo</small>
     <h1>La casa</h1>
     <p>Vine al bosque para vivir solo. Hasta hace poco, funcionaba.</p>
     <button id="start">Despertar</button>
@@ -336,6 +345,7 @@
   <script src="local-media/seis.js"></script>
   <script src="local-media/sprites07.js"></script>
   <script src="local-media/sprites08.js"></script>
+  <script src="local-media/sprites081.js"></script>
   <script src="local-media/voz06.js"></script>
   <script src="local-media/voz061.js"></script>
   <script src="local-media/voz062.js"></script>
@@ -343,5 +353,10 @@
   <script src="local-media/voz07.js"></script>
   <script src="local-media/voz08.js"></script>
   <script src="local-media/vozViego08.js"></script>
+  <script src="local-media/sfx082.js"></script>
+  <script src="local-media/mediaLevy09.js"></script>
+  <script src="local-media/vozLevy09.js"></script>
+  <script>Object.assign(window.recortes ||= {}, {levyRetrato09: window.levyMedia09.portrait, levySprite09: window.levyMedia09.sprite});</script>
+  <script src="local-media/voz082.js"></script>
   <script src="juego.js"></script>
 </html>

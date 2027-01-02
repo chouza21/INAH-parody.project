@@ -1,4 +1,8 @@
-LA CASA    /    0.8 — CONVIVENCIA, AMISTADES Y ABSOLUTO CAOS
+LA CASA    /    0.9 — JAQUE EN EL PASILLO
+
+Levy Rozman llega la primera noche después de Juan. Si le niegas la entrada, se cuela por la ventana del salón y la rompe: cuesta $60 repararla con Isma. Vive en el pasillo, junto a los cuadros, y no duerme. De noche murmurará jugadas de ajedrez; puedes hablar con él, jugar al ajedrez (tú blancas contra quince damas) y, si un impostor te persigue, pedirle ayuda: un 50 % de las veces no podrá y el otro 50 % lanzará una cinemática de fichas que lo mata. La nevera vaciada avisa esa misma mañana y, si te escondes de un impostor, al día siguiente podrás confrontarlo.
+
+Mari visita la casa la noche 5. La noche 8, «Mari?» llama después de las demás visitas. Después del encuentro, solo queda dormir. Desde la noche 9, Hellmari tiene un 20 % de aparecer en una ventana o en el espejo. Si empieza a perseguirte, avanza despacio hasta que la ves y entonces corre hasta alcanzarte. Si está presente, la cama no permite dormir. Acércate e interactúa con E, o mírala al menos un segundo de cerca y luego gira la vista. El revólver se recoge de nuevo cada noche, no entre encuentros de la misma noche.
 
 Descomprime el ZIP completo y abre index.html desde la carpeta extraída, junto a juego.js y local-media. No abras index.html desde dentro del ZIP. Usa un navegador de escritorio con WebGL 2, por ejemplo Brave o Chromium. No hace falta servidor, conexión a Internet ni instalar nada para jugar.
 
@@ -6,7 +10,7 @@ Vine a esta cabaña porque quería vivir solo. Podía volver al pueblo en cualqu
 
 WASD: caminar. Mayús: ir rápido. Ratón: mirar. E: iniciar una interacción. Esc: pausa.
 A partir de la 0.8 la nevera empieza con dos capuchinos. Switchboy puede pedir permiso para tomarlos, o financiar un pack de tres por $5 desde el teléfono cuando lo indique. Demasiada cafeína provoca estados cómicos de vibración y desorden; el estado máximo dura tres días y se calma con el tiempo.
-A partir de la noche 5 hay una tirada del 25 % por noche si hay algún impostor apto. Oír pasos no confirma un ataque. Durante un encuentro puedes esquivarlo, volver al dormitorio o buscar el revólver debajo de la cama grande con E. Pulsa R para cargar (6 a 12 segundos); si caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el personaje si tienes oportunidad. Empiezas con dos balas; puedes pedir otras dos por $12 en el teléfono.
+A partir de la noche 5 cada impostor apto tira un 25 % cada cinco segundos. Si aciertan varios en una ronda, se escoge uno al azar; solo puede haber una persecución de impostores por noche. Oír pasos no confirma un ataque. Durante un encuentro puedes esquivarlo, volver al dormitorio o buscar el revólver debajo de la cama grande con E. Pulsa R para cargar (6 a 12 segundos); si caen las balas, vuelve a pulsar R. Cargado, haz clic sobre el personaje si tienes oportunidad. Empiezas con dos balas; puedes pedir otras dos por $12 en el teléfono.
 N: esperar a que anochezca. El día dura tres minutos de exploración, salvo que lo adelantes con N.
 E solo inicia interacciones. ↑ ↓ para elegir; Enter para avanzar y confirmar. Para salir selecciona Irse y pulsa Enter. ¿Qué tal? reúne temas personales y cotidianos. Opiniones reúne comentarios sobre otros residentes. Las aportaciones aparecen en verde y las decisiones importantes en un recuadro amarillo.
 

@@ -1,7 +1,12 @@
-# La Casa · 0.8 — Convivencia, amistades y absoluto caos
+# La Casa · 0.9 — Jaque en el pasillo
 
-Abre `LaCasa-0.8.html` directamente en un navegador de escritorio con WebGL 2. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. Ambas versiones funcionan sin conexión. [Guía y controles](LEEME.txt).
+Abre `La Casa 0.9.html` en un navegador de escritorio con WebGL 2. Si tienes el ZIP, extrae todo y abre `index.html` desde la carpeta extraída. Ambas opciones funcionan sin conexión y no necesitan Godot, Node ni servidor. [Guía y controles](LEEME.txt).
 
+En la 0.9, Levy Rozman llega la primera noche después de Juan: si le niegas la entrada se cuela rompiendo la ventana del salón, que queda rota hasta pagar $60 a Isma. Desde entonces vive en el pasillo junto a los cuadros, juega al ajedrez contra ti con quince damas y te ayuda a sobrevivir si se lo pides durante una persecución. Además, el aviso de la nevera vaciada aparece esa misma mañana y, si un impostor te persigue y te esconde, al día siguiente puedes confrontarlo y decidir si confiar, matarlo o expulsarlo.
+
+En la 0.8.2, Mari visita la casa la noche 5. La noche 8, «Mari?» llama cuando ya no quedan otras visitas. Después de ese encuentro solo puedes dormir. Desde la noche 9, Hellmari tiene un 20 % de aparecer en cada noche y bloquea el descanso mientras siga presente. Acecha despacio y se abalanza en cuanto la ves. Cada impostor apto tira por separado cada cinco segundos y, si coinciden varios, solo uno elegido al azar inicia la persecución. K abre el selector de depuración de residentes. El revólver vuelve debajo de la cama al cambiar de noche, y la cafeína máxima deja pendiente el incidente de la silla de Pablo hasta que hables con Switchboy.
+
+- **Levy Rozman:** conversaciones de día y de noche (es el único que habla de noche), ajedrez 8×8 con IA propia, ayuda al 50 % durante las persecuciones con cinemática de fichas y edit final, y comentarios sobre noticias, Yorick, Hellmari, Maxim y la ventana rota.
 - **Convivencia:** las conversaciones cambian relaciones direccionales (de −20 a +20) que desbloquean reacciones, amistades y regalos. Maxim puede ocupar la habitación libre; Pablo y Maxim juegan al ajedrez; Isma y Maxim discuten por «Frolop».
 - **Cafeína de Switchboy:** la nevera empieza con dos capuchinos. Al tercer día Switchboy pide financiación para un pack de tres por **$5**; la petición, el dinero y el desbloqueo del teléfono son únicos. Los estados de cafeína alteran su postura, sus reacciones y la vida cotidiana.
 - **Viego:** puede visitar la casa por primera vez desde la noche 5 y vuelve dos noches después. Sus siete retratos, sus temas musicales y sus conversaciones se integran con las rutinas y el resto de sistemas.

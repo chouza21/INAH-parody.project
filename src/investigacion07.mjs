@@ -37,7 +37,7 @@ export function planInvestigacionPablo07(s, id, porche, plan) {
     }
     if (compartir && s.tieneCamara07()) {
       const retratos = new Set(s.fotos07().filter(f => f.clara).map(f => f.id));
-      for (const [persona, nombre] of Object.entries({juan: 'Juan', maxim: 'Maxim', gabri: 'Gabri', switchboy: 'Switchboy', isma: 'Isma', vigia: 'la Vigía'})) {
+      for (const [persona, nombre] of Object.entries({juan: 'Juan', maxim: 'Maxim', gabri: 'Gabri', switchboy: 'Switchboy', isma: 'Isma', vigia: 'Mari'})) {
         if (!retratos.has(persona)) continue;
         const variante = s.naturaleza[persona] === 'impostor' ? persona + 'Impostor' : persona;
         opciones.push(pregunta('Mostrar la fotografía de ' + nombre, retratosPablo07[variante], 'pablo07:foto:' + persona));
@@ -85,7 +85,12 @@ export function extensionInvestigacion07(raw) {
       informeConocido: previo?.informeConocido === true,
       notas: previo?.notas === true,
       camara: ['basica', 'modificada'].includes(previo?.camara) ? previo.camara : null,
-      fotos: Array.isArray(previo?.fotos) ? previo.fotos.filter(f => f && typeof f.id === 'string').map(f => ({...f})) : [],
+      fotos: Array.isArray(previo?.fotos) ? previo.fotos.filter(f => f && typeof f.id === 'string').map(f => {
+        const foto = {...f};
+        // Conserva los hallazgos de guardados anteriores sin redibujar el arte retirado.
+        if (['AN01', 'AP07'].includes(f.id) || (f.id === 'vigia' && raw?.hellmari081?.primerDia !== 5)) delete foto.imagen;
+        return foto;
+      }) : [],
     },
     informeConocido07() {
       return this.investigacion07.informeConocido;
@@ -112,7 +117,10 @@ export function extensionInvestigacion07(raw) {
     fotografiar07({tipo, id, clara = false} = {}, imagen = '') {
       if (!this.tieneCamara07() || !id) return null;
       let evidencia = null, resultado = null;
-      if (tipo === 'anomalia') {
+      if (tipo === 'hellmari') {
+        if (id !== 'vigia' || !this.hellmariVisible081?.()) return null;
+        if (clara) evidencia = 'vigia';
+      } else if (tipo === 'anomalia') {
         if (!/^(AP|AN)0[1-7]$/.test(id) || !this.anomaliasActivas07().some(a => a.key === id)) return null;
         if (clara) evidencia = id;
       } else if (tipo === 'cuadro') {
@@ -120,7 +128,7 @@ export function extensionInvestigacion07(raw) {
         if (clara) evidencia = id;
       } else {
         if (tipo === 'visitante' ? id !== this.visita : tipo !== 'residente' || !this.apto(id)) return null;
-        const especial = ['vigia', 'plano', 'hombrePlano', 'yorick', 'gojo', 'monoco'].includes(id);
+        const especial = ['vigia', 'mari', 'plano', 'hombrePlano', 'yorick', 'gojo', 'monoco'].includes(id);
         if (clara && especial) evidencia = id === 'hombrePlano' ? 'plano' : id;
         if (clara && this.camaraCalibrada07()) resultado = especial ? 'especial' :
           id === 'doble' ? 'impostor' : this.naturaleza[id] ?? 'humano';

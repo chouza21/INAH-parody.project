@@ -1,10 +1,15 @@
 // Guion de Viego 0.8. Los números de línea son IDs de locución permanentes.
 // No renumerar al editar o insertar líneas: asignar el siguiente número libre.
 function escena(k, titulo, filas) {
-  const lineas = Object.freeze(filas.map(([n, id, text, detalle]) => Object.freeze({
-    id, text, literal: true, vozId: `${k}.${String(n).padStart(2, '0')}`,
-    ...(detalle?.expresion ? { expresionId: 'viego' } : {}), ...detalle,
-  })));
+  const lineas = Object.freeze(filas.map(([n, id, text, detalle]) => {
+    // Viego 2 es exclusivo de la puerta; en el interior cualquier enfado usa Viego 5.
+    const expresionInterior = !k.startsWith('VGPUERTA') && detalle?.expresion === 'viego2' ? 'viego5' : detalle?.expresion;
+    const final = detalle?.expresion ? { ...detalle, expresion: expresionInterior } : detalle;
+    return Object.freeze({
+      id, text, literal: true, vozId: `${k}.${String(n).padStart(2, '0')}`,
+      ...(final?.expresion ? { expresionId: 'viego' } : {}), ...final,
+    });
+  }));
   return Object.freeze({ k, titulo, lineas });
 }
 

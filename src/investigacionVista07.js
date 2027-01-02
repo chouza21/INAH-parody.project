@@ -10,7 +10,7 @@ const nombres = {
   AP05: 'Fotografía familiar', AP06: 'Silla imposible', AP07: 'Reflejo extraño', AN01: 'Figura en la ventana',
   AN02: 'Pasos en el dormitorio', AN03: 'Llamada desconocida', AN04: 'Televisión sin señal',
   AN05: 'Puerta cerrada', AN06: 'Silueta en el pasillo', AN07: 'Voz en la habitación',
-  cuadroYorick: 'Cuadro rojo', vigia: 'La Vigía', plano: 'El Hombre del Plano',
+  cuadroYorick: 'Cuadro rojo', vigia: 'Mari', plano: 'El Hombre del Plano',
 };
 const nombre = id => nombres[id] ?? personas[id]?.nombre ?? id;
 const diagnostico = {
@@ -44,7 +44,7 @@ function capturar(renderer, scene, cam, puerta) {
 
 function reaccionPuerta(id) {
   switch (id) {
-    case 'vigia': return 'No parpadea. Ni siquiera cuando salta el flash.';
+    case 'vigia': return 'Mari aparta la mirada cuando salta el flash.';
     case 'plano': return 'Se aparta de la mirilla. El plano sigue en el mismo sitio.';
     case 'yorick': return 'El cristal vibra. Algo ha golpeado la puerta desde fuera.';
     case 'doble': return 'La sonrisa de Juan sigue ahí, inmóvil, incluso cuando vuelve a hablar.';

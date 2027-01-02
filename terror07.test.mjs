@@ -10,7 +10,7 @@ const terror = await import('./src/terror07.mjs').catch(e => {
 const base = {noche:true, dia:5, casa:['astolfo'], naturaleza:{astolfo:'impostor'}, estados:{astolfo:'alojado'}};
 const estado = raw => ({...base, ...raw, ...p.guardarPersecucion(raw), apto(id){return this.casa.includes(id) && this.estados[id] === 'alojado';}});
 
-test('una sola tirada del 25% por noche, desde la quinta, incluso si falla y se carga', () => {
+test('cada ronda de cinco segundos conserva el 25% y el progreso al cargar', () => {
   assert.equal(typeof p.turno07, 'function');
   let llamadas=0;
   const tirar = () => { llamadas++; return .25; };
@@ -18,12 +18,12 @@ test('una sola tirada del 25% por noche, desde la quinta, incluso si falla y se 
   assert.equal(p.turno07(s, 100, tirar), null);
   assert.equal(llamadas,0);
   s.dia=5;
-  assert.equal(p.turno07(s, 100, tirar), null);
+  assert.equal(p.turno07(s, 7, tirar), null);
   assert.equal(llamadas,1);
   const carga=estado(JSON.parse(JSON.stringify(s)));
-  assert.equal(p.turno07(carga, 100, () => assert.fail('no debe tirar dos veces')), null);
-  carga.dia=6;
-  assert.equal(p.turno07(carga, 100, () => .249999), 'astolfo');
+  assert.equal(p.turno07(carga, 2, () => assert.fail('ronda sin completar')), null);
+  assert.equal(p.turno07(carga, 1, () => .249999), 'astolfo');
+  assert.equal(p.turno07(carga, 100, () => assert.fail('noche consumida')), null);
 });
 
 test('una tirada favorable espera fuera de cámara sin volver a tirar', () => {

@@ -79,6 +79,9 @@ export const ready = Promise.all(
 );
 // Coordenadas en metros. Se fija cada pose a su superficie de apoyo.
 export const fichas = {
+  levy: { puerta:"levyRetrato09", ancho:870, top:0, poses:{
+    cuadros:{ map:"levySprite09", width:.94, base:[-.93,.03,.20], yaw:Math.PI/2, cabeza:.2 },
+  } },
   maxim: {
     puerta: "maxim",
     ancho: 1040,
@@ -341,11 +344,13 @@ export const fichas = {
 };
 for (const [id,poses] of Object.entries(poses08)) Object.assign(fichas[id].poses,poses);
 fichas.maxim.poses.cuartoMaxim08={...fichas.maxim.poses.muro,base:[4.18,.03,-5.27],yaw:-1.45};
-const viegoPose=(map,base,yaw)=>({map,base,yaw,width:.66,cabeza:.35,expresiones:{viego2:'viego2',viego5:'viego5'}});
+const VIEGO_ALTURA = 1.9;
+const viegoPose=(map,base,yaw,dims)=>({map,base,yaw,width:Number((VIEGO_ALTURA*dims[0]/dims[1]).toFixed(4)),cabeza:.35,
+  expresiones:{viego2:'viego2',viego5:'viego5'}});
 fichas.viego={puerta:'viego1',ancho:650,top:0,poses:{
-  pasillo:viegoPose('viego4',[.15,.04,-5.27],-.45),
-  pasilloAlt:viegoPose('viego4B',[.15,.04,-5.27],-.45),
-  estanteria:viegoPose('viego3',[-5.0,.04,.47],1.3),
+  pasillo:viegoPose('viego4',[.15,.04,-5.27],-.45,[826,958]),
+  pasilloAlt:viegoPose('viego4B',[.15,.04,-5.27],-.45,[988,910]),
+  estanteria:viegoPose('viego3',[-4.3,.04,.47],1.3,[988,702]),
 }};
 // La mirilla comparte el retrato elegido en puerta() hasta cerrar la visita.
 let retratoActual;
@@ -379,7 +384,7 @@ export function residentes(state, hablar, notice) {
       () =>
         model.estado === "muerto" || caido()
           ? "Examinar a " + personas[id].nombre
-          : state.noche
+          : state.noche && id !== "levy"
             ? ""
             : "Hablar con " + personas[id].nombre,
       () =>
@@ -443,8 +448,12 @@ export function residentes(state, hablar, notice) {
       key += "Herido";
     let tex = textures[key],
       w = social?.width ?? cfg.width,
-      crop = cfg.crop ?? 1,
-      h = (w * tex.image.height * crop) / tex.image.width;
+      crop = cfg.crop ?? 1;
+    if (expression && key !== cfg.map && cfg.expresiones?.[expression] === key) {
+      const baseTex = textures[cfg.map];
+      if (baseTex) w = (w * baseTex.image.height * tex.image.width) / (baseTex.image.width * tex.image.height);
+    }
+    let h = (w * tex.image.height * crop) / tex.image.width;
     Object.assign(model, {
       ubicacion: pos,
       estado: muerte

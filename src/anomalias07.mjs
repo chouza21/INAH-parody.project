@@ -1,6 +1,6 @@
 import { extensionVisitantes07, paranaturalLibre07 } from './visitantes07.mjs';
 export { esVisitanteAnomalia07, paranaturalLibre07 } from './visitantes07.mjs';
-const diurnas = ['AP01', 'AP02', 'AP03', 'AP04', 'AP05', 'AP06', 'AP07'];
+const diurnas = ['AP01', 'AP02', 'AP03', 'AP04', 'AP05', 'AP06'];
 const nocturnas = ['AN02', 'AN03', 'AN04', 'AN05', 'AN06', 'AN07'];
 const claves = ['AN01', ...diurnas, ...nocturnas];
 const variantes = {
@@ -26,7 +26,6 @@ function cargar(e, posibles) {
   const { key } = e;
   const copia = { key };
   if ('variante' in e) copia.variante = variantes[key]?.includes(e.variante) ? e.variante : null;
-  if (key === 'AP07' && [1, 2].includes(e.mirada)) copia.mirada = e.mirada;
   if (e.fin === true) copia.fin = true;
   if (e.examinada === true) copia.examinada = true;
   if (Number.isFinite(e.resta) && e.resta > 0) copia.resta = e.resta;
@@ -42,7 +41,6 @@ export function extensionAnomalias07(raw) {
       dia: diaValido(a?.dia) ? a.dia : 0,
       diurna: cargar(a?.diurna, diurnas),
       noche: diaValido(a?.noche) ? a.noche : 0,
-      ventana: cargar(a?.ventana, ['AN01']),
       nocturna: cargar(a?.nocturna, nocturnas),
       descubiertas: [
         ...new Set((Array.isArray(a?.descubiertas) ? a.descubiertas : []).filter((k) => claves.includes(k))),
@@ -66,8 +64,6 @@ export function extensionAnomalias07(raw) {
       const a = this.anomalias07;
       if (!this.noche || a.noche === this.dia) return;
       a.noche = this.dia;
-      a.ventana = rng() < 0.3 ? { key: 'AN01' } : null;
-      // La tirada interior es independiente de la de la figura de la ventana.
       const key =
         rng() < 0.5
           ? elegir(
@@ -82,7 +78,7 @@ export function extensionAnomalias07(raw) {
       if (!paranaturalLibre07(this)) return [];
       const candidatas = this.noche
         ? a.noche === this.dia
-          ? [a.ventana, a.nocturna]
+          ? [a.nocturna]
           : []
         : a.dia === this.dia
           ? [a.diurna]
@@ -113,12 +109,11 @@ export function extensionAnomalias07(raw) {
       evento.fin = true;
       return true;
     },
-    examinarAnomalia07(key, rng = Math.random) {
+    examinarAnomalia07(key) {
       const evento = this.anomaliaActiva07(key);
       if (!evento || evento.examinada || (aDistancia.includes(key) && !evento.resta)) return false;
       evento.examinada = true;
       if (!this.anomalias07.descubiertas.includes(key)) this.anomalias07.descubiertas.push(key);
-      if (key === 'AN01') this.programarVigia07?.(rng);
       if (transitorias[key]) evento.resta = transitorias[key];
       else if (!['AN04', 'AN06'].includes(key)) evento.fin = true;
       return true;
